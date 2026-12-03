@@ -57,7 +57,7 @@ function replaceSearchUrl(query, type) {
 
 function updatePageTreeCurrent() {
   if (!pageTreeItems.length) return;
-  const current = [...pageTreeItems].reverse().find(({ top }) => top() <= 120) || pageTreeItems[0];
+  const current = pageTreeItems.findLast(({ top }) => top() <= 120) || pageTreeItems[0];
   pageTreeItems.forEach(({ link }) => link.removeAttribute('aria-current'));
   current.link.setAttribute('aria-current', 'location');
 }
@@ -657,7 +657,7 @@ function excerptAround(text, terms) {
   const clean = blocks.reduce((best, block) => (matchStrength(block, terms) > matchStrength(best, terms) ? block : best), blocks[0] || '');
   if (!clean) return '';
   const folded = normalize(clean);
-  const pivotTerm = [...terms]
+  const pivotTerm = terms
     .filter((term) => folded.includes(term))
     .sort((left, right) => right.length - left.length)[0];
   const pivot = pivotTerm ? folded.indexOf(pivotTerm) : 0;
@@ -699,11 +699,11 @@ function findSnippet(entry, terms) {
     heading, prose: matchStrength(prose(heading), rest), text: matchStrength(heading.title + ' ' + heading.text, rest)
   }));
   const link = (heading) => (heading === entry.headings[0] ? null : heading);
-  const byProse = [...sections].sort((left, right) => right.prose - left.prose)[0];
+  const byProse = sections.toSorted((left, right) => right.prose - left.prose)[0];
   if (matchStrength(entry.prose, rest) > (byProse?.prose || 0)) return { text: excerptAround(entry.prose, rest), heading: null, source: '' };
   if (byProse?.prose) return { text: excerptAround(prose(byProse.heading), rest), heading: link(byProse.heading), source: '' };
   // Only code matched: no excerpt, but the link still leads to that section.
-  const byText = [...sections].sort((left, right) => right.text - left.text)[0];
+  const byText = sections.toSorted((left, right) => right.text - left.text)[0];
   if (byText?.text) return { text: '', heading: link(byText.heading), source: '' };
   return { text: '', heading: null, source: metadataMatchLabel(entry, rest) };
 }
@@ -722,9 +722,9 @@ function escapePattern(value) {
 }
 
 function appendHighlighted(target, text, terms) {
-  const patterns = [...terms]
-    .sort((left, right) => right.length - left.length)
-    .map((term) => Array.from(term).map((character) => accentPatterns[character] || escapePattern(character)).join(''));
+  const patterns = terms
+    .toSorted((left, right) => right.length - left.length)
+    .map((term) => Array.from(term, (character) => accentPatterns[character] || escapePattern(character)).join(''));
   if (!patterns.length) {
     target.textContent = text;
     return;
@@ -1422,7 +1422,7 @@ function buildViewer() {
     counter: node('span', 'image-viewer__counter'),
     size: button('image-viewer__action image-viewer__size', '', 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7', 'Tamaño real'),
     original: node('a', 'image-viewer__action image-viewer__original'),
-    close: button('image-viewer__close', 'Cerrar', 'M18 6 6 18M6 6l12 12'),
+    close: Object.assign(button('image-viewer__close', 'Cerrar', 'M18 6 6 18M6 6l12 12'), { type: 'submit' }),
     stage: node('div', 'image-viewer__stage'),
     image: node('img', 'image-viewer__image'),
     error: node('p', 'image-viewer__error', 'No se pudo cargar la imagen. Use Abrir imagen original.'),
@@ -1440,7 +1440,7 @@ function buildViewer() {
   v.image.decoding = 'async';
   v.error.hidden = true;
   v.caption.setAttribute('aria-live', 'polite');
-  v.bar = node('div', 'image-viewer__bar');
+  v.bar = Object.assign(node('form', 'image-viewer__bar'), { method: 'dialog' });
   v.bar.append(v.counter, v.size, v.original, v.close);
   v.stage.append(v.image, v.error);
   v.foot = node('div', 'image-viewer__foot');
@@ -1452,7 +1452,6 @@ function buildViewer() {
 
   v.prev.addEventListener('click', () => stepViewer(-1));
   v.next.addEventListener('click', () => stepViewer(1));
-  v.close.addEventListener('click', () => v.dialog.close());
   v.size.addEventListener('click', () => setViewerReal(!v.real));
   v.image.addEventListener('load', () => { v.stage.classList.remove('is-loading'); });
   v.image.addEventListener('error', () => { v.stage.classList.remove('is-loading'); v.error.hidden = false; });
