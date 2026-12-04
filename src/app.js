@@ -155,101 +155,132 @@ const guideLibraries = new WeakMap();
 function prepareGuideLibrary(library) {
   if (guideLibraries.has(library)) return guideLibraries.get(library);
   const state = {
-    rows: [...library.querySelectorAll('.guide-row,.library-card')].map((row) => ({
-      row,
-      search: normalize(row.dataset.search),
-      // A chip's hidden destination words (", tema de Guías") and the status chip are no tags.
-      tags: new Map([...row.querySelectorAll('.tag-list span')].filter((tag) => !/\b(status|visually-hidden)\b/.test(tag.className) && isTopicTag(tag.textContent))
-        .map((tag) => [normalize(tag.textContent), tag.textContent.trim()]))
-    })),
-    groups: null
+    rows: [...library.querySelectorAll('.guide-row,.library-card')].map((row) => {
+      const metaTags = [...row.querySelectorAll('.item-meta__tags span')];
+      const tagNodes = metaTags.length ? metaTags : [...row.querySelectorAll('.tag-list span')];
+      return {
+        row,
+        search: normalize(row.dataset.search),
+        // A chip's hidden destination words (", tema de Guías") and the status chip are no tags.
+        tags: new Map(tagNodes.filter((tag) => !/\b(status|visually-hidden)\b/.test(tag.className) && isTopicTag(tag.textContent))
+          .map((tag) => [normalize(tag.textContent), tag.textContent.trim()]))
+      };
+    }),
+    topics: null
   };
   guideLibraries.set(library, state);
   return state;
 }
 
-// Each guide is listed once, under its first topic tag (its other tags stay chips); topics are alphabetical, 'Sin etiqueta' last.
-// Every topic also holds hidden copies of the guides that have its tag later, for the topic filter (filterGuides).
+const GUIDE_TOP_PILLS = 7;
+
+// Guías shows "Todas", the top 7 topics by guide count (alphabetical ties), and remaining topics behind a native disclosure.
+// The list stays one flat Recientes feed (newest updated_at first from the server), filtered when a topic or search is active.
 function buildGuideTopics(library, state) {
-  if (state.groups) return;
-  const topics = library.querySelector('#guide-topics');
-  const jumps = document.createElement('nav');
-  jumps.className = 'guide-topic-jumps';
-  jumps.setAttribute('aria-label', t('Temas de las guías'));
+  if (state.topics) return;
+  const container = library.querySelector('#guide-topics');
+  const bar = document.createElement('nav');
+  bar.className = 'guide-topic-bar';
+  bar.setAttribute('aria-label', t('Temas de las guías'));
+  const pills = document.createElement('div');
+  pills.className = 'guide-topic-pills';
+  const formatCount = (n) => new Intl.NumberFormat(currentLang()).format(n);
+
   const all = document.createElement('a');
+  all.className = 'guide-topic-pill';
   all.href = '#/guides';
-  all.textContent = t('Todos los temas');
-  jumps.append(all);
+  all.dataset.all = 'true';
+  const allLabel = document.createElement('span');
+  allLabel.textContent = t('Todas');
+  const allCount = document.createElement('span');
+  allCount.className = 'topic-count';
+  allCount.textContent = formatCount(state.rows.length);
+  all.append(allLabel, allCount);
+  pills.append(all);
+
   const byTopic = new Map();
   state.rows.forEach((entry) => {
     const tags = entry.tags.size ? [...entry.tags] : [['', t('Sin etiqueta')]];
     tags.forEach(([key, label], index) => {
-      if (!byTopic.has(key)) byTopic.set(key, { label, entries: [] });
-      // A topic is named as its guides list it first.
-      if (!index && !byTopic.get(key).entries.some(({ primary }) => primary)) byTopic.get(key).label = label;
-      byTopic.get(key).entries.push({ entry, primary: !index });
+      if (!byTopic.has(key)) byTopic.set(key, { key, id: guideTopicId(key), label, count: 0, hasPrimary: false });
+      const item = byTopic.get(key);
+      if (!index && !item.hasPrimary) {
+        item.label = label;
+        item.hasPrimary = true;
+      }
+      item.count += 1;
     });
   });
+
   const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
-  const order = [...byTopic.keys()].sort((left, right) => (!left) - (!right) || collator.compare(byTopic.get(left).label, byTopic.get(right).label));
-  state.groups = new Map();
-  order.forEach((key) => {
-    const { label, entries } = byTopic.get(key);
-    const section = document.createElement('section');
-    section.className = 'guide-topic';
-    const heading = document.createElement('h2');
-    heading.id = guideTopicId(key);
-    heading.tabIndex = -1;
-    heading.textContent = label;
-    section.setAttribute('aria-labelledby', heading.id);
-    section.append(heading);
-    const jump = document.createElement('a');
-    jump.href = '#/guides?id=' + heading.id;
+  const realTopics = [...byTopic.values()].filter((item) => item.key !== '')
+    .sort((left, right) => (right.count - left.count) || collator.compare(left.label, right.label));
+  const topTopics = realTopics.slice(0, GUIDE_TOP_PILLS);
+  const restTopics = realTopics.slice(GUIDE_TOP_PILLS).sort((left, right) => collator.compare(left.label, right.label));
+  if (byTopic.has('')) restTopics.push(byTopic.get(''));
+
+  state.topics = new Map();
+  topTopics.forEach((item) => {
+    const pill = document.createElement('a');
+    pill.className = 'guide-topic-pill';
+    pill.href = '#/guides?id=' + item.id;
+    pill.dataset.topic = 'true';
     const name = document.createElement('span');
-    name.textContent = label;
+    name.textContent = item.label;
     const count = document.createElement('span');
     count.className = 'topic-count';
-    jump.append(name, ' ', count);
-    jumps.append(jump);
-    topics.append(section);
-    // A section lists only the guides whose first topic it is; when its topic has more, it ends with a link to the topic filter.
-    const more = document.createElement('p');
-    more.className = 'guide-topic-more';
-    const moreLink = document.createElement('a');
-    moreLink.href = jump.href;
-    more.append(moreLink);
-    const group = { section, jump, count, more, moreLink, entries: [] };
-    entries.forEach(({ entry, primary }) => {
-      const article = document.createElement('article');
-      article.className = 'guide-topic-row';
-      const detail = entry.row.querySelector('.guide-detail').cloneNode(true);
-      // The section heading names the topic, so its chip is left out; placement tags are no chips.
-      // A chip is <a class="tag-chip"><span> (contract 4): the link goes with its text.
-      detail.querySelectorAll('.tag-list span').forEach((tag) => {
-        if (/\b(status|visually-hidden)\b/.test(tag.className)) return;
-        if (!isTopicTag(tag.textContent) || normalize(tag.textContent) === key) (tag.closest('a') || tag).remove();
-      });
-      // The server meta line (kind · author · Actualizado <date>), as on the home rows and Herramientas cards.
-      article.append(detail, entry.row.querySelector('.item-meta').cloneNode(true));
-      section.append(article);
-      group.entries.push({ entry, article, primary });
-    });
-    section.append(more);
-    state.groups.set(key, group);
+    count.textContent = formatCount(item.count);
+    pill.append(name, count);
+    pills.append(pill);
+    item.link = pill;
+    state.topics.set(item.key, item);
   });
+  bar.append(pills);
+
+  if (restTopics.length) {
+    const more = document.createElement('details');
+    more.className = 'guide-topic-more-menu';
+    const summary = document.createElement('summary');
+    summary.textContent = t(formatCount(restTopics.length) + (restTopics.length === 1 ? ' tema más' : ' temas más'));
+    const rest = document.createElement('div');
+    rest.className = 'guide-topic-rest';
+    restTopics.forEach((item) => {
+      const link = document.createElement('a');
+      link.href = '#/guides?id=' + item.id;
+      if (item.key) link.dataset.topic = 'true';
+      link.textContent = item.label;
+      rest.append(link);
+      item.link = link;
+      state.topics.set(item.key, item);
+    });
+    more.append(summary, rest);
+    bar.append(more);
+    state.more = more;
+  }
+
+  const section = document.createElement('section');
+  section.className = 'guide-topic';
+  const heading = document.createElement('h2');
+  heading.id = 'guide-list-heading';
+  heading.tabIndex = -1;
+  heading.textContent = t('Recientes');
+  section.setAttribute('aria-labelledby', heading.id);
+  section.append(heading);
+
+  const listRows = state.rows.map((entry) => {
+    const article = document.createElement('article');
+    article.className = 'guide-topic-row';
+    article.append(entry.row.querySelector('.guide-detail').cloneNode(true), entry.row.querySelector('.item-meta').cloneNode(true));
+    section.append(article);
+    return { entry, article };
+  });
+
   state.all = all;
-  // Phones get the topics in a closed native box; wider readers see the open row (updateGuideTopicsLayout).
-  // The Descargas sections use the same box (downloads.md).
-  const picker = document.createElement('details');
-  picker.className = 'guide-topic-picker';
-  const summary = document.createElement('summary');
-  const name = document.createElement('span');
-  const count = document.createElement('span');
-  summary.append(name, ' ', count);
-  picker.append(summary, jumps);
-  state.picker = { name, count };
-  topics.prepend(picker);
-  updateGuideTopicsLayout();
+  state.bar = bar;
+  state.section = section;
+  state.heading = heading;
+  state.listRows = listRows;
+  container.append(bar, section);
 }
 
 function showGuideTopic(heading) {
@@ -277,38 +308,37 @@ function filterGuides() {
     if (!entry.row.hidden) visible += 1;
   });
   if (library.querySelector('#guide-topics')) buildGuideTopics(library, state);
-  // A topic link (#/guides?id=<topic>, from the topic row or an article tag) shows every guide with that tag.
+  // A topic link (#/guides?id=<topic>, from the topic bar or an article tag) filters to every guide with that tag.
   const id = getRouteState().params.get('id');
-  const topic = [...(state.groups?.values() || [])].find(({ section }) => section.children[0].id === id);
-  state.groups?.forEach((group) => {
-    let shown = 0;
-    let tagged = 0;
-    group.entries.forEach(({ entry, article, primary }) => {
-      article.hidden = entry.row.hidden || (topic ? group !== topic : !primary);
-      if (!article.hidden) shown += 1;
-      if (!entry.row.hidden) tagged += 1;
+  const topic = [...(state.topics?.values() || [])].find((item) => item.id === id) || null;
+  if (state.topics) {
+    visible = 0;
+    state.listRows.forEach(({ entry, article }) => {
+      const matchesTopic = !topic || (topic.key === '' ? entry.tags.size === 0 : entry.tags.has(topic.key));
+      article.hidden = entry.row.hidden || !matchesTopic;
+      if (!article.hidden) visible += 1;
     });
-    group.section.hidden = !shown;
-    // The topic row offers every topic tag of a visible guide; its counts are guides with the tag.
-    group.jump.hidden = !tagged;
-    if (group === topic) group.jump.setAttribute('aria-current', 'true');
-    else group.jump.removeAttribute('aria-current');
-    group.count.textContent = new Intl.NumberFormat(currentLang()).format(tagged);
-    group.more.hidden = Boolean(topic) || shown === tagged;
-    group.moreLink.textContent = t('Ver las ' + group.count.textContent + ' guías de ' + group.section.children[0].textContent);
-  });
-  if (topic) visible = topic.entries.filter(({ article }) => !article.hidden).length;
-  if (state.all) state.all.hidden = !topic;
-  // An article tag link arrives before the sections exist, so Docsify cannot scroll to it; show each new topic once.
-  if (state.groups && state.topic !== id) {
-    state.topic = id;
-    if (topic) showGuideTopic(topic.section.children[0]);
-  }
-  if (state.picker) {
-    // The closed phone box names an active topic filter, so the first screen says the list is filtered.
-    const topics = [...state.groups.values()].filter((group) => !group.jump.hidden).length;
-    state.picker.name.textContent = topic ? t('Tema:') + ' ' + topic.section.children[0].textContent : t('Temas');
-    state.picker.count.textContent = '(' + (topic ? topic.count.textContent : new Intl.NumberFormat(currentLang()).format(topics)) + ')';
+    state.section.hidden = visible === 0;
+    state.heading.id = topic ? topic.id : 'guide-list-heading';
+    state.section.setAttribute('aria-labelledby', state.heading.id);
+    state.heading.textContent = topic ? topic.label : t('Recientes');
+    if (topic && topic.key) {
+      state.heading.dataset.topic = 'true';
+      state.heading.lang = 'es';
+    } else {
+      delete state.heading.dataset.topic;
+      state.heading.lang = currentLang();
+    }
+    if (!topic) state.all.setAttribute('aria-current', 'true');
+    else state.all.removeAttribute('aria-current');
+    state.topics.forEach((item) => {
+      if (item === topic) item.link.setAttribute('aria-current', 'true');
+      else item.link.removeAttribute('aria-current');
+    });
+    if (state.topic !== id) {
+      state.topic = id;
+      if (topic) showGuideTopic(state.heading);
+    }
   }
   const count = document.querySelector('#guide-count');
   const empty = document.querySelector('.library-empty');
@@ -1219,8 +1249,8 @@ function buildGuideMore(entry, index) {
 
 // The interface may be English; articles, their titles, excerpts and tags are Spanish. A file row's size · date line, with
 // its "Notas de la versión" link, is interface text.
-const SPANISH_CONTENT = '.guide-title,.guide-summary,.item-meta__author,.guide-topic h2,'
-  + '.guide-topic-jumps a,.tag-list span:not(.status,.visually-hidden),.library-card>:is(h2,h3),.library-card>p:not([class]),.post-summary,.catalog-item>div>:is(strong,code,p),.download-archive h3';
+const SPANISH_CONTENT = '.guide-title,.guide-summary,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],'
+  + '.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.visually-hidden),.library-card>:is(h2,h3),.library-card>p:not([class]),.post-summary,.catalog-item>div>:is(strong,code,p),.download-archive h3';
 
 function markSpanishContent() {
   document.querySelectorAll(SPANISH_CONTENT).forEach((node) => { node.lang = 'es'; });
@@ -1915,6 +1945,8 @@ document.addEventListener('click', async (event) => {
   // A topic link changes the route (filterGuides filters to its tag); the phone box closes, like the inline page tree.
   const picker = event.target.closest('.guide-topic-picker a')?.closest('.guide-topic-picker');
   if (picker?.dataset.layout === 'box') picker.open = false;
+  const moreMenu = event.target.closest('.guide-topic-more-menu a')?.closest('.guide-topic-more-menu');
+  if (moreMenu) moreMenu.open = false;
   const pageTreeLink = event.target.closest('.page-tree a');
   if (pageTreeLink) {
     updatePageTreeLayout();

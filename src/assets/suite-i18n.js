@@ -26,7 +26,7 @@
     'Todavía no hay artículos públicos. Puede ingresar si tiene una cuenta.': 'There are no public articles yet. You can sign in if you have an account.',
     '¿Documentó una solución que el equipo puede volver a usar?': 'Did you document a fix the team can use again?', 'Cómo contribuir': 'How to contribute',
     'Nuevo artículo': 'New article', 'Buscar guías': 'Search guides', 'Título, autor, resumen o etiqueta': 'Title, author, summary or tag',
-    'Etiqueta': 'Tag', 'Secciones': 'Sections', 'Más en': 'More in', 'Escriba el tema nuevo': 'Enter the new topic', 'El tema no puede tener comas': 'The topic cannot contain commas', '¿Falta una guía?': 'Missing a guide?', 'descargas': 'downloads', 'PDF original': 'Original PDF', 'Tema (sección en Guías)': 'Topic (section in Guides)', 'La sección de la guía en Guías. Otro tema… crea una sección nueva.': 'The guide\'s section in Guides. Other topic… creates a new section.', 'Tema nuevo': 'New topic', 'Sin tema': 'No topic', 'Otro tema…': 'Other topic…', 'Estado y acceso': 'State and access', 'Archivo en Descargas': 'File in Downloads', 'Ningún archivo de Descargas tiene este título': 'No Downloads file has this title', ', tema de Guías': ', Guides topic', ', buscar en Athena': ', search Athena', 'Enter para buscar': 'Enter to search', 'Notas de la versión': 'Release notes', 'Todas': 'All', 'Todo': 'All', 'Temas de las guías': 'Guide topics', 'Todos los temas': 'All topics', 'Sin etiqueta': 'Untagged',
+    'Etiqueta': 'Tag', 'Secciones': 'Sections', 'Más en': 'More in', 'Escriba el tema nuevo': 'Enter the new topic', 'El tema no puede tener comas': 'The topic cannot contain commas', '¿Falta una guía?': 'Missing a guide?', 'descargas': 'downloads', 'PDF original': 'Original PDF', 'Tema (sección en Guías)': 'Topic (section in Guides)', 'La sección de la guía en Guías. Otro tema… crea una sección nueva.': 'The guide\'s section in Guides. Other topic… creates a new section.', 'Tema nuevo': 'New topic', 'Sin tema': 'No topic', 'Otro tema…': 'Other topic…', 'Estado y acceso': 'State and access', 'Archivo en Descargas': 'File in Downloads', 'Ningún archivo de Descargas tiene este título': 'No Downloads file has this title', ', tema de Guías': ', Guides topic', ', buscar en Athena': ', search Athena', 'Enter para buscar': 'Enter to search', 'Notas de la versión': 'Release notes', 'Todas': 'All', 'Todo': 'All', 'Temas de las guías': 'Guide topics', 'Sin etiqueta': 'Untagged',
     'No hay guías que coincidan con estos filtros.': 'No guides match these filters.',
     'No hay herramientas que coincidan con este filtro.': 'No tools match this filter.',
     'No hay actualizaciones que coincidan con este filtro.': 'No updates match this filter.',
@@ -38,7 +38,7 @@
     'Busque una guía, herramienta, actualización, descarga o PDF.': 'Search for a guide, tool, update, download or PDF.',
     'Buscando…': 'Searching…', 'Sin resultados': 'No results', 'Pruebe menos palabras, cambie el tipo de contenido o revise la escritura.': 'Try fewer words, change the content type or check the spelling.',
     'No se pudo cargar la búsqueda': 'Search could not be loaded', 'Revise la conexión e intente de nuevo.': 'Check the connection and try again.',
-    'Reintentar': 'Try again', 'Quitar filtro': 'Clear filter', 'Recientes': 'Recent', 'Temas': 'Topics', 'Tema:': 'Topic:', 'No se pudo cargar Athena.': 'Athena could not load.', 'Volver a cargar': 'Reload',
+    'Reintentar': 'Try again', 'Quitar filtro': 'Clear filter', 'Recientes': 'Recent', 'No se pudo cargar Athena.': 'Athena could not load.', 'Volver a cargar': 'Reload',
     'Borradores': 'Drafts', 'Solo editores': 'Editors only', 'al publicar:': 'when published:', 'Cambios sin guardar': 'Unsaved changes', 'Guardado': 'Saved', 'Esta acción no se puede deshacer.': 'This action cannot be undone.', 'Buscar artículos': 'Search articles', 'Filtrar': 'Filter', 'Todos': 'All', 'Zona horaria: America/Lima.': 'Time zone: America/Lima.', 'Actualizado': 'Updated', 'Versión actual': 'Current version',
     'Ingrese para descargar este archivo.': 'Sign in to download this file.', 'Ver anuncios y versiones': 'See announcements and releases',
     'Si necesita acceso, pídalo a un administrador de Athena.': 'If you need access, ask an Athena administrator.',
@@ -185,7 +185,7 @@
   };
   const sourceText = new WeakMap();
   const sourceAttributes = new WeakMap();
-  const content = '.guide-title,.guide-summary,.guide-author,.item-meta__author,.guide-topic h2,.guide-topic-jumps a,.tag-list span:not(.status,.visually-hidden),.search-result__body h2,.search-result__summary,.search-result__excerpt,.library-card>h2,.library-card>p:not([class]),.post-summary,.catalog-item>div>:is(strong,code,p),.download-archive h3,.image-viewer__caption';
+  const content = '.guide-title,.guide-summary,.guide-author,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.visually-hidden),.search-result__body h2,.search-result__summary,.search-result__excerpt,.library-card>h2,.library-card>p:not([class]),.post-summary,.catalog-item>div>:is(strong,code,p),.download-archive h3,.image-viewer__caption';
   const articleUI = '.article-actions,.article-tools,.article-access,.page-tree summary,.pagination-item,.unavailable-page';
   // Admin user content: titles, names, authors, usernames, the Markdown source and the raw key.
   const adminContent = '#result_list tbody :is(.field-title,.field-name,.field-author,.field-user,.field-username,.field-filename,.field-path),.actionlist .download-file,.actionlist a,.actionlist strong,.directory-table tbody th,.directory-panel header h2,.desk-user,.key-created code,textarea,.readonly a';
@@ -206,6 +206,7 @@
   const plural = (n, word) => `${n} ${word}${n === '1' ? '' : 's'}`;
   const nouns = { 'artículo': 'article', 'clave de API': 'API key', 'claves de API': 'API key', 'descarga': 'download', 'usuario': 'user', 'archivo': 'file', 'palabra': 'word', 'imagen': 'image', 'imágenes': 'image' };
   const patterns = [[/^Mostrar (\d+) archivos?$/, (n) => `Show ${plural(n, 'file')}`], [/^(\d+) resultados?$/, (n) => plural(n, 'result')],
+    [/^(\d+) temas? más$/, (n) => `${n} more ${n === '1' ? 'topic' : 'topics'}`],
     [/^(\d+) (artículos?|claves? de API|descargas?|usuarios?|palabras?)$/, (n, noun) => plural(n, nouns[noun.replace(/s$/, '')] || nouns[noun])],
     [/^(\d+) descargas? registradas?$/, (n) => plural(n, 'logged download')],
     [/^Artículos publicados con primeros-pasos: (\d+)\. El inicio muestra los 5 de fecha más antigua\.$/, (n) => `Published articles with primeros-pasos: ${n}. The home page shows the 5 with the oldest date.`],

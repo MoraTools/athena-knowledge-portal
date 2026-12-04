@@ -996,8 +996,8 @@ assert.doesNotMatch(readerCss, /(^|[},])\s*\.item-meta__kind\{display:none\}/);
 // Round 5 #36: with no h1 item the h2 items start at the tree edge and h3 items take one indent.
 assert.match(readerCss, /\.page-tree__level-3\{padding-left:\.8rem\}/);
 assert.doesNotMatch(readerCss, /\.page-tree__level-2\{padding-left/);
-// The active Guías topic has a shape cue, not only gold text (round 4 #23): the editor tabs' 2 px accent bottom rule.
-assert.match(readerCss, /\.guide-topic-jumps a\[aria-current\]\{box-shadow:inset 0 -2px 0 var\(--accent\)/);
+// DL-0031: the active Guías topic pill uses an accent border and tinted surface, with a native details menu for remaining topics.
+assert.match(readerCss, /\.markdown-section \.guide-topic-pill\[aria-current\]\{border-color:var\(--accent\);background:color-mix\(in oklab,var\(--accent\) 14%,var\(--surface\)\)/);
 assert.doesNotMatch(readerCss, /mask-image/, 'No reader table is masked.');
 // Round 5 #12: the signed-in chip states a fact ("Sesión iniciada"), in the quiet label colour, not gold like a link.
 {
@@ -1025,8 +1025,8 @@ assert.doesNotMatch(readerCss, /\.search-toolbar\{align-items:stretch;flex-direc
 // Round 6 #16: the phone scope chip keeps its desktop box; only its touch target grows.
 assert.match(readerCss, /\.search-scope\{position:relative\}\.search-scope::after\{content:'';position:absolute;inset:-11px -4px\}/);
 assert.doesNotMatch(readerCss, /\.search-scope\{min-width:44px;min-height:44px\}/);
-// Round 6 #19: on wider readers a row's chips and meta line share one row.
-assert.match(readerCss, /@container reader \(min-width:601px\)\{\.guide-topic-row:has\(\.tag-list>\*\)\{grid-template-columns:auto minmax\(0,1fr\)/);
+// DL-0031: Guías pills scroll horizontally at <=600px without a visible scrollbar; Descargas keeps .guide-topic-picker.
+assert.match(readerCss, /@container reader \(max-width:600px\)\{\.guide-topic-bar\{flex-direction:column;align-items:stretch\}\.guide-topic-pills\{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;/);
 // Round 6 contract 1: card place links are one wrapping row of gold text links; no rule styles the removed .pdf-link.
 assert.match(readerCss, /\.markdown-section \.card-links\{display:flex;flex-wrap:wrap;gap:0 var\(--space-3\);margin:var\(--space-1\) 0 0\}/);
 assert.match(readerCss, /\.markdown-section \.card-links a\{[^}]*color:var\(--accent-text\)/);
@@ -1391,11 +1391,6 @@ function guidePage(entries, legacy = false) {
     link.setAttribute('href', '#/content/guide-' + i);
     const summary = new Element('p', entry.summary);
     const tags = entry.tags.map((value) => new Element('span', value));
-    const tagList = new Element('p');
-    // Contract 4 (round 5): each chip is <a class="tag-chip"><span>tag</span></a>; round 6 contract 2 adds the hidden
-    // destination words after the tag, which are no tag.
-    const hidden = tags.map(() => Object.assign(new Element('span', ', tema de Guías'), { className: 'visually-hidden' }));
-    tagList.append(...tags.map((tag, n) => { const chip = new Element('a'); chip.className = 'tag-chip'; chip.append(tag, hidden[n]); return chip; }));
     const pdf = new Element('a', 'Abrir PDF original');
     pdf.setAttribute('href', '/pdf/guide-' + i + '.pdf');
     const site = new Element('a', 'Sitio oficial');
@@ -1403,8 +1398,8 @@ function guidePage(entries, legacy = false) {
     const download = new Element('a', 'Descarga aprobada');
     download.setAttribute('href', '#/downloads');
     const status = new Element('p', 'Estable');
-    detail.append(link, summary, tagList, status, pdf, site, download);
-    // The server meta line (contract 1): kind, author, Actualizado <date>.
+    detail.append(link, summary, status, pdf, site, download);
+    // The server meta line (contract 1 + DL-0031): kind, author, Actualizado <date>, plain-text tags.
     const meta = new Element('p');
     meta.className = 'item-meta';
     const kind = new Element('span', 'Guía');
@@ -1417,10 +1412,16 @@ function guidePage(entries, legacy = false) {
     time.setAttribute('datetime', entry.date);
     date.append('Actualizado ', time);
     meta.append(kind, author, date);
+    if (tags.length) {
+      const metaTags = new Element('span');
+      metaTags.className = 'item-meta__tags';
+      tags.forEach((tag, n) => { if (n) metaTags.append(', '); metaTags.append(tag); });
+      meta.append(metaTags);
+    }
     row.append(detail, meta);
     const queryRow = row.querySelector.bind(row);
     row.querySelector = (selector) => ({ '.guide-detail': detail, '.item-meta': meta })[selector] || queryRow(selector);
-    row.querySelectorAll = (selector) => selector === '.tag-list span' ? tags.flatMap((tag, n) => [tag, hidden[n]]) : [];
+    row.querySelectorAll = (selector) => selector === '.item-meta__tags span' ? tags : [];
     return row;
   });
   if (legacy) grid.append(...rows);
@@ -1454,62 +1455,43 @@ assert.equal(guides.count.textContent, '4 guías', 'Multi-tag guides count once.
 assert.equal(guides.source.hidden, true, 'Source records stay hidden while filters update them.');
 assert.equal(guides.topics.hidden, false, 'Topics are the only view, with no storage available.');
 assert.equal('view' in context.prepareGuideLibrary(guides.grid), false, 'The library no longer holds a view choice.');
-const topicSections = guides.topics.children.slice(1);
-const groupFor = (label) => topicSections.find((section) => section.children[0].textContent === label);
+assert.equal(guides.topics.children.length, 2, 'Guías has one topic bar nav and one Recientes section.');
+const bar = guides.topics.children[0];
+const listSection = guides.topics.children[1];
+const listHeading = listSection.children[0];
 const rowsOf = (section) => section.children.filter((node) => node.className === 'guide-topic-row');
-const shownSections = () => topicSections.filter((section) => !section.hidden);
-assert.deepEqual(shownSections().map((section) => section.children[0].textContent), ['café', 'RPA', 'Sin etiqueta'],
-  'One shown section per first topic tag, alphabetical with Spanish rules, Sin etiqueta last; the placement tag is no topic.');
-assert.deepEqual(shownSections().map((section) => rowsOf(section).filter((row) => !row.hidden).length), [1, 1, 2],
-  'Each guide is listed once, so the sections add up to the result count.');
-assert.deepEqual(shownSections().map((section) => section.children[0].id), ['guide-topic-cafe', 'guide-topic-rpa', 'guide-untagged'],
-  'Section ids come from the tag, so article tag links can name them.');
+assert.equal(bar.tagName, 'NAV');
+assert.equal(bar.className, 'guide-topic-bar');
+assert.equal(bar.getAttribute('aria-label'), 'Temas de las guías');
+assert.equal(listHeading.textContent, 'Recientes');
+assert.equal(listHeading.id, 'guide-list-heading');
+const pillLinks = bar.children[0].children;
+assert.deepEqual(pillLinks.map((pill) => [pill.children[0].textContent, pill.children[1].textContent]),
+  [['Todas', '4'], ['café', '2'], ['A|B <tema> "x"', '1'], ['Helios', '1'], ['RPA', '1'], ['RPA avanzado', '1'], ['Seguridad', '1']],
+  'Todas leads, followed by up to 7 real topics sorted by count desc then Spanish alphabetical order.');
+assert.equal(pillLinks[0].getAttribute('aria-current'), 'true', 'Todas is current by default.');
+assert.equal(bar.children[1].tagName, 'DETAILS', 'Remaining topics (including Sin etiqueta) sit in a native details disclosure.');
+assert.equal(bar.children[1].children[0].textContent, '1 tema más');
+assert.deepEqual(bar.children[1].children[1].children.map((link) => [link.textContent, link.href]),
+  [['Sin etiqueta', '#/guides?id=guide-untagged']]);
 assert.equal(vm.runInContext("guideTopicId(normalize('Plantilla  Básica'))", context), 'guide-topic-plantilla-basica');
-// Round 4 #5: the topic counts are guides with the tag; a section that lists fewer ends with one link to the topic filter.
-const checkTopicCounts = (why) => shownSections().forEach((section) => {
-  const label = section.children[0].textContent;
-  const jump = guides.topics.children[0].children[1].children.find((item) => item.href === '#/guides?id=' + section.children[0].id);
-  const count = jump.children.at(-1).textContent;
-  const rows = String(rowsOf(section).filter((row) => !row.hidden).length);
-  const more = section.children.find((node) => node.className === 'guide-topic-more');
-  if (rows === count) assert.ok(!more || more.hidden, why + ': ' + label + ' lists all its ' + count + ' guides, so it has no link.');
-  else {
-    assert.ok(more && !more.hidden && section.children.at(-1) === more, why + ': ' + label + ' lists ' + rows + ' of its ' + count + ' guides and ends with the link.');
-    assert.equal(more.children[0].textContent, 'Ver las ' + count + ' guías de ' + label);
-    assert.equal(more.children[0].href, jump.href, 'The link opens the topic filter, as the topic row does.');
-  }
-});
-checkTopicCounts('Unfiltered');
-assert.ok(groupFor('café').children.at(-1).children[0].textContent === 'Ver las 2 guías de café', 'café lists 1 of its 2 guides.');
-const copiedDetail = groupFor('RPA').children[1].children[0];
-const shownTags = (node) => node.querySelectorAll('.tag-list span').filter((tag) => tag.className !== 'visually-hidden').map((tag) => tag.textContent);
-// Round 6 contract 2: the hidden ", tema de Guías" never becomes a topic or a section name.
-assert.ok(topicSections.every((section) => !section.children[0].textContent.includes('tema de Guías')), 'No topic is named by the hidden words.');
-const copiedTags = shownTags(copiedDetail);
-assert.deepEqual(copiedTags, ['Café', 'CAFE', 'A|B <tema> "x"', 'Helios', 'Seguridad'],
-  'Other tags stay chips as literal text; the placement tag and the chip that repeats the section topic (round 4 #3) are no chips.');
-assert.deepEqual(groupFor('café').children.filter((node) => node.className === 'guide-topic-row')
-  .map((row) => shownTags(row.children[0])), [['RPA', 'A|B <tema> "x"', 'Helios', 'Seguridad'], ['RPA avanzado']],
-  'Under café no row repeats the café chip, in any spelling.');
-assert.equal(shownTags(guides.rows[0]).length, 7, 'The hidden source record keeps every tag.');
-assert.deepEqual(copiedDetail.querySelectorAll('a').filter((link) => link.className === 'tag-chip').map((link) => link.children[0].textContent), copiedTags,
-  'A chip that is left out takes its link with it: no empty chip link.');
-assert.deepEqual(copiedDetail.children.filter((child) => child.tagName === 'A').map((link) => link.getAttribute('href')),
-  ['#/content/guide-0', '/pdf/guide-0.pdf', 'https://example.test/guide-0', '#/downloads'], 'Topic copies keep every rendered conditional action.');
-assert.match(copiedDetail.textContent, /Estable/);
-assert.notEqual(copiedDetail, guides.rows[0].children[0], 'Topic details are copies of the source record.');
-// Round 4 #3: a topic row copies the server meta line (kind · author · Actualizado <date>) instead of building its own.
-const copiedMeta = groupFor('RPA').children[1].children[1];
-assert.equal(copiedMeta.className, 'item-meta', 'A topic row carries the item-meta line.');
-assert.notEqual(copiedMeta, guides.rows[0].children[1], 'The meta line is a copy of the source record.');
-assert.deepEqual(copiedMeta.children.map((node) => node.textContent), ['Guía', entries[0].author, 'Actualizado ' + entries[0].date]);
-assert.equal(copiedMeta.children[2].children.find((node) => node.tagName === 'TIME').getAttribute('datetime'), entries[0].date);
-assert.deepEqual(rowsOf(groupFor('Sin etiqueta')).map((row) => row.children[0].children[0].textContent),
-  entries.slice(2).map((entry) => entry.title), 'Topic rows retain the server order.');
-const firstCopies = topicSections.map((section) => [...section.children]);
+assert.deepEqual(rowsOf(listSection).map((row) => row.children[0].children[0].textContent),
+  entries.map((entry) => entry.title), 'Recientes keeps all guides in server updated_at order.');
+const firstDetail = rowsOf(listSection)[0].children[0];
+assert.deepEqual(firstDetail.children.filter((child) => child.tagName === 'A').map((link) => link.getAttribute('href')),
+  ['#/content/guide-0', '/pdf/guide-0.pdf', 'https://example.test/guide-0', '#/downloads'], 'Guide copies keep every rendered conditional action.');
+assert.match(firstDetail.textContent, /Estable/);
+assert.notEqual(firstDetail, guides.rows[0].children[0], 'Guide details are copies of the source record.');
+const firstMeta = rowsOf(listSection)[0].children[1];
+assert.equal(firstMeta.className, 'item-meta', 'A guide row carries the item-meta line.');
+assert.notEqual(firstMeta, guides.rows[0].children[1], 'The meta line is a copy of the source record.');
+assert.deepEqual(firstMeta.children.slice(0, 3).map((node) => node.textContent), ['Guía', entries[0].author, 'Actualizado ' + entries[0].date]);
+assert.equal(firstMeta.children[2].children.find((node) => node.tagName === 'TIME').getAttribute('datetime'), entries[0].date);
+assert.equal(firstMeta.children[3].className, 'item-meta__tags', 'Tags render as plain text inside item-meta on Guías.');
+const firstRows = [...listSection.children];
 context.syncView();
 context.syncView();
-topicSections.forEach((section, i) => assert.deepEqual(section.children, firstCopies[i], 'Repeated Docsify sync keeps the same groups and rows.'));
+assert.deepEqual(listSection.children, firstRows, 'Repeated Docsify sync keeps the same bar and rows.');
 guides.query.value = ' SOLUCION ';
 const scopedTimers = [];
 context.setTimeout = (callback) => scopedTimers.push(callback);
@@ -1520,37 +1502,38 @@ context.setTimeout = () => {};
 context.document.activeElement = undefined;
 assert.equal(context.location.hash, '#/guides', 'With the page-scope chip, typing filters the page and stays on it.');
 assert.equal(guides.count.textContent, '1 resultado');
-assert.ok(rowsOf(groupFor('Sin etiqueta')).every((row) => row.hidden), 'A query hides every copy of unmatched guides.');
-assert.ok(!groupFor('RPA').children[1].hidden && groupFor('café').hidden, 'A matching guide stays visible in its topic; a topic with no match hides.');
-checkTopicCounts('Text filter');
-const picker = guides.topics.children[0];
-assert.equal(picker.tagName, 'DETAILS', 'The topic row sits in a native box that phones show closed.');
-const jumps = picker.children[1];
-assert.deepEqual(jumps.children.filter((jump) => !jump.hidden).map((jump) => jump.children[0].textContent), ['A|B <tema> "x"', 'café', 'Helios', 'RPA', 'Seguridad'],
-  'A text filter offers every topic tag of a visible guide (round 4 #5); All topics hides without a topic filter.');
-assert.equal(picker.children[0].textContent, 'Temas (5)', 'The box summary counts the visible topics.');
-assert.equal(jumps.children.find((jump) => jump.textContent.startsWith('RPA ')).children.at(-1).textContent, '1', 'A topic jump counts its visible guides.');
-const activeJump = jumps.children.find((jump) => jump.textContent.startsWith('RPA '));
-assert.equal(activeJump.href, '#/guides?id=guide-topic-rpa', 'A topic jump is a route: it filters the page to its tag.');
-const boxPicker = { dataset: { layout: 'box' }, open: true };
+assert.deepEqual(rowsOf(listSection).filter((row) => !row.hidden).map((row) => row.children[0].children[0].textContent), ['Álvaro']);
+const rpaPill = pillLinks.find((pill) => pill.children[0].textContent === 'RPA');
+assert.equal(rpaPill.href, '#/guides?id=guide-topic-rpa', 'A topic pill is a route: it filters the page to its tag.');
+const moreBox = { open: true };
 let jumpPrevented = false;
 await handlers.click({
-  target: { closest: (selector) => selector === '.guide-topic-picker a' ? { closest: () => boxPicker } : null },
+  target: { closest: (selector) => selector === '.guide-topic-more-menu a' ? { closest: () => moreBox } : null },
   preventDefault() { jumpPrevented = true; }
 });
-assert.ok(!boxPicker.open && !jumpPrevented, 'The phone box closes and the link changes the route.');
-const activeHeading = groupFor('RPA').children[0];
+assert.ok(!moreBox.open && !jumpPrevented, 'Clicking a link inside temas más closes the disclosure and follows the route.');
 let jumpFocused = false;
 let jumpScrolled = false;
-activeHeading.focus = ({ preventScroll }) => { jumpFocused = preventScroll; };
-activeHeading.scrollIntoView = ({ block }) => { jumpScrolled = block === 'start'; };
-context.location.hash = activeJump.href;
+listHeading.focus = ({ preventScroll }) => { jumpFocused = preventScroll; };
+listHeading.scrollIntoView = ({ block }) => { jumpScrolled = block === 'start'; };
+context.location.hash = rpaPill.href;
 context.syncView();
 assert.ok(jumpFocused && jumpScrolled, 'The filtered topic heading takes focus and scrolls to the top.');
-assert.equal(activeJump.getAttribute('aria-current'), 'true', 'The topic row marks the current filter.');
+assert.equal(listHeading.textContent, 'RPA');
+assert.equal(listHeading.id, 'guide-topic-rpa');
+assert.equal(rpaPill.getAttribute('aria-current'), 'true', 'The active pill is marked current.');
+assert.equal(pillLinks[0].getAttribute('aria-current'), null, 'Todas is not current while a topic is selected.');
+// Search + topic work together (AND).
+assert.equal(guides.count.textContent, '1 resultado', 'Search + topic shows matching guides with both.');
+guides.query.value = 'alvaro';
+handlers.input({ target: guides.query });
+assert.equal(guides.count.textContent, '1 resultado', 'Search "alvaro" + topic RPA matches only the RPA guide, not the other Alvaro guide.');
 context.location.hash = '#/guides';
 context.syncView();
-assert.equal(activeJump.getAttribute('aria-current'), null);
+assert.equal(guides.count.textContent, '2 resultados', 'Clearing the topic back to Todas keeps the active search filter.');
+assert.equal(listHeading.textContent, 'Recientes');
+assert.equal(pillLinks[0].getAttribute('aria-current'), 'true');
+assert.equal(rpaPill.getAttribute('aria-current'), null);
 assert.equal(guides.source.hidden, true, 'Filtering never exposes the source records.');
 for (const query of ['jeiser', 'seguridad', 'alvaro']) {
   guides.query.value = query;
@@ -1565,15 +1548,48 @@ const emptyActions = guides.empty.children.at(-1);
 assert.equal(emptyActions.children[0].href, '#/search?q=no+existe', 'An empty filter offers the same words in all of Athena.');
 assert.equal(emptyActions.children[0].textContent, 'Buscar «no existe» en todo Athena');
 assert.ok('clearFilter' in emptyActions.children[1].dataset, 'An empty filter can be removed in one step.');
-assert.ok(topicSections.every((section) => section.hidden));
-assert.ok(jumps.children.every((jump) => jump.hidden));
+assert.equal(listSection.hidden, true);
+// Top 7 by count with alphabetical ties + "N temas más" ordering (A-Z, Sin etiqueta last).
+{
+  const tenTopics = [
+    { title: 'G1', author: 'A', summary: 'S', date: '2026-12-03', tags: ['Zeta', 'Alfa', 'Beta', 'Delta', 'Épsilon', 'Gamma', 'Iota', 'Kappa', 'Lambda', 'Omega'] },
+    { title: 'G2', author: 'A', summary: 'S', date: '2026-12-02', tags: ['Zeta', 'Beta', 'Delta', 'Épsilon', 'Gamma', 'Iota'] },
+    { title: 'G3', author: 'A', summary: 'S', date: '2026-12-01', tags: ['Zeta', 'Beta'] },
+    { title: 'G4', author: 'A', summary: 'S', date: '2026-11-30', tags: [] }
+  ];
+  guides = guidePage(tenTopics);
+  context.location.hash = '#/guides';
+  context.syncView();
+  const topBar = guides.topics.children[0];
+  const topPills = topBar.children[0].children;
+  // Counts: Beta(3), Zeta(3), Delta(2), Épsilon(2), Gamma(2), Iota(2), Alfa(1) -> top 7; Kappa(1), Lambda(1), Omega(1), Sin etiqueta(1) -> 4 temas más.
+  assert.equal(topPills.length, 8, 'Todas + top 7 topic pills.');
+  assert.deepEqual(topPills.map((pill) => [pill.children[0].textContent, pill.children[1].textContent]),
+    [['Todas', '4'], ['Beta', '3'], ['Zeta', '3'], ['Delta', '2'], ['Épsilon', '2'], ['Gamma', '2'], ['Iota', '2'], ['Alfa', '1']],
+    'Top 7 pills sort by count descending, then Spanish alphabetical ties.');
+  const restMenu = topBar.children[1];
+  assert.equal(restMenu.tagName, 'DETAILS');
+  assert.equal(restMenu.children[0].textContent, '4 temas más');
+  assert.deepEqual(restMenu.children[1].children.map((link) => link.textContent),
+    ['Kappa', 'Lambda', 'Omega', 'Sin etiqueta'],
+    'Remaining topics are A-Z as plain text links with Sin etiqueta at the end.');
+  // Filter by a topic inside "N temas más" via ?id=.
+  context.location.hash = '#/guides?id=guide-topic-omega';
+  context.document.createElement = context.document.createElement;
+  guides.topics.children[1].children[0].focus = () => {};
+  guides.topics.children[1].children[0].scrollIntoView = () => {};
+  context.syncView();
+  assert.equal(guides.topics.children[1].children[0].textContent, 'Omega');
+  assert.equal(restMenu.children[1].children[2].getAttribute('aria-current'), 'true');
+  assert.equal(guides.count.textContent, '1 resultado');
+}
 const oldTopics = guides.topics;
 const storageCalls = [];
 context.localStorage = {
   getItem(key) { storageCalls.push(['get', key]); return 'index'; },
   setItem(key, value) { storageCalls.push(['set', key, value]); }
 };
-// An article tag link arrives at #/guides?id=<topic>: the new section is focused and scrolled to, once.
+// An article tag link arrives at #/guides?id=<topic>: the heading is focused and scrolled to, once.
 context.location.hash = '#/guides?id=guide-topic-rpa';
 guides = guidePage(entries);
 const arrivals = [];
@@ -1592,26 +1608,20 @@ guides = guidePage(entries);
 context.document.createElement = (tag) => Object.assign(createElement(tag), { focus() {}, scrollIntoView() {} });
 context.syncView();
 context.document.createElement = createElement;
-const filteredSections = guides.topics.children.slice(1);
-const seguridad = filteredSections.find((section) => section.children[0].id === 'guide-topic-seguridad');
-assert.ok(seguridad && !seguridad.hidden, 'The tag link shows its topic.');
-assert.deepEqual(rowsOf(seguridad).filter((row) => !row.hidden).map((row) => row.children[0].children[0].textContent), ['Álvaro'],
+const filteredList = guides.topics.children[1];
+assert.equal(filteredList.children[0].id, 'guide-topic-seguridad');
+assert.equal(filteredList.children[0].textContent, 'Seguridad');
+assert.deepEqual(rowsOf(filteredList).filter((row) => !row.hidden).map((row) => row.children[0].children[0].textContent), ['Álvaro'],
   'A guide whose tag is not its first tag is visible after following that tag link.');
-assert.ok(filteredSections.every((section) => section === seguridad || section.hidden), 'Other topics hide while a topic filter is on.');
-assert.ok(filteredSections.every((section) => section.children.every((node) => node.className !== 'guide-topic-more' || node.hidden)),
-  'A topic filter lists every guide of its topic, so no section has the link.');
 assert.equal(guides.count.textContent, '1 resultado');
-const filterJumps = guides.topics.children[0].children[1];
-assert.equal(filterJumps.children[0].href, '#/guides', 'A topic filter has a way back to all topics.');
-assert.equal(filterJumps.children[0].textContent, 'Todos los temas');
-assert.equal(guides.topics.children[0].children[0].textContent, 'Tema: Seguridad (1)', 'The closed phone box names the active topic.');
-assert.equal(filterJumps.children[0].hidden, false);
-assert.equal(filterJumps.children.find((jump) => jump.textContent.startsWith('café ')).children.at(-1).textContent, '2', 'A topic counts the guides with its tag.');
+const filterPills = guides.topics.children[0].children[0].children;
+assert.equal(filterPills[0].href, '#/guides', 'A topic filter has Todas to return to all guides.');
+assert.equal(filterPills[0].children[0].textContent, 'Todas');
+assert.equal(filterPills.find((pill) => pill.children[0].textContent === 'café').children[1].textContent, '2', 'A topic counts the guides with its tag.');
 context.location.hash = '#/guides';
 context.syncView();
-assert.equal(filterJumps.children[0].hidden, true, 'All topics shows only while a topic filter is on.');
-assert.ok(seguridad.hidden, 'Without a filter each guide shows once, under its first topic.');
-assert.match(guides.topics.children[0].children[0].textContent, /^Temas \(\d+\)$/);
+assert.equal(filteredList.children[0].textContent, 'Recientes');
+assert.equal(filterPills[0].getAttribute('aria-current'), 'true');
 assert.equal(guides.count.textContent, '4 guías');
 context.location.hash = '#/guides';
 guides = guidePage([entries[2]]);
@@ -1633,15 +1643,15 @@ guides = guidePage([], false);
 context.syncView();
 assert.equal(guides.count.textContent, '0 guías');
 assert.equal(guides.empty.hidden, false);
-assert.equal(guides.topics.children.length, 1, 'An empty library has no topic sections.');
+assert.equal(guides.topics.children[1].hidden, true, 'An empty library hides the Recientes section.');
 context.syncView();
-assert.equal(guides.topics.children.length, 1, 'An empty library initializes once.');
+assert.equal(guides.topics.children.length, 2, 'An empty library initializes once.');
 guides = guidePage([entries[0], entries[2]], true);
 context.syncView();
 guides.query.value = 'Helios';
 handlers.input({ target: guides.query });
 assert.equal(guides.count.textContent, '1 resultado', 'The documented legacy card library keeps its filter behavior.');
-assert.equal(context.prepareGuideLibrary(guides.grid).groups, null, 'Legacy cards do not build topic copies.');
+assert.equal(context.prepareGuideLibrary(guides.grid).topics, null, 'Legacy cards do not build topic copies.');
 context.document.querySelector = () => null;
 context.document.querySelectorAll = () => [];
 

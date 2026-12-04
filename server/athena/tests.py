@@ -781,11 +781,13 @@ class PortalTests(TestCase):
         self.assertIn('<span>Actualizaciones</span><p>Consulte anuncios y versiones.</p>', home)
 
     def test_placement_tag_is_no_guide_chip_and_not_in_pdf_meta(self):
-        # Round 3 #2: the reader hides the placement tag; Guías chips and the PDF meta line must too.
+        # Round 3 #2: the reader hides the placement tag; Guías plain-text tags and the PDF meta line must too.
         Article.objects.create(title='Start guide', slug='start-guide', kind='guide', summary='S', author='A',
                                tags=['Primeros-Pasos', 'Colas'], published=True, is_public=True)
         guides = self.client.get('/guides.md').content.decode()
-        self.assertIn('<p class="tag-list"><a class="tag-chip" href="#/guides?id=guide-topic-colas"><span>Colas</span><span class="visually-hidden">, tema de Guías</span></a></p>', guides)
+        self.assertIn('<span class="item-meta__tags"><span>Colas</span></span>', guides)
+        self.assertNotIn('class="tag-chip"', guides)
+        self.assertNotIn('<span>Primeros-Pasos</span>', guides)
         self.assertIn('data-search="Start guide A S Primeros-Pasos Colas"', guides)  # Matching still finds it.
         html = article_html(Article(title='T', slug='t', author='Ana', body='# T', tags=['primeros-pasos', 'Colas']),
                             'https://athena.test')
@@ -826,14 +828,18 @@ class PortalTests(TestCase):
         self.assertIn(f'<a class="tag-chip" href="#/search?q=Solo+borrador"><span>Solo borrador</span>{search}</a>', tools)
 
     def test_tag_chips_link_to_the_guides_topic(self):
-        # Round 5 #38 (contract 4): every server chip opens the Guías topic filter with the reader's topic id.
+        # Round 5 #38 (contract 4): Herramientas and Actualizaciones chips open the Guías topic filter;
+        # DL-0031: Guías rows show tags as comma-separated plain text in .item-meta__tags, not chips.
         for slug, kind in [('chip-guide', 'guide'), ('chip-tool', 'tool'), ('chip-news', 'announcement')]:
             Article.objects.create(title=slug, slug=slug, kind=kind, summary='S', author='A', status='stable' if kind == 'tool' else '',
                                    tags=['primeros-pasos', 'Gestión  de Colas', 'A|B'], published=True, is_public=True)
         chips = ('<a class="tag-chip" href="#/guides?id=guide-topic-gestion-de-colas"><span>Gestión  de Colas</span><span class="visually-hidden">, tema de Guías</span></a>'
                  '<a class="tag-chip" href="#/guides?id=guide-topic-a-b"><span>A|B</span><span class="visually-hidden">, tema de Guías</span></a></p>')
-        for path in ['/guides.md', '/tools.md', '/updates.md']:
+        for path in ['/tools.md', '/updates.md']:
             self.assertIn(chips, self.client.get(path).content.decode(), path)
+        guides = self.client.get('/guides.md').content.decode()
+        self.assertIn('<span class="item-meta__tags"><span>Gestión  de Colas</span>, <span>A|B</span></span>', guides)
+        self.assertNotIn('class="tag-chip"', guides)
 
     def test_list_rows_share_one_order_and_meta_voice(self):
         # Round 5 #1: tool cards leave out the kind; the Actualizaciones card has the .item-meta line after its chips.

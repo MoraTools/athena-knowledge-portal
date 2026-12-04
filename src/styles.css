@@ -92,6 +92,8 @@ body .markdown-section h2{font:600 30px/36px var(--font-display);text-wrap:balan
 :is(.article-meta,.search-result__meta,.item-meta)>*::before{content:'·';content:'·' / '';display:inline-block;width:var(--sep);text-align:center}
 /* Guías lists only guides: the kind repeats the page, so the line starts with the author (its '·' is clipped like any first item). */
 .guide-library .item-meta__kind{display:none}
+/* A wrapped tag line starts after the clipped separator column, not inside it. */
+.item-meta__tags{padding-left:var(--sep);text-indent:calc(-1 * var(--sep))}
 .article-meta>.article-meta__tags{display:flex;flex-wrap:wrap;flex-basis:100%;gap:4px;padding-left:var(--sep)}.article-meta>.article-meta__tags::before{content:none}
 /* A tag chip is a link (the article head, and <a class="tag-chip"> in .tag-list): the chip inside keeps the chip look. */
 :is(.article-meta__tags,.tag-list) a{display:inline-flex;align-items:center;text-decoration:none}
@@ -259,28 +261,42 @@ body.article-view .markdown-section>table{width:fit-content;min-width:min(var(--
 .guide-links{display:flex;flex-wrap:wrap;gap:0 var(--space-2)}
 .guide-links a{display:inline-flex;align-items:center;min-height:32px}
 .guide-detail p:empty{display:none}
-:is(.guide-topic-jumps,.download-jumps){display:flex;flex-wrap:wrap;gap:0 var(--space-3);max-width:100%;margin:0 0 var(--space-2);border-bottom:1px solid var(--line)}
-/* Only the topic name is underlined, not its count. */
-:is(.guide-topic-jumps,.download-jumps) a{display:inline-flex;align-items:center;gap:var(--space-1);min-height:32px;max-width:24ch;color:var(--text-muted);font:var(--label-weight) var(--label-size)/1.3 var(--label-font);letter-spacing:var(--label-tracking);text-transform:var(--label-transform);overflow-wrap:anywhere;text-decoration:none}
-:is(.guide-topic-jumps,.download-jumps) a:is(:hover,:focus-visible,[aria-current]){color:var(--accent-text)}
-/* The active topic has a shape cue, not only colour: the 2 px accent bottom rule of the editor tabs. */
-.guide-topic-jumps a[aria-current]{box-shadow:inset 0 -2px 0 var(--accent);color:var(--text)}
+.guide-topic-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;margin:0 0 var(--space-2);padding-bottom:12px;border-bottom:1px solid var(--border)}
+.guide-topic-pills{display:contents}
+.markdown-section .guide-topic-pill{white-space:nowrap;flex:none;display:inline-flex;gap:8px;align-items:baseline;padding:5px 12px;border:1px solid var(--border);border-radius:999px;color:var(--text);text-decoration:none;font:400 14px/1.4 var(--font-ui);background:var(--surface)}
+.markdown-section .guide-topic-pill:hover{border-color:var(--border-strong);color:var(--text);text-decoration:none}
+.markdown-section .guide-topic-pill[aria-current]{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 14%,var(--surface));color:var(--text)}
+.guide-topic-pill .topic-count{color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.guide-topic-more-menu{position:relative}
+.guide-topic-more-menu>summary{list-style:none;cursor:pointer;padding:5px 10px;color:var(--accent-text);font:600 14px/1.4 var(--font-ui);white-space:nowrap}
+.guide-topic-more-menu>summary::-webkit-details-marker{display:none}
+.guide-topic-more-menu>summary::after{content:" ▾"}
+.guide-topic-more-menu[open]>summary::after{content:" ▴"}
+.guide-topic-more-menu[open]{flex-basis:100%}
+.guide-topic-rest{display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0 4px;width:100%}
+.markdown-section .guide-topic-rest a{color:var(--text-muted);font:400 14px/1.5 var(--font-ui);text-decoration:none}
+.markdown-section .guide-topic-rest a:hover,.markdown-section .guide-topic-rest a[aria-current]{color:var(--accent-text)}
+.markdown-section .guide-topic-rest a[aria-current]{font-weight:600}
+@container reader (max-width:600px){.guide-topic-bar{flex-direction:column;align-items:stretch}.guide-topic-pills{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:100%}.guide-topic-more-menu{flex:none;width:100%}.guide-topic-more-menu>summary{padding-inline:0}}
+@supports not (scrollbar-width:none){@container reader (max-width:600px){.guide-topic-pills::-webkit-scrollbar{display:none}}}
+.download-jumps{display:flex;flex-wrap:wrap;gap:0 var(--space-3);max-width:100%;margin:0 0 var(--space-2);border-bottom:1px solid var(--line)}
+/* Only the section name is underlined, not its count. */
+.download-jumps a{display:inline-flex;align-items:center;gap:var(--space-1);min-height:32px;max-width:24ch;color:var(--text-muted);font:var(--label-weight) var(--label-size)/1.3 var(--label-font);letter-spacing:var(--label-tracking);text-transform:var(--label-transform);overflow-wrap:anywhere;text-decoration:none}
+.download-jumps a:is(:hover,:focus-visible,[aria-current]){color:var(--accent-text)}
 .guide-topic-more{margin:0;padding:var(--space-1) var(--space-2)}
 .topic-count{color:var(--text-subtle);font-variant-numeric:tabular-nums}
 .guide-topic-picker>summary{cursor:pointer;padding:var(--space-1) var(--space-2);color:var(--text-muted);font:var(--label-weight) var(--label-size)/1.3 var(--label-font);letter-spacing:var(--label-tracking);text-transform:var(--label-transform)}
 /* Touch: jump links pad their target to about 30 px with an equal negative margin, half the 16 px row gap, so rows sit close and do not overlap. */
-@media(pointer:coarse){.guide-topic-picker>summary{min-height:44px;padding-block:15px}:is(.guide-topic-jumps,.download-jumps){row-gap:var(--space-2)}:is(.guide-topic-jumps,.download-jumps) a{min-height:0;padding-block:var(--space-1);margin-block:calc(-1 * var(--space-1))}}
-/* Above a 600px reader the topics are an open row and the summary is hidden (app.js keeps the box open there). */
+@media(pointer:coarse){.guide-topic-picker>summary{min-height:44px;padding-block:15px}.download-jumps{row-gap:var(--space-2)}.download-jumps a{min-height:0;padding-block:var(--space-1);margin-block:calc(-1 * var(--space-1))}}
+/* Above a 600px reader the Descargas sections are an open row and the summary is hidden (app.js keeps the box open there). */
 @container reader (min-width:601px){.guide-topic-picker>summary{display:none}}
-@container reader (max-width:600px){.guide-topic-picker{margin:0 0 var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}.guide-topic-picker :is(.guide-topic-jumps,.download-jumps){margin:0;padding:0 var(--space-2) var(--space-1);border-bottom:0}}
+@container reader (max-width:600px){.guide-topic-picker{margin:0 0 var(--space-2);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}.guide-topic-picker .download-jumps{margin:0;padding:0 var(--space-2) var(--space-1);border-bottom:0}}
 .markdown-section .guide-topic h2{margin:var(--space-4) 0 0;padding-bottom:var(--space-1);border-bottom:1px solid var(--line);color:var(--text);font:600 30px/36px var(--font-display)}
 .guide-topic-row{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:var(--space-1) var(--space-2);border-bottom:1px solid var(--line);background:var(--surface)}
 .guide-topic-row:has(:focus-visible){background:var(--guide-row-highlight)}
 @media(hover:hover) and (pointer:fine){.guide-topic-row:hover{background:var(--guide-row-highlight)}}
-/* Wider readers: a row's chips and its meta line share one row (the meta's first "·" then shows after the chips); phones keep two rows. */
-@container reader (min-width:601px){.guide-topic-row:has(.tag-list>*){grid-template-columns:auto minmax(0,1fr);column-gap:0;align-items:baseline}.guide-topic-row:has(.tag-list>*)>.guide-detail{display:contents}.guide-topic-row:has(.tag-list>*) .guide-detail>:not(.guide-footer){grid-column:1/-1}.markdown-section .guide-topic-row:has(.tag-list>*)>.item-meta{margin-left:0;clip-path:none}}
-.guide-library [hidden],:is(.guide-topic-jumps,.download-jumps) [hidden]{display:none!important}
-@container reader (max-width:600px){.guide-controls{grid-template-columns:1fr;gap:var(--space-2);padding:var(--space-2)}:is(.guide-topic-jumps,.download-jumps){column-gap:var(--space-2)}}
+.guide-library [hidden],.download-jumps [hidden]{display:none!important}
+@container reader (max-width:600px){.guide-controls{grid-template-columns:1fr;gap:var(--space-2);padding:var(--space-2)}.download-jumps{column-gap:var(--space-2)}}
 /* One chip for tags and status in guide rows, tool cards, the feed, search results and the article meta line. */
 .tag-list{display:flex;flex-wrap:wrap;gap:4px}
 .tag-list span:not(.visually-hidden),.markdown-section .status,.article-meta__tags a>span:not(.visually-hidden){display:inline-flex;align-items:center;width:auto;margin:0;padding:2px 6px;border:1px solid var(--border);border-radius:var(--radius-chip);background:var(--surface-strong);color:var(--text-muted);font:var(--chip-weight) var(--chip-size)/1.3 var(--chip-font);letter-spacing:var(--chip-tracking);text-transform:var(--chip-transform);text-decoration:none;overflow-wrap:anywhere}
