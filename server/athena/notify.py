@@ -1,4 +1,4 @@
-"""Phone notifications through ntfy for template downloads and sign-ins. The topic lives only in a file."""
+"""Phone notifications through ntfy for template downloads, sign-ins and article reads. The topic lives only in a file."""
 import http.client
 import logging
 from pathlib import Path
@@ -7,11 +7,13 @@ from urllib.parse import quote, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth.signals import user_logged_in
+from django.core.cache import cache
 from django.db import transaction
 from django.dispatch import receiver
 
 log = logging.getLogger(__name__)
 _off_logged = False
+VIEW_EVERY = 3600  # One read notice per reader and article per hour: reloads and tab returns send none.
 
 
 def topic():
@@ -73,3 +75,19 @@ def notify_download(request, item):
 def notify_login(sender, request, user, **kwargs):
     full_name = user.get_full_name()
     send('Athena: inicio de sesión', f"{user.get_username()}{f' ({full_name})' if full_name else ''} inició sesión")
+
+
+def notify_article_view(request, article):
+    """A read of an article; the owner's own reads (superusers) send none."""
+    user = request.user
+    if user.is_superuser:
+        return
+    if user.is_authenticated:
+        full_name = user.get_full_name()
+        who, key = f"{user.get_username()}{f' ({full_name})' if full_name else ''}", f'user:{user.pk}'
+    else:
+        ip = request.META.get('HTTP_X_REAL_IP', request.META.get('REMOTE_ADDR', ''))
+        who, key = 'Visitante sin sesión', f'ip:{ip}'
+    # shortcut: the cache is per Gunicorn worker (2), so one read can send 2 notices; use a shared cache if that happens often.
+    if cache.add(f'athena-ntfy-view:{key}:{article.pk}', 1, VIEW_EVERY):
+        send('Athena: lectura de artículo', f'{who} abrió «{article.title}»\n/#/content/{article.slug}')

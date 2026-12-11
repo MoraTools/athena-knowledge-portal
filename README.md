@@ -2,7 +2,7 @@
 
 Athena runs on a DigitalOcean VPS with Django, SQLite, Gunicorn, and Caddy.
 The Spanish reader keeps its existing Docsify routes. Published articles can be public or require an account. Existing articles remain private by default.
-The current portal version is `1.24.0`; the REST API is `1.11.0`.
+The current portal version is `1.25.0`; the REST API is `1.11.0`.
 
 ## Production
 
@@ -193,12 +193,13 @@ Use the VPS deployment workflow below. Upload downloads through Athena's admin o
 
 ## Phone notifications
 
-Athena sends a phone notification through [ntfy](https://ntfy.sh) for two events:
+Athena sends a phone notification through [ntfy](https://ntfy.sh) for three events:
 
 - **Athena: descarga de plantilla**: a signed-in user downloads a file in the Framework section, from `/downloads/<slug>` or `/downloads/framework/latest`. The text has the username, the title, the file name, and the path. Other sections and a missing file (404) send nothing.
 - **Athena: inicio de sesión**: a user signs in (the portal sign-in form or the admin sign-in). The text has the username and, if set, the full name. A failed sign-in sends nothing.
+- **Athena: lectura de artículo**: someone opens an article in the reader (`GET /content/<slug>.md`, for Markdown, HTML, and PDF articles). The text has the username and, if set, the full name (or `Visitante sin sesión` when signed out), the article title, and the reader link. One notice per reader and article per hour; superuser reads send nothing.
 
-No IP address, user agent, or password data is sent. Athena sends after the database transaction commits, in a background thread with a 5 s timeout, so a slow or failed ntfy server does not change the download or the sign-in. An error is logged only by its exception type.
+No IP address, user agent, or password data is sent. Athena sends after the database transaction commits, in a background thread with a 5 s timeout, so a slow or failed ntfy server does not change the download, the sign-in, or the article. An error is logged only by its exception type.
 
 The topic is a secret, so it is only in a file, never in the code, settings, or `athena.env`:
 

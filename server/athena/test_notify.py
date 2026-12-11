@@ -3,12 +3,13 @@ from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.test import TestCase, override_settings
 
 from . import notify
-from .models import Download, DownloadEvent
+from .models import Article, Download, DownloadEvent
 
 REAL_POST = notify.post  # setUp patches notify.post; the HTTP test calls the real one.
 
@@ -26,7 +27,7 @@ class SyncThread:
 
 @override_settings(SECURE_SSL_REDIRECT=False, SESSION_COOKIE_SECURE=False, ATHENA_NTFY_SERVER='https://ntfy.invalid')
 class NotifyTests(TestCase):
-    """ntfy phone notifications: framework downloads and sign-ins only, after commit, never breaking the request."""
+    """ntfy phone notifications: framework downloads, sign-ins and article reads, after commit, never breaking the request."""
 
     @classmethod
     def setUpTestData(cls):
@@ -40,6 +41,7 @@ class NotifyTests(TestCase):
         self.enterContext(override_settings(MEDIA_ROOT=folder / 'media', ATHENA_NTFY_TOPIC_FILE=str(folder / 'topic')))
         self.post = self.enterContext(mock.patch.object(notify, 'post'))
         self.enterContext(mock.patch.object(notify, 'Thread', SyncThread))
+        cache.clear()  # The read throttle lives in the cache.
         self.item = Download.objects.create(title='Framework actual', section='framework',
                                             file=ContentFile(b'zip', name='Plantilla 1.zip'))
 
@@ -69,6 +71,35 @@ class NotifyTests(TestCase):
         self.item.file.storage.delete(self.item.file.name)
         self.assertEqual(self.get('/downloads/framework/latest').status_code, 404)
         self.assertEqual(self.sent(), [])
+
+    def read(self, url, user=None, method='get', ip='203.0.113.7'):
+        self.client.logout()
+        if user:
+            self.client.force_login(user)
+        with self.captureOnCommitCallbacks(execute=True):
+            return getattr(self.client, method)(url, HTTP_X_REAL_IP=ip)
+
+    def test_article_read_sends_one_per_reader_and_article_per_hour(self):
+        Article.objects.create(title='Guía de colas', slug='guia-de-colas', body='# Guía de colas', published=True)
+        Article.objects.create(title='Guía pública', slug='guia-publica', body='# Guía pública', published=True, is_public=True)
+        admin = User.objects.create_superuser('owner', password='a long test password')
+        view = ('https://ntfy.invalid', 'test-topic', 'Athena: lectura de artículo')
+        self.assertEqual(self.read('/content/guia-de-colas.md', self.reader).status_code, 200)
+        self.assertEqual(self.read('/content/guia-de-colas.md', self.reader).status_code, 200)  # Reload: no second notice.
+        self.assertEqual(self.read('/content/guia-de-colas.md', self.reader, 'head').status_code, 200)
+        self.assertEqual(self.read('/content/guia-publica.md', self.reader).status_code, 200)
+        self.assertEqual(self.read('/content/guia-publica.md').status_code, 200)
+        self.assertEqual(self.read('/content/guia-publica.md').status_code, 200)
+        self.assertEqual(self.read('/content/guia-publica.md', ip='203.0.113.8').status_code, 200)
+        self.assertEqual(self.read('/content/guia-de-colas.md').status_code, 404)  # Not public: no read, no notice.
+        self.assertEqual(self.read('/content/guia-de-colas.md', admin).status_code, 200)  # The owner's own reads.
+        self.assertEqual(self.read('/content/missing.md', self.reader).status_code, 404)
+        self.assertEqual(self.sent(), [
+            (*view, 'reader (Ana Pérez) abrió «Guía de colas»\n/#/content/guia-de-colas'),
+            (*view, 'reader (Ana Pérez) abrió «Guía pública»\n/#/content/guia-publica'),
+            (*view, 'Visitante sin sesión abrió «Guía pública»\n/#/content/guia-publica'),
+            (*view, 'Visitante sin sesión abrió «Guía pública»\n/#/content/guia-publica'),
+        ])
 
     def test_portal_and_admin_sign_in_send_one_each_and_failures_none(self):
         with self.captureOnCommitCallbacks(execute=True):

@@ -23,7 +23,7 @@ from .admin import role_label
 from .forms import SignInForm
 from .models import (ApiKey, Article, Download, DownloadEvent, ManagedImage, PLACEMENT_TAGS, download_family,
                      readable_articles, release_key, topic_id, visible_articles)
-from .notify import notify_download
+from .notify import notify_article_view, notify_download
 
 
 def article_image_upload(request):
@@ -408,6 +408,8 @@ EXPORT_ICON = ('<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H6a1 1
 
 def article_markdown(request, slug):
     article = get_object_or_404(visible_articles(request.user, include_drafts=True).defer('pdf'), slug=slug)
+    if request.method == 'GET':  # Every article type opens through this route in the reader.
+        notify_article_view(request, article)
     body = article_body(article)
     if article.is_restricted:
         # Only people who can read the article get here; the count names nobody.
