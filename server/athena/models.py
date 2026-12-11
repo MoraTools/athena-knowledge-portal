@@ -79,6 +79,8 @@ class Article(models.Model):
             'es solo para usuarios con cuenta. Los borradores y los artículos restringidos no muestran la vista previa. '
             'PNG o JPEG, al menos 600 × 315 píxeles (mejor 1200 × 630), hasta 5 MB.'))
     updated_at = models.DateTimeField(auto_now=True)
+    # Counted with update(), so a read does not change updated_at (the PDF cache key).
+    views = models.PositiveIntegerField('lecturas', default=0, editable=False)
 
     class Meta:
         ordering = ['-date', 'title']
@@ -230,6 +232,12 @@ class LoginAttempt(models.Model):
     started_at = models.DateTimeField(default=timezone.now)
     locked_until = models.DateTimeField(null=True, blank=True)
     lockouts = models.PositiveIntegerField(default=0)
+
+
+class ArticleRead(models.Model):
+    """One counted read per reader and article per hour; rows older than an hour are deleted, so no history is kept."""
+    key = models.CharField(max_length=64, primary_key=True)
+    started_at = models.DateTimeField(default=timezone.now, db_index=True)
 
 
 class KeepNameStorage(FileSystemStorage):

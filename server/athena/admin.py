@@ -498,6 +498,10 @@ class ArticleAdmin(RowControlsAdmin):
                     for name, options in self.fieldsets]
         return self.fieldsets
 
+    def get_list_display(self, request):
+        names = super().get_list_display(request)
+        return names[:-1] + ['views'] + names[-1:] if request.user.is_superuser else names  # Read counts: the owner only.
+
     def get_prepopulated_fields(self, request, obj=None):
         return {} if obj else self.prepopulated_fields
 

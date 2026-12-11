@@ -2,14 +2,16 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
-from django.contrib.auth.models import User
-from django.core.cache import cache
+from datetime import timedelta
+
+from django.contrib.auth.models import Permission, User
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import OperationalError, transaction
+from django.db.models import F
 from django.test import TestCase, override_settings
 
 from . import notify
-from .models import Article, Download, DownloadEvent
+from .models import Article, ArticleRead, Download, DownloadEvent
 
 REAL_POST = notify.post  # setUp patches notify.post; the HTTP test calls the real one.
 
@@ -41,7 +43,6 @@ class NotifyTests(TestCase):
         self.enterContext(override_settings(MEDIA_ROOT=folder / 'media', ATHENA_NTFY_TOPIC_FILE=str(folder / 'topic')))
         self.post = self.enterContext(mock.patch.object(notify, 'post'))
         self.enterContext(mock.patch.object(notify, 'Thread', SyncThread))
-        cache.clear()  # The read throttle lives in the cache.
         self.item = Download.objects.create(title='Framework actual', section='framework',
                                             file=ContentFile(b'zip', name='Plantilla 1.zip'))
 
@@ -79,9 +80,10 @@ class NotifyTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             return getattr(self.client, method)(url, HTTP_X_REAL_IP=ip)
 
-    def test_article_read_sends_one_per_reader_and_article_per_hour(self):
-        Article.objects.create(title='Guía de colas', slug='guia-de-colas', body='# Guía de colas', published=True)
-        Article.objects.create(title='Guía pública', slug='guia-publica', body='# Guía pública', published=True, is_public=True)
+    def test_article_read_counts_and_sends_one_per_reader_and_article_per_hour(self):
+        colas = Article.objects.create(title='Guía de colas', slug='guia-de-colas', body='# Guía de colas', published=True)
+        updated = colas.updated_at
+        public = Article.objects.create(title='Guía pública', slug='guia-publica', body='# Guía pública', published=True, is_public=True)
         admin = User.objects.create_superuser('owner', password='a long test password')
         view = ('https://ntfy.invalid', 'test-topic', 'Athena: lectura de artículo')
         self.assertEqual(self.read('/content/guia-de-colas.md', self.reader).status_code, 200)
@@ -100,6 +102,31 @@ class NotifyTests(TestCase):
             (*view, 'Visitante sin sesión abrió «Guía pública»\n/#/content/guia-publica'),
             (*view, 'Visitante sin sesión abrió «Guía pública»\n/#/content/guia-publica'),
         ])
+        colas.refresh_from_db()
+        public.refresh_from_db()
+        self.assertEqual((colas.views, public.views, colas.updated_at), (1, 3, updated))  # The PDF cache key stays.
+        ArticleRead.objects.update(started_at=F('started_at') - timedelta(hours=1, seconds=1))
+        self.assertEqual(self.read('/content/guia-de-colas.md', self.reader).status_code, 200)  # An hour later: counted again.
+        self.assertEqual(ArticleRead.objects.count(), 1)  # Old rows are gone: no read history is kept.
+        colas.refresh_from_db()
+        self.assertEqual(colas.views, 2)
+        self.assertEqual(len(self.sent()), 5)
+
+    def test_read_count_column_is_for_superusers_only(self):
+        Article.objects.create(title='Guía de colas', slug='guia-de-colas', body='# Guía de colas', published=True)
+        self.staff.user_permissions.add(*Permission.objects.filter(codename__in=['view_article', 'change_article']))
+        self.client.force_login(self.staff)
+        self.assertNotContains(self.client.get('/admin/athena/article/'), 'column-views')
+        self.client.force_login(User.objects.create_superuser('owner', password='a long test password'))
+        self.assertContains(self.client.get('/admin/athena/article/'), 'column-views')
+
+    def test_busy_database_keeps_the_article(self):
+        Article.objects.create(title='Guía de colas', slug='guia-de-colas', body='# Guía de colas', published=True)
+        with mock.patch.object(ArticleRead.objects, 'get_or_create', side_effect=OperationalError('database is locked')):
+            with self.assertLogs('athena.views', 'WARNING') as logs:
+                self.assertEqual(self.read('/content/guia-de-colas.md', self.reader).status_code, 200)
+        self.assertEqual(logs.output, ['WARNING:athena.views:article read not counted: OperationalError'])
+        self.assertEqual(self.sent(), [])
 
     def test_portal_and_admin_sign_in_send_one_each_and_failures_none(self):
         with self.captureOnCommitCallbacks(execute=True):

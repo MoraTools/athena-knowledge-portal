@@ -1,8 +1,11 @@
+import hashlib
+import logging
 import mimetypes
 import os
 import re
 from html import unescape
 from html.parser import HTMLParser
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -10,7 +13,8 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
+from django.db.models import F
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -21,7 +25,7 @@ from markdown_it import MarkdownIt
 
 from .admin import role_label
 from .forms import SignInForm
-from .models import (ApiKey, Article, Download, DownloadEvent, ManagedImage, PLACEMENT_TAGS, download_family,
+from .models import (ApiKey, Article, ArticleRead, Download, DownloadEvent, ManagedImage, PLACEMENT_TAGS, download_family,
                      readable_articles, release_key, topic_id, visible_articles)
 from .notify import notify_article_view, notify_download
 
@@ -406,10 +410,29 @@ EXPORT_ICON = ('<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H6a1 1
                'M12 11v6m-3-3 3 3 3-3"/></svg>')  # A document, not the Descargas arrow.
 
 
+READ_EVERY = timedelta(hours=1)
+
+
+def record_read(request, article):
+    """Count a read and send its phone notice, once per reader and article per hour. Superuser reads do not count."""
+    user = request.user
+    if user.is_superuser:
+        return
+    reader = f'user:{user.pk}' if user.is_authenticated else 'ip:' + request.META.get('HTTP_X_REAL_IP', request.META.get('REMOTE_ADDR', ''))
+    try:
+        with transaction.atomic():
+            ArticleRead.objects.filter(started_at__lt=timezone.now() - READ_EVERY).delete()
+            if ArticleRead.objects.get_or_create(key=hashlib.sha256(f'{reader}:{article.pk}'.encode()).hexdigest())[1]:
+                Article.objects.filter(pk=article.pk).update(views=F('views') + 1)
+                notify_article_view(request, article)
+    except DatabaseError as error:  # A busy database must not stop the reader.
+        logging.getLogger(__name__).warning('article read not counted: %s', type(error).__name__)
+
+
 def article_markdown(request, slug):
     article = get_object_or_404(visible_articles(request.user, include_drafts=True).defer('pdf'), slug=slug)
     if request.method == 'GET':  # Every article type opens through this route in the reader.
-        notify_article_view(request, article)
+        record_read(request, article)
     body = article_body(article)
     if article.is_restricted:
         # Only people who can read the article get here; the count names nobody.
