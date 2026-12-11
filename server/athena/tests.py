@@ -902,8 +902,8 @@ class PortalTests(TestCase):
         # A reader route stays a web link, not an internal anchor of the PDF.
         Article.objects.filter(pk=self.article.pk).update(body='[Tools](#/tools)')
         pdf = b''.join(self.client.get('/content/first-guide.pdf').streaming_content)
-        streams = [pdf] + [zlib.decompress(m[1]) for m in re.finditer(rb'stream\r?\n(.*?)\r?\nendstream', pdf, re.S)
-                           if m[1][:1] == b'x']  # zlib streams; images may use other filters.
+        streams = [pdf] + [zlib.decompress(m[1]) for m in re.finditer(rb'stream\n(.*?)\nendstream', pdf, re.S)
+                           if m[1][:1] == b'x']  # zlib streams; images may use other filters. pydyf writes bare \n, and data can end in \r.
         self.assertTrue(any(b'/URI (http://testserver/#/tools)' in chunk for chunk in streams))
         self.assertEqual(self.client.get('/content/missing.pdf').status_code, 404)
         self.assertEqual(self.client.get('/content/first-guide.md').status_code, 200)  # The Markdown route still answers.
