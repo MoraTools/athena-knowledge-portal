@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from athena.kleis import STALE_AFTER, apply_role, end_user_sessions, top_role
+from athena.kleis import STALE_AFTER, apply_role, end_user_sessions, service_token, top_role
 from athena.models import ApiKey, KleisLink
 
 
@@ -18,11 +18,8 @@ class Command(BaseCommand):
         counts = dict.fromkeys(['active', 'enabled', 'disabled', 'errors', 'stale'], 0)
         answers, token = {}, None
         try:
-            reply = requests.post(f'{settings.ATHENA_KLEIS_URL}/token', data={'grant_type': 'client_credentials'},
-                                  auth=(settings.OIDC_RP_CLIENT_ID, settings.OIDC_RP_CLIENT_SECRET), timeout=10)
-            reply.raise_for_status()
-            token = reply.json()['access_token']
-        except (requests.RequestException, ValueError, KeyError) as error:
+            token = service_token()
+        except (requests.RequestException, ValueError, KeyError, TypeError) as error:
             self.stderr.write(f'Kleis token request failed: {type(error).__name__}')
         links = list(KleisLink.objects.select_related('user'))
         if token:
