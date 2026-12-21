@@ -45,6 +45,17 @@ def apply_role(user, role):
     KleisLink.objects.filter(user=user).update(role=role, checked_at=timezone.now())
 
 
+def service_token():
+    """A client_credentials bearer token for the Kleis APIs (5 minutes); raises on any failure."""
+    reply = requests.post(f'{settings.ATHENA_KLEIS_URL}/token', data={'grant_type': 'client_credentials'},
+                          auth=(settings.OIDC_RP_CLIENT_ID, settings.OIDC_RP_CLIENT_SECRET), timeout=10)
+    reply.raise_for_status()
+    token = reply.json()['access_token']
+    if not isinstance(token, str) or not token:
+        raise ValueError('no access token')
+    return token
+
+
 def end_user_sessions(user):
     """Deletes every session of the user (database sessions keep the user id only in the encoded data)."""
     user_id = str(user.pk)

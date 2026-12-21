@@ -244,6 +244,14 @@ class KleisLink(models.Model):
     disabled_by_kleis = models.BooleanField(default=False)
 
 
+class KleisSyncState(models.Model):
+    """One row (pk 1): the last good Kleis grants answer, its ETag and when kleis_sync_grants last succeeded."""
+    etag = models.CharField(max_length=200, blank=True)
+    # Kept so a 304 still lets the sync undo admin edits and pick up new links and restricted articles.
+    grants = models.JSONField(null=True, blank=True)
+    synced_at = models.DateTimeField(null=True, blank=True)
+
+
 class ArticleRead(models.Model):
     """One counted read per reader and article per hour; rows older than an hour are deleted, so no history is kept."""
     key = models.CharField(max_length=64, primary_key=True)

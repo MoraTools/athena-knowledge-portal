@@ -87,6 +87,8 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 # Sign-in with Kleis (README "Sign-in with Kleis"): on only when ATHENA_KLEIS_URL, the Kleis issuer, is set.
 ATHENA_KLEIS_URL = os.environ.get('ATHENA_KLEIS_URL', '').rstrip('/')
 ATHENA_BREAKGLASS_USERNAME = os.environ.get('ATHENA_BREAKGLASS_USERNAME', '')
+# kleis_sync_grants replaces the users of restricted articles with the Kleis grants; off unless Kleis is on too.
+ATHENA_KLEIS_GRANT_SYNC = bool(ATHENA_KLEIS_URL) and os.environ.get('ATHENA_KLEIS_GRANT_SYNC', '').lower() in ('1', 'true')
 if ATHENA_KLEIS_URL:
     from urllib.parse import urlsplit
 

@@ -58,11 +58,18 @@ def reply(status, body):
 
 
 class FakeKleis:
-    """The token, JWKS and check endpoints; records every request."""
+    """The token, JWKS, check, objects and grants endpoints; records every request."""
 
     def __init__(self):
         self.key = ec.generate_private_key(ec.SECP256R1())
         self.claims, self.challenge, self.down, self.check, self.calls = {}, None, False, {}, []
+        self.published, self.grants, self.failures = [], {'organizations': [], 'members': [], 'grants': []}, {}
+
+    def grants_reply(self, headers):
+        etag = '"' + hashlib.sha256(json.dumps(self.grants, sort_keys=True).encode()).hexdigest() + '"'
+        response = reply(304, None) if (headers or {}).get('If-None-Match') == etag else reply(200, self.grants)
+        response.headers['ETag'] = etag
+        return response
 
     def id_token(self, nonce):
         now = int(time.time())
@@ -77,6 +84,8 @@ class FakeKleis:
         if self.down:
             raise requests.ConnectionError('Kleis is down')
         path = urlsplit(url).path
+        if path in self.failures:
+            return self.failures[path]
         if method == 'GET' and path == '/jwks':
             jwk = jwt.algorithms.ECAlgorithm.to_jwk(self.key.public_key(), as_dict=True)
             return reply(200, {'keys': [{**jwk, 'kid': 'k1', 'alg': 'ES256', 'use': 'sig'}]})
@@ -98,6 +107,13 @@ class FakeKleis:
             if isinstance(answer, Exception):
                 raise answer
             return reply(200, answer or {'active': False, 'roles': []})
+        if method == 'PUT' and path == '/api/v1/objects':
+            assert session.headers.get('Authorization') == 'Bearer service-token'
+            self.published.append(kwargs['json'])
+            return reply(200, {'published': {'article': len(kwargs['json']['objects'])}})
+        if method == 'GET' and path == '/api/v1/grants':
+            assert session.headers.get('Authorization') == 'Bearer service-token'
+            return self.grants_reply(kwargs.get('headers'))
         raise AssertionError(f'unexpected Kleis request {method} {url}')
 
 
@@ -523,10 +539,10 @@ class KleisOffTests(TestCase):
 
 
 class KleisSettingsTests(TestCase):
-    def settings_error(self, **environment):
+    def settings_error(self, setting='ATHENA_KLEIS_URL', **environment):
         env = {**os.environ, 'ATHENA_SECRET_KEY': 'x', 'ATHENA_DEBUG': '1', 'DJANGO_SETTINGS_MODULE': 'athena.settings',
                'ATHENA_KLEIS_CLIENT_ID': 'athena', 'ATHENA_KLEIS_CLIENT_SECRET': 'secret', **environment}
-        result = subprocess.run([sys.executable, '-c', 'from django.conf import settings; print(settings.ATHENA_KLEIS_URL)'],
+        result = subprocess.run([sys.executable, '-c', f'from django.conf import settings; print(settings.{setting})'],
                                 cwd=settings.BASE_DIR / 'server', env=env, capture_output=True, text=True)
         return result.stdout.strip() if result.returncode == 0 else result.stderr.strip().splitlines()[-1]
 
@@ -538,3 +554,10 @@ class KleisSettingsTests(TestCase):
             self.assertIn('must be an https URL', self.settings_error(ATHENA_KLEIS_URL=url))
         self.assertIn('needs ATHENA_KLEIS_CLIENT_ID', self.settings_error(ATHENA_KLEIS_URL=ISSUER, ATHENA_KLEIS_CLIENT_SECRET=''))
         self.assertIn('needs ATHENA_KLEIS_CLIENT_ID', self.settings_error(ATHENA_KLEIS_URL=ISSUER, ATHENA_KLEIS_CLIENT_ID=''))
+
+    def test_grant_sync_needs_kleis_and_a_true_value(self):
+        for kleis_url, value, expected in [('', 'true', 'False'), (ISSUER, '', 'False'), (ISSUER, 'no', 'False'),
+                                           (ISSUER, 'true', 'True'), (ISSUER, 'TRUE', 'True'), (ISSUER, '1', 'True')]:
+            with self.subTest(kleis_url=kleis_url, value=value):
+                self.assertEqual(self.settings_error('ATHENA_KLEIS_GRANT_SYNC', ATHENA_KLEIS_URL=kleis_url,
+                                                     ATHENA_KLEIS_GRANT_SYNC=value), expected)
