@@ -11,14 +11,19 @@
       <p class="page-facts">Ingrese con su cuenta para consultar el contenido de su equipo, sus herramientas y descargas.</p>
       {% if next|slice:':11' == '/downloads/' %}<p>Ingrese para descargar este archivo.</p>{% endif %}
     </header>
-    {% if form.non_field_errors %}<div class="alert" data-variant="destructive" id="login-error" role="alert">{% icon 'circle-alert' %}<h2>{% for error in form.non_field_errors.as_data %}{% if error.code == 'invalid_login' %}Usuario o contraseña incorrectos.{% else %}{{ error.messages|join:' ' }}{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}</h2></div>{% endif %}
+    {% if kleis %}{% if messages %}<div class="alert" data-variant="destructive" id="login-error" role="alert">{% icon 'circle-alert' %}<h2>{% for message in messages %}{{ message }}{% if not forloop.last %} {% endif %}{% endfor %}</h2></div>{% endif %}
+    <form method="get" action="/oidc/authenticate/">
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn" type="submit">Iniciar sesión</button>
+    </form>
+    {% else %}{% if form.non_field_errors %}<div class="alert" data-variant="destructive" id="login-error" role="alert">{% icon 'circle-alert' %}<h2>{% for error in form.non_field_errors.as_data %}{% if error.code == 'invalid_login' %}Usuario o contraseña incorrectos.{% else %}{{ error.messages|join:' ' }}{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}</h2></div>{% endif %}
     <form method="post">{% csrf_token %}
       {% include 'shell/field.html' with field=form.username label='Usuario' %}
       {% include 'shell/field.html' with field=form.password label='Contraseña' %}
       <input type="hidden" name="next" value="{{ next }}">
       <button class="btn" type="submit">Ingresar a Athena</button>
     </form>
-    <p class="secondary-text">Si necesita una cuenta o perdió su contraseña, solicite ayuda al administrador de Athena.</p>
+    {% endif %}<p class="secondary-text">Si necesita una cuenta o perdió su contraseña, solicite ayuda al administrador de Athena.</p>
     <section class="public-entry" aria-labelledby="public-entry-title">
       <h2 class="section-title" id="public-entry-title">¿Sin cuenta?</h2>
       <p class="secondary-text">Puede leer los artículos públicos sin ingresar.</p>

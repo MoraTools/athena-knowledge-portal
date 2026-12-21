@@ -691,6 +691,17 @@ class SignInView(LoginView):
     authentication_form = SignInForm
 
 
+def kleis_sign_in(request):
+    """With Kleis on: the sign-in page with one button to Kleis instead of the password form."""
+    return render(request, 'registration/login.html', {'kleis': True, 'next': request.GET.get('next', '')})
+
+
+def kleis_admin_login(request):
+    """With Kleis on, the admin signs in on the reader's sign-in page too."""
+    from django.contrib.auth.views import redirect_to_login
+    return redirect_to_login(request.GET.get('next') or '/admin/')
+
+
 @login_required
 def downloads_page(request):
     published = list(Download.objects.filter(published=True))

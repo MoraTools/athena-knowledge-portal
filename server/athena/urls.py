@@ -1,18 +1,37 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 
 from . import api, forms, ui_files, views
 
+if settings.ATHENA_KLEIS_URL:  # Sign-in with Kleis (athena/kleis.py); the password form stays for the break-glass user.
+    from mozilla_django_oidc.views import OIDCLogoutView
+
+    from .kleis import no_access
+    sign_in = [
+        path('admin/login/', views.kleis_admin_login),
+        path('admin/logout/', OIDCLogoutView.as_view()),
+        path('accounts/login/', views.kleis_sign_in),
+        path('accounts/local-login/', views.SignInView.as_view()),
+        path('accounts/logout/', OIDCLogoutView.as_view()),
+        path('accounts/no-access/', no_access),
+        path('oidc/', include('mozilla_django_oidc.urls')),
+    ]
+else:
+    sign_in = [
+        path('accounts/login/', views.SignInView.as_view()),
+        path('accounts/logout/', auth.LogoutView.as_view()),
+    ]
+
 urlpatterns = [
+    *sign_in,
     path('healthz', views.health),
     path('ui/<slug:digest>/<path:path>', ui_files.serve),
     path('robots.txt', views.robots),
     path('admin/r/<int:content_type_id>/<path:object_id>/', views.admin_view_on_site),
     path('admin/', admin.site.urls),
-    path('accounts/login/', views.SignInView.as_view()),
-    path('accounts/logout/', auth.LogoutView.as_view()),
     # Mi cuenta is a reader page; PasswordChangeView keeps this session valid (update_session_auth_hash).
     path('accounts/profile/', RedirectView.as_view(url='/#/account')),
     path('accounts/password_change/', auth.PasswordChangeView.as_view(form_class=forms.AccountPasswordForm, success_url='/#/account')),
