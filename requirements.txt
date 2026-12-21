@@ -18,3 +18,11 @@ tinycss2==1.5.1
 tinyhtml5==2.1.0
 webencodings==0.6.1
 zopfli==0.4.3
+mozilla-django-oidc==5.0.2
+requests==2.34.2
+cryptography==51.0.1
+PyJWT==2.15.1
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1

@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Athena users against Kleis every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Unit=athena-kleis-check.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Sin acceso · Athena{% endblock %}
+{% block page %}
+<div class="sign-in-page">
+  <header>{% include 'shell/top_bar_actions.html' %}</header>
+  <main class="sign-in-column" id="page-content" tabindex="-1">
+    <header>
+      <div class="app-picture"><img class="athena-statue" src="/assets/athena-dither-2-480.webp" alt="" width="480" height="480"></div>
+      <a class="sign-in-app-name" href="/"><span>Athena</span> <small>KNOWLEDGE PORTAL</small></a>
+      <h1 class="page-title">Sin acceso a Athena</h1>
+      <p class="page-facts">{% if not_linked %}Su cuenta de Kleis todavía no está vinculada a una cuenta de Athena.{% else %}Su cuenta de Kleis no tiene acceso a Athena.{% endif %}</p>
+    </header>
+    <p class="secondary-text">Pida acceso al administrador de Athena.</p>
+    <section class="public-entry" aria-labelledby="public-entry-title">
+      <h2 class="section-title" id="public-entry-title">Artículos públicos</h2>
+      <p class="secondary-text">Puede leer los artículos públicos sin ingresar.</p>
+      <a class="btn" data-variant="outline" href="/?biblioteca=publica">Ver artículos públicos</a>
+    </section>
+  </main>
+</div>
+{% endblock %}
