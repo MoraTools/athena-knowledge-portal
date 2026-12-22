@@ -116,7 +116,7 @@ class KleisApiTokenTests(ApiTokenTestCase):
             {'exp': float('inf')}, {'exp': float('nan')},
             {'iat': None}, {'iat': now + 90}, {'iat': 'now'}, {'iat': str(now)}, {'iat': {}}, {'iat': -10 ** 30}, {'nbf': now + 90},
             {'sub': None}, {'sub': ''}, {'sub': 1}, {'sub': ['kleis-reader']}, {'sub': '\ud800'},
-            {'client_id': None}, {'client_id': 1}, {'jti': 1},
+            {'client_id': None}, {'client_id': ''}, {'client_id': 1}, {'jti': 1},
         ]:
             with self.subTest(claims=claims):
                 self.assertInvalid(self.token(**claims))
@@ -291,7 +291,7 @@ class KleisSigningKeysTests(ApiTokenTestCase):
         self.kleis.failures['/jwks'] = reply(200, {'keys': list(keys)})
 
     def test_many_requests_read_the_keys_once(self):
-        for _ in range(20):
+        for _ in range(15):
             self.assertEqual(self.call(self.token()).status_code, 200)
             self.now += 60
         self.assertEqual(self.fetches(), 1)
@@ -318,9 +318,9 @@ class KleisSigningKeysTests(ApiTokenTestCase):
         self.assertEqual(self.call(self.token()).status_code, 200)
         self.assertEqual(self.fetches(), 2)
 
-    def test_keys_older_than_an_hour_are_read_again_and_never_used(self):
+    def test_keys_older_than_15_minutes_are_read_again_and_never_used(self):
         self.assertEqual(self.call(self.token()).status_code, 200)
-        self.now += 3600
+        self.now += 900
         self.assertEqual(self.call(self.token()).status_code, 200)
         self.assertEqual(self.fetches(), 1)
         self.kleis.down = True
@@ -337,7 +337,7 @@ class KleisSigningKeysTests(ApiTokenTestCase):
     def test_a_key_that_kleis_removed_stops_working(self):
         self.assertEqual(self.call(self.token()).status_code, 200)
         self.publish(jwk(ec.generate_private_key(ec.SECP256R1()), 'k2'))
-        self.now += 3601
+        self.now += 901
         self.assertInvalid(self.token())
 
     def test_kleis_down_with_a_cold_cache_is_401(self):
