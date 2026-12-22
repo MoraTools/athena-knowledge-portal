@@ -31,7 +31,7 @@ LOGGER = logging.getLogger(__name__)
 ROLES = ('admin', 'editor', 'reader')
 SIGN_IN_FAILED = 'No se pudo iniciar sesión con Kleis. Intente de nuevo.'
 STALE_AFTER = timedelta(hours=24)
-KEYS_MAX_AGE, KEYS_RETRY_AFTER = 60 * 60, 30  # Seconds.
+KEYS_MAX_AGE, KEYS_RETRY_AFTER = 15 * 60, 30  # Seconds. A leaked key that Kleis removed works at most 15 minutes.
 
 
 def top_role(roles):
@@ -133,7 +133,7 @@ class SigningKeys:
         return keys.get(kid) if monotonic() - read_at <= KEYS_MAX_AGE else None
 
     def get(self, kid):
-        """The key; None when it is unknown or Kleis did not answer for an hour."""
+        """The key; None when it is unknown or Kleis did not answer for 15 minutes."""
         key = self.cached(kid)
         if key is None:
             with self.lock:
@@ -176,7 +176,7 @@ def api_token_user(token):
         claims = jwt.decode(token, key, algorithms=['ES256'], issuer=settings.ATHENA_KLEIS_URL,
                             audience=settings.OIDC_RP_CLIENT_ID, leeway=60,
                             options={'strict_aud': True, 'require': ['iss', 'aud', 'sub', 'iat', 'exp']})
-        if not claims['sub'] or not isinstance(claims.get('client_id'), str):
+        if not claims['sub'] or not isinstance(claims.get('client_id'), str) or not claims['client_id']:
             raise TokenInvalid
         claims.update({name: datetime.fromtimestamp(claims[name], UTC) for name in ('iat', 'exp')})
         link = KleisLink.objects.select_related('user').filter(subject=claims['sub']).first()
