@@ -2,9 +2,12 @@
 
 mozilla-django-oidc does the code flow. It decodes the ID token without the audience and the issuer, so
 KleisBackend checks both. Users are matched only by KleisLink.subject (the ID token sub), never by email.
+api_token_user checks the access tokens of the Kleis CLI for the REST API (ATHENA_KLEIS_API_TOKENS).
 """
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from threading import Lock
+from time import monotonic
 from urllib.parse import urlencode
 
 import jwt
@@ -28,6 +31,7 @@ LOGGER = logging.getLogger(__name__)
 ROLES = ('admin', 'editor', 'reader')
 SIGN_IN_FAILED = 'No se pudo iniciar sesión con Kleis. Intente de nuevo.'
 STALE_AFTER = timedelta(hours=24)
+KEYS_MAX_AGE, KEYS_RETRY_AFTER = 60 * 60, 30  # Seconds.
 
 
 def top_role(roles):
@@ -107,6 +111,85 @@ class BreakGlassBackend(ModelBackend):
         if not allowed or username != allowed or request is None or request.path != '/accounts/local-login/':
             return None
         return super().authenticate(request, username=username, password=password, **kwargs)
+
+
+class TokenInvalid(Exception):
+    """Not a good Kleis access token for Athena (401)."""
+
+
+class TokenForbidden(Exception):
+    """A good token of a person without access to Athena (403)."""
+
+
+class SigningKeys:
+    """The Kleis signing keys, cached per process. Not PyJWKClient: it reads the JWKS again for every unknown kid."""
+
+    def __init__(self):
+        self.lock, self.tried_at = Lock(), float('-inf')
+        self.cache = {}, float('-inf')  # The keys and their time in one tuple: get() reads it without the lock.
+
+    def cached(self, kid):
+        keys, read_at = self.cache
+        return keys.get(kid) if monotonic() - read_at <= KEYS_MAX_AGE else None
+
+    def get(self, kid):
+        """The key; None when it is unknown or Kleis did not answer for an hour."""
+        key = self.cached(kid)
+        if key is None:
+            with self.lock:
+                key = self.cached(kid)  # Another thread may have read the keys during the wait.
+                now = monotonic()
+                if key is None and now - self.tried_at >= KEYS_RETRY_AFTER:
+                    self.tried_at = now
+                    try:
+                        self.cache = self.read(), now
+                    except (requests.RequestException, jwt.PyJWTError, ValueError, KeyError, TypeError, AttributeError) as error:
+                        LOGGER.warning('Kleis signing keys not read: %s', type(error).__name__)
+                    key = self.cached(kid)
+        return key
+
+    @staticmethod
+    def read():
+        reply = requests.get(settings.OIDC_OP_JWKS_ENDPOINT, timeout=5, allow_redirects=False)
+        if reply.status_code != 200:
+            raise requests.HTTPError(f'HTTP {reply.status_code}')
+        return {key['kid']: jwt.algorithms.ECAlgorithm.from_jwk(key) for key in reply.json()['keys']
+                if key.get('kty') == 'EC' and key.get('crv') == 'P-256' and key.get('kid')}
+
+
+SIGNING_KEYS = SigningKeys()
+
+
+def api_token_user(token):
+    """The user and the claims (iat and exp as datetimes) of a Kleis CLI access token; TokenInvalid or TokenForbidden.
+
+    The user has the lower of the token's role and the role in Athena, in memory only: NEVER save it.
+    """
+    try:
+        header = jwt.get_unverified_header(token)
+        # An ID token has the same key, issuer and audience: only its typ (JWT) is different.
+        if header.get('typ') != 'at+jwt' or header.get('alg') != 'ES256' or not header.get('kid'):
+            raise TokenInvalid
+        key = SIGNING_KEYS.get(header['kid'])
+        if key is None:
+            raise TokenInvalid
+        claims = jwt.decode(token, key, algorithms=['ES256'], issuer=settings.ATHENA_KLEIS_URL,
+                            audience=settings.OIDC_RP_CLIENT_ID, leeway=60,
+                            options={'strict_aud': True, 'require': ['iss', 'aud', 'sub', 'iat', 'exp']})
+        if not claims['sub'] or not isinstance(claims.get('client_id'), str):
+            raise TokenInvalid
+        claims.update({name: datetime.fromtimestamp(claims[name], UTC) for name in ('iat', 'exp')})
+        link = KleisLink.objects.select_related('user').filter(subject=claims['sub']).first()
+    except (jwt.PyJWTError, ValueError, TypeError, OverflowError, OSError):
+        raise TokenInvalid from None  # The library's message can hold parts of the token.
+    role = top_role(claims.get('roles'))
+    if link is None or not link.user.is_active or role is None:
+        raise TokenForbidden
+    # A read key of a superuser reads every restricted article; a reader token must not, also before Athena has
+    # applied the lower role.
+    user = link.user
+    user.is_superuser, user.is_staff = user.is_superuser and role == 'admin', user.is_staff and role in ('admin', 'editor')
+    return user, claims
 
 
 def end_session_url(request):

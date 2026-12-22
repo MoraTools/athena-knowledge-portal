@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Athena management API",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "description": "Private knowledge base. Create a scoped key in /admin/athena/apikey/. Keys expire after 90 days by default and are revoked when the owning user is disabled, removed, or has their password reset. Browser cookies are not accepted by the API. Guide for agents: GET /api/docs/. Check a key with GET /me/."
   },
   "servers": [
@@ -1048,7 +1048,8 @@
     "securitySchemes": {
       "bearerAuth": {
         "type": "http",
-        "scheme": "bearer"
+        "scheme": "bearer",
+        "description": "An Athena API key. When the site has Kleis CLI tokens on (off by default), also a Kleis access token (JWT) for Athena: read-only, like a read key of the same person. 401 with error=\"invalid_token\" in WWW-Authenticate: bad or expired token. 403: no access to Athena, or not a read operation."
       }
     },
     "schemas": {
