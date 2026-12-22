@@ -41,6 +41,11 @@ A disabled/deleted owner or a password reset also invalidates their keys.
 
 A scope never grants more authority than its owner has. A key owned by an ordinary reader cannot publish articles.
 
+API version 1.12.0: when the site has Kleis CLI tokens on (off by default), a Kleis access token for Athena works in place
+of a key: `Authorization: Bearer <token>`. It is read-only, like a `read` key of the same person, and lasts 5 minutes.
+`401` with `WWW-Authenticate: Bearer error="invalid_token"` means a bad or expired token: get a new one and retry once.
+`403` means that the person has no access to Athena, or that the operation is not a read.
+
 ## Endpoints
 
 | Method | Path | Result |

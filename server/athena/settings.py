@@ -89,6 +89,8 @@ ATHENA_KLEIS_URL = os.environ.get('ATHENA_KLEIS_URL', '').rstrip('/')
 ATHENA_BREAKGLASS_USERNAME = os.environ.get('ATHENA_BREAKGLASS_USERNAME', '')
 # kleis_sync_grants replaces the users of restricted articles with the Kleis grants; off unless Kleis is on too.
 ATHENA_KLEIS_GRANT_SYNC = bool(ATHENA_KLEIS_URL) and os.environ.get('ATHENA_KLEIS_GRANT_SYNC', '').lower() in ('1', 'true')
+# The REST API also takes Kleis CLI access tokens, read-only (athena.kleis.api_token_user); off unless Kleis is on too.
+ATHENA_KLEIS_API_TOKENS = bool(ATHENA_KLEIS_URL) and os.environ.get('ATHENA_KLEIS_API_TOKENS', '').lower() in ('1', 'true')
 if ATHENA_KLEIS_URL:
     from urllib.parse import urlsplit
 
