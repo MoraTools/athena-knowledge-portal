@@ -1,4 +1,4 @@
-/*! ui-kit 1.0.2 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.0.3 | Licenses: THIRD-PARTY-LICENSES.md
  * Chart.js 4.5.1 | MIT License | Copyright (c) 2014-2024 Chart.js Contributors
  * @kurkle/color 0.3 | MIT License | Copyright (c) 2018-2024 Jukka Kurkela
  * Basecoat 1.5.0 | MIT License | Copyright (c) 2025 Ronan Berder
