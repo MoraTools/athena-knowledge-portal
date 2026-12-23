@@ -869,7 +869,7 @@ assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before 
   // The finger area of a tag is the kit's 44 px (a.badge::after): 24 px between two rows of 20 px tags, so they do not overlap.
   const kit = readFileSync(new URL('../src/ui-kit/ui-kit.css', import.meta.url), 'utf8');
   assert.match(kit, /a\.badge::after\{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;/);
-  assert.match(css, /@media \(width < 48rem\) \{[\s\S]*\.tag-list \{ row-gap: 24px; \}/);
+  assert.match(css, /@media \(width < 48rem\), \(pointer: coarse\) \{[\s\S]*\.tag-list \{ row-gap: 24px; \}/);
 }
 // Round 4 #37: no results offer the rail sections in rail order and, under a type, the same words in all of Athena.
 {

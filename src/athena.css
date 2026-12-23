@@ -251,8 +251,8 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
   .guide-topic-bar a[aria-current] > .topic-count { color: inherit; }
   .search-result mark { background: Mark; color: MarkText; forced-color-adjust: none; }
 }
-/* Phones: 44 px for the finger. The space above and below a title is no more than before; two rows of tags do not overlap. */
-@media (width < 48rem) {
+/* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
+@media (width < 48rem), (pointer: coarse) {
   .item-list .item > section > :is(h2, h3) a, .library-card :is(h2, h3) a { display: inline-block; margin-block: -12px; padding-block: 12px; }
   :is(.item, .library-card) .text-link { margin-block: -8px; }
   .tag-list { row-gap: 24px; }

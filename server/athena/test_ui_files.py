@@ -19,7 +19,7 @@ KIT = settings.BASE_DIR / 'src/ui-kit'
 class KitCopyTests(SimpleTestCase):
     def test_the_copy_is_the_tagged_kit(self):
         subprocess.run(['sha256sum', '--check', '--quiet', 'SHA256SUMS'], cwd=KIT, check=True)
-        self.assertEqual((KIT / 'VERSION').read_text().strip(), '1.0.3')
+        self.assertEqual((KIT / 'VERSION').read_text().strip(), '1.0.5')
         listed = {line.split('  ', 1)[1] for line in (KIT / 'SHA256SUMS').read_text().splitlines()}
         self.assertEqual({file.relative_to(KIT).as_posix() for file in KIT.rglob('*') if file.is_file()}, listed | {'SHA256SUMS'})
 
