@@ -417,6 +417,7 @@ assert.equal(frame, previous);
   let mutation;
   let meta = null;
   let focused = null;
+  let contentHeight = 1000.2;
   const head = (tagName, id, text, top) => ({
     tagName, id, textContent: text, attributes: {}, top,
     getBoundingClientRect() { return { top: this.top - bridgeWindow.scrollY }; },
@@ -427,14 +428,14 @@ assert.equal(frame, previous);
   let headings = [head('H2', 'resumen', ' Resumen\n  general ', 300), head('H3', 'detalle', 'Detalle', 900.4)];
   const paragraph = { ...head('P', 'nota', 'Nota', 50), matches: () => false };
   const bridgeWindow = {
-    scrollY: 0, location: { search: '?theme=dark&lang=es' }, URLSearchParams, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    scrollY: 0, innerHeight: 240, visualViewport: { height: 225 }, location: { search: '?theme=dark&lang=es' }, URLSearchParams, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
     parent: { postMessage(data) { posted.push(JSON.parse(JSON.stringify(data))); } },
     requestAnimationFrame(callback) { frames.push(callback); },
     ResizeObserver: class { constructor(callback) { this.callback = callback; } observe() {} },
     MutationObserver: class { constructor(callback) { mutation = callback; } observe(node, options) { this.options = options; } },
     addEventListener(type, handler) { listeners[type] = handler; },
     document: {
-      documentElement: { dataset: {}, getBoundingClientRect: () => ({ height: 1000 }) },
+      documentElement: { dataset: {}, style: {}, getBoundingClientRect: () => ({ height: contentHeight }) },
       querySelector: selector => selector === 'meta[name="athena-outline"]' ? meta : null,
       querySelectorAll: selector => selector === 'h2[id], h3[id]' ? headings : [],
       getElementById: id => [...headings, paragraph].find(node => node.id === id) || null,
@@ -444,6 +445,18 @@ assert.equal(frame, previous);
   bridgeWindow.window = bridgeWindow;
   vm.runInNewContext(readFileSync(new URL('../server/athena/static/athena/article-bridge.js', import.meta.url), 'utf8'), bridgeWindow);
   const outlines = () => posted.filter(data => data.type === 'athena:outline');
+  // The height holds the page and its horizontal scrollbar. A frame that can be as tall as the page has no vertical bar.
+  listeners.load();
+  assert.deepEqual(posted.pop(), { type: 'athena:height', value: 1016 });
+  assert.equal(bridgeWindow.document.documentElement.style.overflowY, 'hidden');
+  bridgeWindow.visualViewport.height = 100;
+  listeners.load();
+  assert.equal(posted.pop().value, 1021, 'A zoomed viewport is no scrollbar.');
+  bridgeWindow.visualViewport.height = 225;
+  contentHeight = 120000;
+  listeners.load();
+  assert.equal(posted.pop().value, 120015);
+  assert.equal(bridgeWindow.document.documentElement.style.overflowY, 'auto');
   const flush = () => { while (frames.length) frames.shift()(); };
   assert.equal(outlines().length, 0, 'The outline waits for the animation frame.');
   flush();

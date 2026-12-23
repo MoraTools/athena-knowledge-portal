@@ -42,9 +42,14 @@
       post({ type: 'athena:images', items: Array.from(items || [], item => ({ src: text(item?.src), caption: text(item?.caption), alt: text(item?.alt) })), index: Number(index) || 0 });
     }
   });
+  // In Athena the frame is as tall as this page, up to 100000 px. Below that it gets no vertical scrollbar of its own:
+  // the bar would make the text narrower, and so the page taller than its frame.
   let height = -1;
   function report() {
-    const next = Math.ceil(root.getBoundingClientRect().height);
+    // Wide content has a horizontal bar, at most 20 px high: a browser may give other sizes while the user zooms.
+    const bar = Math.min(Math.max(innerHeight - visualViewport.height, 0), 20);
+    const next = Math.ceil(root.getBoundingClientRect().height + bar);
+    if (parent !== window) root.style.overflowY = next > 100000 ? 'auto' : 'hidden';
     if (next !== height) { height = next; post({ type: 'athena:height', value: next }); }
   }
   // Athena draws the page tree ("En esta página") from h2[id] and h3[id]; <meta name="athena-outline" content="off">
