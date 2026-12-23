@@ -145,7 +145,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .reading-text > :is(h4, h5, h6) { margin-top: 24px; }
 .reading-text > :is(h4, h5, h6) + * { margin-top: 8px; }
 /* A details element that an author wrote. */
-@media (width < 48rem) { .reading-text > details > summary { padding-block: 8px; } }
+@media (width < 48rem), (pointer: coarse) { .reading-text > details > summary { padding-block: 8px; } }
 @container page (width < 36rem) { .reading-text > :is(h1, .page-title) { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
 @container page (width < 20rem) { .reading-text > :is(h1, .page-title) { font-size: 28px; line-height: 34px; } }
 
@@ -209,7 +209,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
 .table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
 .table-sort > [lang] { flex: 1; }
-@media (width > 48rem) { .table-sort { min-height: 32px; } }
+@media (width > 48rem) and (not (pointer: coarse)) { .table-sort { min-height: 32px; } }
 .table-sort-direction { color: var(--muted-foreground); }
 [aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
 
