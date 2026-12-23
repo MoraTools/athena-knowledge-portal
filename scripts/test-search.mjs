@@ -182,16 +182,16 @@ for (const page of readerEntries.pages) {
       assert.ok(html.includes('<nav class="download-jumps"'), html);
       assert.ok(html.includes(`id="download-${key}"`), `${page.name}: ${html}`);
     }
-    assert.ok(html.includes('<summary><span class="archive-closed">Mostrar 3 archivos</span><span class="archive-open">Ocultar archivos</span></summary>'), html);
+    assert.ok(html.includes('<summary class="btn disclosure-button" data-variant="ghost"><span class="archive-closed">Mostrar 3 archivos</span><span class="archive-open">Ocultar archivos</span>'), html);
     // Contract 2 (round 5 #35): a file row ends its meta line with its release notes; Versiones anteriores has one h3 per
     // package family, each keeping the newest-first order of its files.
     // Round 6 #14: the separator and the link are one nowrap part, so a wrapped line never ends on a lone "·".
-    assert.ok(html.includes('<span class="release-notes"> · <a href="#/content/file-notes">Notas de la versión</a></span></small>'), html);
+    assert.ok(html.includes('<span class="release-notes"> · <a class="text-link" href="#/content/file-notes">Notas de la versión</a></span></small>'), html);
     assert.deepEqual([...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>|id="download-file-(p\d|old)"/g)].map((match) => match[1] || match[2]), ['Old', 'old', 'Paquete', 'p2', 'p1'], html);
     assert.equal((html.match(/<h3/g) || []).length, 2, 'Only Versiones anteriores is grouped.');
     assert.ok(!html.includes('download-section"><option'), 'The section select is gone.');
     // Contract 3: each file row has an id, so a "Ver en Descargas" link can name it.
-    for (const slug of ['file', 'old']) assert.ok(html.includes(`<article class="catalog-item" id="download-file-${slug}"`), html);
+    for (const slug of ['file', 'old']) assert.ok(html.includes(`<article class="item catalog-item" id="download-file-${slug}"`), html);
   }
 }
 
@@ -829,11 +829,32 @@ assert.match(readerCss, /^\.article-actions\{display:flex;flex-wrap:wrap;justify
 assert.match(readerCss, /^\.markdown-section \.table-sort\{position:relative;/m);
 assert.doesNotMatch(readerCss, /article-actions\{[^}]*flex-end/);
 // Round 4 #3: list rows use the article meta voice: mono 13 px, tabular figures, the same " · " separators.
-assert.match(readerCss, /\.markdown-section \.item-meta\{display:flex;flex-wrap:wrap;align-items:baseline;[^}]*font:13px\/1\.5 var\(--font-mono\);font-variant-numeric:tabular-nums/);
 assert.match(readerCss, /:is\(\.article-meta,\.search-result__meta,\.item-meta\)>\*::before\{content:'·'/);
-// Round 4 #31: Herramientas card titles in the Inter row voice; underline on hover and focus only.
-assert.match(readerCss, /\.markdown-section \.library-card h2\{margin:0;font:650 18px\/24px var\(--font-ui\)\}/);
-assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\) :is\(h2,h3\) a\{color:var\(--text\);text-decoration:none\}/);
+// The reader lists on the UI kit: only what the kit does not have is in athena.css.
+{
+  const css = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8').match(/Reader lists -+ \*\/([\s\S]*?)\/\* -+ Article/)[1];
+  // One quiet meta line in every list; its separators are drawn, so a wrapped line never starts with one.
+  assert.match(css, /\.item-meta, \.search-result__meta \{[^}]*flex-wrap: wrap;[^}]*clip-path: inset[^}]*color: var\(--muted-foreground\);[^}]*font-variant-numeric: tabular-nums/);
+  assert.match(css, /:is\(\.item-meta, \.search-result__meta\) > ::before \{ content: "·"/);
+  // The Guías page lists only guides, so its rows drop the kind; home rows and search results keep it.
+  assert.match(css, /\.guide-library \.item-meta__kind \{ display: none; \}/);
+  assert.doesNotMatch(css, /(^|[},])\s*\.item-meta__kind \{ display: none/);
+  // Rows keep a 75ch measure (home, Guías, search results, Descargas), and so do the card summaries.
+  assert.match(css, /\.item-list \.item > section > \* \{ max-inline-size: 75ch;/);
+  assert.match(css, /\.library-card \.post-summary \{ max-width: 75ch; \}/);
+  // DL-0031: the active topic has a border and a tint; the pills are one row that scrolls on phones, without a scrollbar.
+  assert.match(css, /\.guide-topic-bar a\[aria-current\] \{ border-color: var\(--ring\); background: color-mix\(in oklab, var\(--primary\) 15%/);
+  assert.match(css, /@container page \(width < 40rem\) \{[\s\S]*\.guide-topic-pills \{ display: flex;[^}]*overflow-x: auto; scrollbar-width: none; \}/);
+  // The links of a card are one row that wraps; the release notes link and its separator wrap as one part.
+  assert.match(css, /\.card-links[^{]*\{ display: flex; flex-wrap: wrap;/);
+  assert.match(css, /\.catalog-item \.release-notes \{ white-space: nowrap; \}/);
+  // A focused section or row title: the ring stays inside the panel, which cuts off what is outside.
+  assert.match(css, /\.item-list :is\(h2, h3, \.item\):focus-visible \{ outline-offset: -2px; \}/);
+  // The finger area of a tag is the kit's 44 px (a.badge::after): 24 px between two rows of 20 px tags, so they do not overlap.
+  const kit = readFileSync(new URL('../src/ui-kit/ui-kit.css', import.meta.url), 'utf8');
+  assert.match(kit, /a\.badge::after\{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;/);
+  assert.match(css, /@media \(width < 48rem\) \{[\s\S]*\.tag-list \{ row-gap: 24px; \}/);
+}
 // Round 4 #37: no results offer the rail sections in rail order and, under a type, the same words in all of Athena.
 {
   const createElement = context.document.createElement;
@@ -862,7 +883,6 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   assert.deepEqual(options.map((option) => option.textContent), ['Todo (4)', 'Guías (2)', 'Herramientas (1)', 'Actualizaciones (0)', 'Descargas (1)', 'PDF (1)']);
   context.labelSearchTypes({ options }, null);
   assert.deepEqual(options.map((option) => option.textContent), ['Todo', 'Guías', 'Herramientas', 'Actualizaciones', 'Descargas', 'PDF'], 'No words, no counts.');
-  assert.match(readerCss, /\.markdown-section :is\(\.post-summary,\.library-card>p:not\(\[class\]\)\)\{max-width:75ch[;}]/);
 }
 // Round 4 #38: a code copy button names its language ("Copiar código python"); the visible word stays first.
 {
@@ -920,10 +940,6 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   Object.assign(context, { getComputedStyle });
   context.document.querySelector = querySelector;
 }
-// Advisor review: the Guías page lists only guides, so its rows drop the kind; the line starts with the author.
-// Home rows and Herramientas cards keep it.
-assert.match(readerCss, /\.guide-library \.item-meta__kind\{display:none\}/);
-assert.doesNotMatch(readerCss, /(^|[},])\s*\.item-meta__kind\{display:none\}/);
 
 // Round 4 #29, round 5 #10 (contract 1): short inline code stays on one line; a value over 24 characters may wrap anywhere,
 // as in the PDF export, so it fits a 320 px reader. The inline box is tight, with no gap before punctuation.
@@ -998,48 +1014,24 @@ assert.doesNotMatch(readerCss, /(^|[},])\s*\.item-meta__kind\{display:none\}/);
 // Round 5 #36: with no h1 item the h2 items start at the tree edge and h3 items take one indent.
 assert.match(readerCss, /\.page-tree__level-3\{padding-left:\.8rem\}/);
 assert.doesNotMatch(readerCss, /\.page-tree__level-2\{padding-left/);
-// DL-0031: the active Guías topic pill uses an accent border and tinted surface, with a native details menu for remaining topics.
-assert.match(readerCss, /\.markdown-section \.guide-topic-pill\[aria-current\]\{border-color:var\(--accent\);background:color-mix\(in oklab,var\(--accent\) 14%,var\(--surface\)\)/);
 assert.doesNotMatch(readerCss, /mask-image/, 'No reader table is masked.');
 // Round 5 #12: the signed-in chip states a fact ("Sesión iniciada"), in the quiet label colour, not gold like a link.
 {
   const indexHtml = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
   assert.match(indexHtml, /<span class="access-label secondary-text">\{% if user\.is_authenticated %\}Sesión iniciada\{% else %\}Biblioteca pública\{% endif %\}<\/span>/);
 }
-// Round 5 #24: every list summary (Guías and home rows, Actualizaciones, Herramientas cards) uses one muted token;
-// the olive row colour, which read as a second gold in dark, is gone.
-assert.doesNotMatch(readerCss, /--guide-muted/);
-assert.match(readerCss, /\.markdown-section \.guide-summary\{[^}]*color:var\(--text-muted\)/);
-assert.match(readerCss, /\.markdown-section :is\(\.post-summary,\.library-card>p:not\(\[class\]\)\)\{max-width:75ch;color:var\(--text-muted\)\}/);
 // Round 6 #8: the phone article head is tighter and its title fills the column; the action row keeps its place.
 assert.match(readerCss, /@container reader \(max-width:600px\)\{body\.article-view \.markdown-section h1\{font-size:32px;line-height:38px;text-wrap:pretty;margin-bottom:var\(--space-1\)\}\}/);
 // Round 6 #26: page tree sections in text colour, weight 500; subsections stay muted under the indent.
 assert.match(readerCss, /\.page-tree \.page-tree__level-2>a\{color:var\(--text\);font-weight:500\}/);
-// Round 6 #9: search results are list rows (the Guías row surface, padding and divider).
-assert.match(readerCss, /\.search-result\{padding:var\(--space-1\) var\(--space-2\);border-bottom:1px solid var\(--line\);background:var\(--surface\)\}/);
 // Round 6 #12: the session label keeps its slot on every page, so the search field keeps one x position.
 assert.match(readerCss, /\.access-label\{[^}]*display:block;visibility:hidden\}/);
 assert.match(readerCss, /body\.home-view \.access-label\{visibility:visible\}/);
-// Round 6 #13: the phone search head keeps the type label and select on one row, under a 28/34 title.
-assert.match(readerCss, /\.search-toolbar select\{flex:1;min-width:0\}\.markdown-section:has\(>\.search-page\)>h1\{font-size:28px;line-height:34px\}/);
-assert.doesNotMatch(readerCss, /\.search-toolbar\{align-items:stretch;flex-direction:column\}/);
 // Round 6 #16: the phone scope chip keeps its desktop box; only its touch target grows.
 assert.match(readerCss, /\.search-scope\{position:relative\}\.search-scope::after\{content:'';position:absolute;inset:-11px -4px\}/);
 assert.doesNotMatch(readerCss, /\.search-scope\{min-width:44px;min-height:44px\}/);
-// DL-0031: Guías pills scroll horizontally at <=600px without a visible scrollbar; Descargas keeps .guide-topic-picker.
-assert.match(readerCss, /@container reader \(max-width:600px\)\{\.guide-topic-bar\{flex-direction:column;align-items:stretch\}\.guide-topic-pills\{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;/);
-// Round 6 contract 1: card place links are one wrapping row of gold text links; no rule styles the removed .pdf-link.
-assert.match(readerCss, /\.markdown-section \.card-links\{display:flex;flex-wrap:wrap;gap:0 var\(--space-3\);margin:var\(--space-1\) 0 0\}/);
-assert.match(readerCss, /\.markdown-section \.card-links a\{[^}]*color:var\(--accent-text\)/);
-assert.doesNotMatch(readerCss, /\.pdf-link|\.account-meta|\.account-admin/);
 // Round 6 contract 2: the hidden destination words after a tag are never drawn as a chip.
 assert.match(readerCss, /\.tag-list span:not\(\.visually-hidden\),\.markdown-section \.status,\.article-meta__tags a>span:not\(\.visually-hidden\)\{/);
-// Mi cuenta keeps the old space under its meta line.
-assert.match(readerCss, /\.markdown-section \.account-grid\{margin-top:var\(--space-4\)\}/);
-// Round 6 #21: list row titles and summaries keep a 75ch measure (home, Guías, Herramientas).
-assert.match(readerCss, /\.markdown-section \.guide-title\{display:block;max-inline-size:75ch;/);
-assert.match(readerCss, /\.markdown-section \.guide-summary\{max-inline-size:75ch;/);
-assert.match(readerCss, /\.markdown-section \.library-card h2\{max-inline-size:75ch\}/);
 // Round 5 #9: Herramientas and Actualizaciones count their items; "resultados" only while the filter has text.
 {
   const querySelector = context.document.querySelector;
@@ -1085,24 +1077,12 @@ assert.match(readerCss, /\.markdown-section \.library-card h2\{max-inline-size:7
 assert.doesNotMatch(readerCss, /post-meta/);
 assert.match(readerCss, /\n:is\(\.article-meta__tags,\.tag-list\) a\{display:inline-flex;align-items:center;text-decoration:none\}/);
 assert.match(readerCss, /:is\(\.article-meta__tags,\.tag-list\) a:focus-visible\{outline:2px solid var\(--focus\);outline-offset:2px\}/);
-// Round 5 #1: a search result is title, summary, chips, then the meta line, in the list meta voice (no kicker, no reordering).
-assert.doesNotMatch(readerCss, /\.search-result>\.search-result__meta\{order:-1\}/);
-// Round 5 #5: one Descargas row layout: title, size · date, file name, note, each on its own line at one left edge.
-assert.match(readerCss, /\.catalog-item>div\{display:flex;flex-direction:column;align-items:flex-start;gap:2px\}/);
-assert.doesNotMatch(readerCss, /\.catalog-item>div::before|\.catalog-item>div>code\{order/);
-// Round 5 #6: the section focus ring stays inside the column, clear of the heading text.
-// Round 5 A4: the section title starts at the page text edge (no inline padding); the inset ring stays in the column, and the
-// block padding keeps it clear of the text.
-// Round 6 #3: inline padding with an equal negative margin keeps the text at the page edge and gives the ring space.
-assert.match(readerCss, /\.download-section>h2\{padding:var\(--s-1\) var\(--space-1\);margin-inline:calc\(-1 \* var\(--space-1\)\)\}\.download-section>h2:focus-visible\{outline-offset:-2px\}/);
-// The release notes link and its separator wrap as one part (round 6 #14), never inside its words.
-assert.match(readerCss, /\.catalog-item small \.release-notes\{white-space:nowrap\}/);
 {
   const downloadsMd = readFileSync(new URL('../server/athena/templates/downloads.md', import.meta.url), 'utf8');
   // Round 5 #23: the Descargas sections use the Guías phone box (one native box, open as a row on wider readers).
-  assert.match(downloadsMd, /<details class="guide-topic-picker"><summary><span>Secciones<\/span> <span>\(\{\{ sections\|length \}\}\)<\/span><\/summary><nav class="download-jumps"/);
+  assert.match(downloadsMd, /<details class="guide-topic-picker"><summary class="btn"[^>]*><span>Secciones<\/span> <span>\(\{\{ sections\|length \}\}\)<\/span><\/summary><nav class="download-jumps"/);
   // Round 5 #35, contract 2: a file row links its release notes; Versiones anteriores is grouped by package family.
-  assert.match(downloadsMd, /\{% if item\.notes_slug %\}<span class="release-notes"> · <a href="#\/content\/\{\{ item\.notes_slug \}\}">Notas de la versión<\/a><\/span>\{% endif %\}<\/small>/);
+  assert.match(downloadsMd, /\{% if item\.notes_slug %\}<span class="release-notes"> · <a class="text-link" href="#\/content\/\{\{ item\.notes_slug \}\}">Notas de la versión<\/a><\/span>\{% endif %\}<\/small>/);
   // Round 6 contract 3: families in the section order of their newest file, then by name.
   assert.match(downloadsMd, /\{% regroup items\|dictsort:'family_sort' by family as groups %\}/);
   assert.match(downloadsMd, /\{% if key == 'previous' %\}<h3>\{\{ group\.grouper \}\}<\/h3>\{% endif %\}/);
@@ -1238,8 +1218,8 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
   // Round 6 contract 2: the tag span alone is Spanish; hidden words after it name the destination.
   assert.deepEqual(resultChips.children.map((chip) => [chip.tagName, chip.className, chip.href, chip.children[0].tagName, chip.children[0].lang, chip.children[0].textContent,
     chip.children[1].className, chip.children[1].textContent]),
-    [['A', 'tag-chip', '#/guides?id=guide-topic-rpa', 'SPAN', 'es', 'RPA', 'visually-hidden', ', tema de Guías'],
-      ['A', 'tag-chip', '#/guides?id=guide-topic-colas', 'SPAN', 'es', 'Colas', 'visually-hidden', ', tema de Guías']]);
+    [['A', 'badge tag-chip', '#/guides?id=guide-topic-rpa', 'SPAN', 'es', 'RPA', 'sr-only', ', tema de Guías'],
+      ['A', 'badge tag-chip', '#/guides?id=guide-topic-colas', 'SPAN', 'es', 'Colas', 'sr-only', ', tema de Guías']]);
   assert.equal(resultChips.lang, undefined, 'The chip row is not marked Spanish: its hidden words are interface text.');
   const toolResult = context.createSearchResult(context.prepareSearchEntry({ route: '#/content/tool', kind: 'tool', title: 'Tool', summary: 'S',
     author: 'X', date: '2026-01-01', tags: ['colas', 'Macros'], text: '', prose: '', headings: [] }), ['tool'], loadedIndex);
@@ -1460,7 +1440,7 @@ assert.equal(guides.topics.children.length, 2, 'Guías has one topic bar nav and
 const bar = guides.topics.children[0];
 const listSection = guides.topics.children[1];
 const listHeading = listSection.children[0];
-const rowsOf = (section) => section.children.filter((node) => node.className === 'guide-topic-row');
+const rowsOf = (section) => section.children.filter((node) => node.className === 'item guide-topic-row');
 assert.equal(bar.tagName, 'NAV');
 assert.equal(bar.className, 'guide-topic-bar');
 assert.equal(bar.getAttribute('aria-label'), 'Temas de las guías');

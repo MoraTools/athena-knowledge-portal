@@ -96,8 +96,8 @@ class RestrictedArticleTests(TestCase):
         self.restricted.save()
         Article.objects.create(title='Herramienta', slug='herramienta', kind='tool', status='stable', summary='S', author='A',
                                tags=['Informes privados'], published=True)
-        topic = '<a class="tag-chip" href="#/guides?id=guide-topic-informes-privados">'
-        search = '<a class="tag-chip" href="#/search?q=Informes+privados">'
+        topic = '<a class="badge tag-chip" data-variant="outline" href="#/guides?id=guide-topic-informes-privados">'
+        search = '<a class="badge tag-chip" data-variant="outline" href="#/search?q=Informes+privados">'
         for user, link in [(self.reader, search), (self.editor, search), (self.listed, topic), (self.root, topic)]:
             with self.subTest(user=user.username):
                 self.login(user)

@@ -601,7 +601,7 @@ class PortalTests(TestCase):
         self.client.force_login(self.reader)
         self.assertNotContains(self.client.get('/guides.md'), 'Nuevo artículo')
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get('/guides.md'), '<a class="copy-page" href="/admin/athena/article/add/">')
+        self.assertContains(self.client.get('/guides.md'), '<a class="btn" data-icon="plus" href="/admin/athena/article/add/">')
         self.assertNotContains(self.client.get('/tools.md'), 'Nuevo artículo')
 
     def test_guides_topic_source_preserves_fields_and_conditional_links(self):
@@ -621,7 +621,7 @@ class PortalTests(TestCase):
         self.assertIn('<div class="guide-library"><div id="guide-source" hidden>', public)
         self.assertIn('<article class="guide-row"', public)
         self.assertIn('href="#/content/first-guide">Álvaro &lt;tema&gt; &amp; &quot;guía&quot;</a>', public)
-        self.assertIn('id="guide-count" class="result-count" role="status"', public)
+        self.assertIn('id="guide-count" class="page-facts" role="status"', public)
         self.assertNotIn('<input', public)
         self.assertNotIn('guide-tag', public)
         for removed in ['guide-index', 'guide-table', 'guide-scroll-hint', 'guide-view-switch', 'data-guide-view']:
@@ -632,7 +632,7 @@ class PortalTests(TestCase):
             self.assertIn(f'<span>{tag}</span>', public)
         self.assertIn('<time datetime="2026-01-02">2026-01-02</time>', public)
         self.assertNotIn('2025-05-05', public)
-        self.assertIn('status-stable', public)
+        self.assertIn('data-status="ok">Estable</span>', public)
         self.assertIn('href="#/content/first-guide"', public)
         self.assertIn('href="/pdf/first-guide.pdf"', public)
         self.assertIn('href="https://example.test/guide?a=1&amp;b=2"', public)
@@ -709,7 +709,7 @@ class PortalTests(TestCase):
         self.assertNotIn('01/09/2026', updates)
         self.assertNotIn('>Leer</a>', updates)
         self.assertNotIn('<p class="post-actions">', updates)
-        self.assertRegex(updates, r'(?s)<h2>Octubre 2026</h2>.*<h2>Septiembre 2026</h2>')
+        self.assertRegex(updates, r'(?s)<h2 class="section-title">Octubre 2026</h2>.*<h2 class="section-title">Septiembre 2026</h2>')
         self.assertNotIn('31/12/2026', updates)
 
     def test_guide_topics_do_not_change_tools_or_updates(self):
@@ -728,7 +728,7 @@ class PortalTests(TestCase):
         tools = self.client.get('/tools.md').content.decode()
         self.assertIn('Real tool', tools)
         self.assertNotIn('Ver en Descargas', tools)  # Visitors see no download link.
-        self.assertIn('status-alpha', tools)
+        self.assertIn('data-status="warning">Alfa</span>', tools)
         self.assertIn('https://example.test/tool', tools)
         updates = self.client.get('/updates.md').content.decode()
         self.assertIn('class="timeline"', updates)
@@ -749,8 +749,8 @@ class PortalTests(TestCase):
         self.assertNotEqual(newer.slug, 'faro-zip')
         self.client.force_login(self.reader)
         tools = self.client.get('/tools.md').content.decode()
-        self.assertIn(f'<a href="#/downloads?id=download-file-{newer.slug}">Ver en Descargas</a>', tools)
-        self.assertIn('<a href="#/downloads?id=download-file-telar-zip">Ver en Descargas</a>', tools)  # No file yet: its slug.
+        self.assertIn(f'<a class="text-link" href="#/downloads?id=download-file-{newer.slug}">Ver en Descargas</a>', tools)
+        self.assertIn('<a class="text-link" href="#/downloads?id=download-file-telar-zip">Ver en Descargas</a>', tools)  # No file yet: its slug.
         self.assertNotIn('Descarga aprobada', tools)
 
     def test_placement_tag_is_no_chip_and_actions_only_with_a_target(self):
@@ -760,11 +760,11 @@ class PortalTests(TestCase):
                                tags=['primeros-pasos', 'Avisos'], url='https://example.test/news', published=True, is_public=True)
         tools = self.client.get('/tools.md').content.decode()
         # No guide has these tags, so the chips open the search (contract 7).
-        self.assertIn('<p class="tag-list"><a class="tag-chip" href="#/search?q=Colas"><span>Colas</span><span class="visually-hidden">, buscar en Athena</span></a></p>', tools)
+        self.assertIn('<div class="tag-list"><a class="badge tag-chip" data-variant="outline" href="#/search?q=Colas"><span>Colas</span><span class="sr-only">, buscar en Athena</span></a></div>', tools)
         self.assertIn('data-search="Start tool A S Primeros-Pasos Colas"', tools)  # Matching still finds it.
         updates = self.client.get('/updates.md').content.decode()
-        self.assertIn('<p class="tag-list"><a class="tag-chip" href="#/search?q=Avisos"><span>Avisos</span><span class="visually-hidden">, buscar en Athena</span></a></p>', updates)
-        self.assertIn('<p class="card-links"><a href="https://example.test/news" target="_blank" rel="noreferrer">Sitio oficial</a></p>', updates)
+        self.assertIn('<div class="tag-list"><a class="badge tag-chip" data-variant="outline" href="#/search?q=Avisos"><span>Avisos</span><span class="sr-only">, buscar en Athena</span></a></div>', updates)
+        self.assertIn('<div class="card-links"><a class="text-link" href="https://example.test/news" target="_blank" rel="noreferrer">Sitio oficial</a></div>', updates)
 
     def test_updates_are_announcements_and_releases_only(self):
         # Round 3 #26: one set for the page, its crumb and the search type (announcement, release).
@@ -776,8 +776,8 @@ class PortalTests(TestCase):
         self.assertEqual(re.findall(r'<h3><a href="#/content/([\w-]+)">', updates), ['big-news'])
         home = self.client.get('/README.md').content.decode()
         self.assertIn('#/content/first-guide', home)
-        self.assertIn('</div>\n\n<p><a href="#/updates">Ver anuncios y versiones</a></p>', home)
-        self.assertIn('<span>Actualizaciones</span><p>Consulte anuncios y versiones.</p>', home)
+        self.assertIn('<a class="btn" data-variant="link" href="#/updates">Ver anuncios y versiones</a>', home)
+        self.assertIn('<h3>Actualizaciones</h3><p>Consulte anuncios y versiones.</p>', home)
 
     def test_placement_tag_is_no_guide_chip_and_not_in_pdf_meta(self):
         # Round 3 #2: the reader hides the placement tag; Guías plain-text tags and the PDF meta line must too.
@@ -785,7 +785,7 @@ class PortalTests(TestCase):
                                tags=['Primeros-Pasos', 'Colas'], published=True, is_public=True)
         guides = self.client.get('/guides.md').content.decode()
         self.assertIn('<span class="item-meta__tags"><span>Colas</span></span>', guides)
-        self.assertNotIn('class="tag-chip"', guides)
+        self.assertNotIn('tag-chip', guides)
         self.assertNotIn('<span>Primeros-Pasos</span>', guides)
         self.assertIn('data-search="Start guide A S Primeros-Pasos Colas"', guides)  # Matching still finds it.
         html = article_html(Article(title='T', slug='t', author='Ana', body='# T', tags=['primeros-pasos', 'Colas']),
@@ -800,10 +800,10 @@ class PortalTests(TestCase):
                                published=True, is_public=True)
         self.client.force_login(self.reader)
         tools = self.client.get('/tools.md').content.decode()
-        self.assertIn('<p class="tag-list"><span class="status status-alpha">Alfa</span><a class="tag-chip"', tools)
-        self.assertIn('</p>\n<p class="card-links"><a href="https://example.test/t" target="_blank" rel="noreferrer">Sitio oficial</a>'
-                      '<a href="#/downloads?id=download-file-t-zip">Ver en Descargas</a>'
-                      '<a href="/pdf/t-tool.pdf" target="_blank" rel="noreferrer">Abrir PDF original</a></p>\n<p class="item-meta">', tools)
+        self.assertIn('<div class="tag-list"><span class="badge status" data-variant="outline" data-status="warning">Alfa</span><a class="badge tag-chip"', tools)
+        self.assertIn('</div>\n<div class="card-links"><a class="text-link" href="https://example.test/t" target="_blank" rel="noreferrer">Sitio oficial</a>'
+                      '<a class="text-link" href="#/downloads?id=download-file-t-zip">Ver en Descargas</a>'
+                      '<a class="text-link" href="/pdf/t-tool.pdf" target="_blank" rel="noreferrer">Abrir PDF original</a></div>\n<footer><p class="item-meta">', tools)
         updates = self.client.get('/updates.md').content.decode()
         for page in (tools, updates):
             for old in ('post-link', 'post-actions', 'pdf-link', '<p class="status'):
@@ -821,10 +821,10 @@ class PortalTests(TestCase):
                                tags=['colas', 'Sin guía', 'Solo borrador'], published=True, is_public=True)
         tools = self.client.get('/tools.md').content.decode()
         # Round 6 #29 (contract 2): a hidden word names where the chip goes.
-        topic, search = '<span class="visually-hidden">, tema de Guías</span>', '<span class="visually-hidden">, buscar en Athena</span>'
-        self.assertIn(f'<a class="tag-chip" href="#/guides?id=guide-topic-colas"><span>colas</span>{topic}</a>', tools)
-        self.assertIn(f'<a class="tag-chip" href="#/search?q=Sin+gu%C3%ADa"><span>Sin guía</span>{search}</a>', tools)
-        self.assertIn(f'<a class="tag-chip" href="#/search?q=Solo+borrador"><span>Solo borrador</span>{search}</a>', tools)
+        topic, search = '<span class="sr-only">, tema de Guías</span>', '<span class="sr-only">, buscar en Athena</span>'
+        self.assertIn(f'<a class="badge tag-chip" data-variant="outline" href="#/guides?id=guide-topic-colas"><span>colas</span>{topic}</a>', tools)
+        self.assertIn(f'<a class="badge tag-chip" data-variant="outline" href="#/search?q=Sin+gu%C3%ADa"><span>Sin guía</span>{search}</a>', tools)
+        self.assertIn(f'<a class="badge tag-chip" data-variant="outline" href="#/search?q=Solo+borrador"><span>Solo borrador</span>{search}</a>', tools)
 
     def test_tag_chips_link_to_the_guides_topic(self):
         # Round 5 #38 (contract 4): Herramientas and Actualizaciones chips open the Guías topic filter;
@@ -832,13 +832,13 @@ class PortalTests(TestCase):
         for slug, kind in [('chip-guide', 'guide'), ('chip-tool', 'tool'), ('chip-news', 'announcement')]:
             Article.objects.create(title=slug, slug=slug, kind=kind, summary='S', author='A', status='stable' if kind == 'tool' else '',
                                    tags=['primeros-pasos', 'Gestión  de Colas', 'A|B'], published=True, is_public=True)
-        chips = ('<a class="tag-chip" href="#/guides?id=guide-topic-gestion-de-colas"><span>Gestión  de Colas</span><span class="visually-hidden">, tema de Guías</span></a>'
-                 '<a class="tag-chip" href="#/guides?id=guide-topic-a-b"><span>A|B</span><span class="visually-hidden">, tema de Guías</span></a></p>')
+        chips = ('<a class="badge tag-chip" data-variant="outline" href="#/guides?id=guide-topic-gestion-de-colas"><span>Gestión  de Colas</span><span class="sr-only">, tema de Guías</span></a>'
+                 '<a class="badge tag-chip" data-variant="outline" href="#/guides?id=guide-topic-a-b"><span>A|B</span><span class="sr-only">, tema de Guías</span></a></div>')
         for path in ['/tools.md', '/updates.md']:
             self.assertIn(chips, self.client.get(path).content.decode(), path)
         guides = self.client.get('/guides.md').content.decode()
         self.assertIn('<span class="item-meta__tags"><span>Gestión  de Colas</span>, <span>A|B</span></span>', guides)
-        self.assertNotIn('class="tag-chip"', guides)
+        self.assertNotIn('tag-chip', guides)
 
     def test_list_rows_share_one_order_and_meta_voice(self):
         # Round 5 #1: tool cards leave out the kind; the Actualizaciones card has the .item-meta line after its chips.
@@ -848,12 +848,12 @@ class PortalTests(TestCase):
                                published=True, is_public=True)
         tools = self.client.get('/tools.md').content.decode()
         self.assertNotIn('item-meta__kind', tools)
-        self.assertRegex(tools, r'(?s)<h2><a href="#/content/t-tool">T</a></h2><p>S</p>\n<p class="tag-list"><span class="status status-stable">Estable</span>'
-                                r'.*?</p>\n<p class="item-meta"><span class="item-meta__author">A</span>')
+        self.assertRegex(tools, r'(?s)<h2><a href="#/content/t-tool">T</a></h2><p class="post-summary">S</p></header>\n<div class="tag-list"><span class="badge status" data-variant="outline" data-status="ok">Estable</span>'
+                                r'.*?</div>\n<footer><p class="item-meta"><span class="item-meta__author">A</span>')
         updates = self.client.get('/updates.md').content.decode()
         self.assertNotIn('post-meta', updates)
-        self.assertRegex(updates, r'(?s)<h3><a href="#/content/n-news">N</a></h3><p class="post-summary">S</p>\s*'
-                                  r'<p class="tag-list">.*?</p>\n<p class="item-meta"><span class="item-meta__kind">Anuncio</span>'
+        self.assertRegex(updates, r'(?s)<h3><a href="#/content/n-news">N</a></h3><p class="post-summary">S</p></header>\s*'
+                                  r'<div class="tag-list">.*?</div>\n<footer><p class="item-meta"><span class="item-meta__kind">Anuncio</span>'
                                   r'<span class="item-meta__author">Luis</span><span class="item-meta__date">Actualizado <time')
 
     def test_guide_download_link_opens_its_file_row(self):
@@ -1162,29 +1162,29 @@ class PortalTests(TestCase):
         response = self.client.get('/account.md')
         self.assertEqual(response['Content-Type'], 'text/markdown; charset=utf-8')
         page = response.content.decode()
-        self.assertTrue(page.startswith('# reader\n'), page)
+        self.assertTrue(page.startswith('<header class="page-header"><div><h1>reader</h1>\n'), page)
         # Round 6 #35: the list meta line (sentence case, mono), as every reader list.
-        self.assertIn('<p class="item-meta"><span>Lector</span><span>Última sesión <time datetime="', page)
+        self.assertIn('<p class="page-facts item-meta"><span>Lector</span><span>Última sesión <time datetime="', page)
         self.assertIn('<td>test</td><td>Lectura</td>', page)
         self.assertRegex(page, r'<td data-sort-value="\d{4}-\d{2}-\d{2}T[^"]+">\d{2}/\d{2}/\d{4}</td>')
         self.assertNotIn('admin-key', page)  # Only the user's own keys.
         self.assertIn('Pida una clave a un administrador.', page)
-        self.assertIn('<h2>Mis claves de API</h2>\n<p>Una clave de API permite que un script o un agente use Athena con su cuenta. '
+        self.assertIn('<h2 id="account-keys">Mis claves de API</h2><p>Una clave de API permite que un script o un agente use Athena con su cuenta. '
                       'No la necesita para leer guías ni descargar archivos.</p>', page)
         self.assertNotIn('/admin/', page)
         # Docsify injects this form; it posts normally with the token rendered here.
         self.assertRegex(page, r'<form method="post" action="/accounts/logout/"><input type="hidden" name="csrfmiddlewaretoken" value="\w+">')
         # Round 5 #25: signing out loses nothing, so it has the secondary style of "Cambiar contraseña"; red is for deletion.
-        self.assertRegex(page, r'<button class="account-button" type="submit">Cerrar sesión</button>')
+        self.assertRegex(page, r'<button class="btn" data-variant="outline" type="submit">Cerrar sesión</button>')
         self.client.force_login(self.admin)
         page = self.client.get('/account.md').content.decode()
-        self.assertIn('<p class="item-meta"><span>Administrador</span><span>Última sesión', page)
+        self.assertIn('<p class="page-facts item-meta"><span>Administrador</span><span>Última sesión', page)
         self.assertIn('href="/accounts/password_change/">Cambiar contraseña</a>', page)
         self.assertIn('admin-key', page)
         # Round 6 #6: the create action has the name of the page it opens; the API guide is one text link; the rail is
         # the one admin navigation, so the page has no Administración row.
-        self.assertIn('<div class="account-actions"><a class="account-button" href="/admin/athena/apikey/add/">Nueva clave de API</a>'
-                      '<a href="/#/api">API para agentes</a></div>', page)
+        self.assertIn('<footer><a class="btn" data-variant="outline" href="/admin/athena/apikey/add/">Nueva clave de API</a>'
+                      '<a class="btn" data-variant="link" href="/#/api">API para agentes</a></footer>', page)
         for gone in ['Crear clave', 'account-admin', '<h2>Administración</h2>', 'href="/admin/athena/article/"', 'href="/admin/auth/user/"']:
             self.assertNotIn(gone, page)
         self.assertIn('<div class="account-grid">', page)
@@ -1193,8 +1193,8 @@ class PortalTests(TestCase):
         self.client.force_login(self.reader)
         page = self.client.get('/account.md').content.decode()
         self.assertIn('<div class="account-grid no-keys">', page)
-        self.assertIn('<h2>Mis claves de API</h2>\n<p>Una clave de API permite que un script o un agente use Athena con su '
-                      'cuenta; la entrega un administrador.</p>\n', page)
+        self.assertIn('<h2 id="account-keys">Mis claves de API</h2><p>Una clave de API permite que un script o un agente use Athena con su '
+                      'cuenta; la entrega un administrador.</p></header>\n', page)
         self.assertNotIn('Pida una clave', page)
 
     def test_account_logout_requires_post_and_csrf(self):
@@ -1393,17 +1393,17 @@ class DownloadTests(TestCase):
         self.assertEqual(self.client.get('/downloads.md').status_code, 404)
         self.client.force_login(self.reader)
         page = self.client.get('/downloads.md').content.decode()
-        self.assertTrue(page.startswith('# Descargas\n\nArchivos aprobados. Solo para usuarios de Athena.'))
+        self.assertTrue(page.startswith('<header class="page-header"><div><h1>Descargas</h1><p class="page-facts">Archivos aprobados. Solo para usuarios de Athena.</p>'))
         self.assertIn('## Framework', page)
-        self.assertIn('Enlace permanente a la última versión: <a href="http://testserver/downloads/framework/latest" download>', page)
+        self.assertIn('Enlace permanente a la última versión: <a class="text-link" href="http://testserver/downloads/framework/latest" download>', page)
         self.assertIn('## Versiones anteriores', page)
         self.assertNotIn('## Paquetes', page)  # Empty sections are omitted; unpublished files are hidden.
         self.assertNotIn('Oculto', page)
-        self.assertIn(f'<a class="download-link" href="/downloads/{self.item.slug}" download>', page)
+        self.assertIn(f'<a class="btn" href="/downloads/{self.item.slug}" download>', page)
         self.assertIn('<code>Plantilla A360+2024.zip</code>', page)
         self.assertLess(page.index('## Framework'), page.index('## Versiones anteriores'))
-        self.assertIn('<details class="download-archive"><summary><span class="archive-closed">Mostrar 1 archivo</span>'
-                      '<span class="archive-open">Ocultar archivos</span></summary>', page)
+        self.assertIn('<details class="download-archive"><summary class="btn disclosure-button" data-variant="ghost"><span class="archive-closed">Mostrar 1 archivo</span>'
+                      '<span class="archive-open">Ocultar archivos</span>', page)
         self.assertNotIn('target=', page)
         for old in ['/archive.md', '/packages.md']:
             self.assertRedirects(self.client.get(old), '/downloads.md', fetch_redirect_response=False)
@@ -1421,13 +1421,13 @@ class DownloadTests(TestCase):
         page = self.client.get('/downloads.md').content.decode()
         self.assertNotIn('<input', page)
         self.assertIn('<nav class="download-jumps" aria-label="Secciones de Descargas">'
-                      '<a href="#/downloads?id=download-framework" data-download-jump="framework"><span>Framework</span> <span class="topic-count">1</span></a>'
-                      '<a href="#/downloads?id=download-previous" data-download-jump="previous"><span>Versiones anteriores</span> <span class="topic-count">1</span></a></nav>', page)
-        self.assertIn('<p id="download-count" class="result-count" role="status" aria-live="polite" aria-atomic="true"></p>', page)
-        self.assertIn('<section class="download-section" id="download-framework" data-section="framework">', page)
-        self.assertIn('<article class="catalog-item" id="download-file-plantilla-a3602024-zip" data-search="Framework actual Plantilla A360+2024.zip Framework ">', page)
-        self.assertIn('<article class="catalog-item" id="download-file-old-zip" data-search="Versión 2025 old.zip Versiones anteriores Solo lectura">', page)
-        self.assertIn('<p class="library-empty download-empty" hidden>No hay archivos que coincidan.</p>', page)
+                      '<a class="btn" data-variant="outline" data-size="sm" href="#/downloads?id=download-framework" data-download-jump="framework"><span>Framework</span> <span class="topic-count">1</span></a>'
+                      '<a class="btn" data-variant="outline" data-size="sm" href="#/downloads?id=download-previous" data-download-jump="previous"><span>Versiones anteriores</span> <span class="topic-count">1</span></a></nav>', page)
+        self.assertIn('<p id="download-count" class="page-facts" role="status" aria-live="polite" aria-atomic="true"></p>', page)
+        self.assertIn('<section class="download-section card table-panel item-list" data-size="sm" id="download-framework" data-section="framework">', page)
+        self.assertIn('<article class="item catalog-item" id="download-file-plantilla-a3602024-zip" data-search="Framework actual Plantilla A360+2024.zip Framework ">', page)
+        self.assertIn('<article class="item catalog-item" id="download-file-old-zip" data-search="Versión 2025 old.zip Versiones anteriores Solo lectura">', page)
+        self.assertIn('<div class="empty framed library-empty download-empty" hidden><header><p>No hay archivos que coincidan.</p></header></div>', page)
         self.assertLess(page.index('data-download-jump="framework"'), page.index('## Framework'))
         Download.objects.all().delete()
         page = self.client.get('/downloads.md').content.decode()
@@ -1541,7 +1541,7 @@ class DownloadTests(TestCase):
         self.assertEqual(entries['release', 'Plantilla base 3.2.0']['download'], 'download-file-' + new.slug)
         self.assertNotIn('download', entries['guide', 'Plantilla base 3.1.0'])
         updates = self.client.get('/updates.md').content.decode()
-        self.assertIn(f'<p class="card-links"><a href="#/downloads?id=download-file-{new.slug}">Ver en Descargas</a></p>', updates)
+        self.assertIn(f'<div class="card-links"><a class="text-link" href="#/downloads?id=download-file-{new.slug}">Ver en Descargas</a></div>', updates)
         context = self.client.get('/downloads.md').context
         items = {item.title: item for _, _, items in context['sections'] for item in items}
         self.assertEqual([(t, items[t].notes_slug, items[t].family) for t in sorted(items, key=str.strip)], [
@@ -1657,9 +1657,9 @@ class ReaderPageTests(TestCase):
                 self.assertEqual({(r.status_code, r.content) for r in responses}, {(404, responses[0].content)}, (user, suffix))
             page = self.client.get('/not-found.md').content.decode()
             self.assertIn('Puede que la dirección sea incorrecta o que el artículo tenga acceso limitado.', page)
-            self.assertIn('<a class="post-link" href="#/search">Buscar en Athena</a><a class="post-link" href="#/">Ir al inicio</a>', page)
+            self.assertIn('<a class="btn" data-variant="outline" href="#/search">Buscar en Athena</a><a class="btn" data-variant="outline" href="#/">Ir al inicio</a>', page)
             # A visitor's one primary action is Ingresar, with one line on why.
-            self.assertEqual('<p class="post-actions"><a class="download-link" href="/accounts/login/">Ingresar</a>' in page, user is None)
+            self.assertEqual('<footer class="state-actions"><a class="btn" href="/accounts/login/">Ingresar</a>' in page, user is None)
             self.assertEqual('Si tiene una cuenta, ingrese: puede que con ella tenga acceso.' in page, user is None)
             # The same line for unknown and restricted addresses, so it tells nothing about the article.
             self.assertEqual('Si necesita acceso, pídalo a un administrador de Athena.' in page, user is not None)
@@ -1698,7 +1698,7 @@ class ReaderPageTests(TestCase):
             self.assertEqual(recent(user), [a.slug for a in visible_articles(user or AnonymousUser()).order_by('-updated_at', 'title')[:5]])
         page = self.client.get('/README.md').content.decode()
         self.assertIn('## Recientes', page)
-        self.assertIn('</div>\n\n<p><a href="#/updates">Ver anuncios y versiones</a></p>', page)
+        self.assertIn('<a class="btn" data-variant="link" href="#/updates">Ver anuncios y versiones</a>', page)
         # One hero line for visitors and signed-in users.
         self.client.logout()
         self.assertIn('<p>Guías, herramientas y conocimiento compartido por el equipo.</p>', self.client.get('/README.md').content.decode())
@@ -1722,7 +1722,7 @@ class ReaderPageTests(TestCase):
             self.assertLess(page.index('## Primeros pasos'), page.index('## Recientes'))
             part = page[page.index('## Primeros pasos'):page.index('## Recientes')]
             # The meta line and (round 4 #8) the summary in every row.
-            rows = part.count('class="guide-topic-row"')
+            rows = part.count('class="item guide-topic-row"')
             self.assertEqual(part.count('<span class="item-meta__date">Actualizado <time datetime="'), rows)
             self.assertEqual(part.count('<p class="guide-summary">s</p>'), rows)
             return re.findall(r'<a class="guide-title" href="#/content/([^"]+)">', part)
@@ -1756,11 +1756,11 @@ class ReaderPageTests(TestCase):
         Download.objects.filter(pk=make('oculto', 'framework', 0).pk).update(published=False)
         self.client.force_login(self.reader)
         page = self.client.get('/downloads.md').content.decode()
-        hidden = '<span class="visually-hidden" lang="es"> {}</span>'  # Each link names its file for screen readers.
-        self.assertIn(f'<p class="post-actions"><span class="status">Versión actual</span><a class="download-link" href="/downloads/{current.slug}" download>Descargar{hidden.format(current.title)}</a></p>', page)
-        self.assertIn(f'<a class="account-button" href="/downloads/{older.slug}" download>Descargar{hidden.format(older.title)}</a>', page)
-        self.assertIn(f'<a class="account-button" href="/downloads/{package.slug}" download>Descargar{hidden.format(package.title)}</a>', page)
-        self.assertEqual(page.count('class="download-link"'), 1)  # One gold primary: only the current Framework file.
+        hidden = '<span class="sr-only" lang="es"> {}</span>'  # Each link names its file for screen readers.
+        self.assertIn(f'<div><span class="badge status" data-variant="outline" data-status="ok">Versión actual</span><a class="btn" href="/downloads/{current.slug}" download>Descargar{hidden.format(current.title)}</a></div>', page)
+        self.assertIn(f'<a class="btn" data-variant="outline" href="/downloads/{older.slug}" download>Descargar{hidden.format(older.title)}</a>', page)
+        self.assertIn(f'<a class="btn" data-variant="outline" href="/downloads/{package.slug}" download>Descargar{hidden.format(package.title)}</a>', page)
+        self.assertEqual(page.count('<a class="btn" href="/downloads/'), 1)  # One gold primary: only the current Framework file.
         self.assertEqual(page.count('Versión actual'), 1)  # Only Framework has a rule for "current".
         self.assertIn(f'<small><data class="file-size" value="1">1\xa0byte</data> · <time datetime="{timezone.localdate(current.created_at).isoformat()}">', page)
         self.assertIn(current.filename, self.client.get('/downloads/framework/latest')['Content-Disposition'])
