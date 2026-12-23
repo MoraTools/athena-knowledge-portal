@@ -31,6 +31,51 @@ assert.equal(boot.storedValueAfterToggle('en', 'es'), 'en');
   assert.ok(!content.includes('.tag-list') && content.includes('.tag-list span:not(.status'), 'Only the tag names in a tag row are content.');
 }
 
+// An English page is translated once as a whole, then only what changes; the Spanish page is left as it is.
+{
+  const text = (value) => ({ nodeType: 3, isConnected: true, nodeValue: value });
+  const element = (...children) => {
+    const node = { nodeType: 1, isConnected: true, children, closest: () => null, matches: () => false, getAttribute: () => null, querySelectorAll: () => [] };
+    for (const child of children) child.parentElement = node;
+    return node;
+  };
+  const open = (lang, body) => {
+    const page = { walked: [], listeners: {}, documentElement: { lang, classList: { remove() {} } } };
+    const context = {
+      Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '' },
+      MutationObserver: class { constructor(callback) { page.change = callback; } observe() {} disconnect() {} },
+      document: {
+        body, documentElement: page.documentElement, querySelectorAll: () => [], addEventListener: (name, handler) => { page.listeners[name] = handler; },
+        createTreeWalker(root) {
+          page.walked.push(root);
+          const nodes = root.children.filter((node) => node.nodeType === 3);
+          return { nextNode() { this.currentNode = nodes.shift(); return this.currentNode; } };
+        }
+      }
+    };
+    context.window = context;
+    vm.runInNewContext(read('src/assets/suite-i18n.js'), context);
+    return page;
+  };
+  const [title, added, gone] = [text('Detalles'), text('Cancelar'), text('Eliminar')];
+  const [body, bar] = [element(title), element(added)];
+  const page = open('en', body);
+  assert.equal(title.nodeValue, 'Details');
+  gone.isConnected = false;
+  element(gone);
+  page.change([{ type: 'childList', addedNodes: [bar, gone] }]);
+  assert.deepEqual([added.nodeValue, gone.nodeValue], ['Cancel', 'Eliminar'], 'A node that already left the page stays as it is.');
+  added.nodeValue = 'Eliminar';
+  page.change([{ type: 'characterData', target: added }]);
+  assert.equal(added.nodeValue, 'Delete');
+  assert.deepEqual(page.walked.map((root) => [body, bar].indexOf(root)), [0, 1], 'A change does not walk the whole page again.');
+  page.documentElement.lang = 'es';
+  body.children.push(added);
+  page.listeners['suite:lang']();
+  assert.deepEqual([title.nodeValue, added.nodeValue], ['Detalles', 'Eliminar']);
+  assert.equal(open('es', element(text('Detalles'))).walked.length, 0);
+}
+
 // The reader loading shell: a failed script or no render after 10 s turns the status line into an error with a reload link.
 {
   class Script {}

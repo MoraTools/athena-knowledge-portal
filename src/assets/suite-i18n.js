@@ -268,8 +268,14 @@
       records[name] = record;
     }
   }
+  // One formatter per style: making one takes longer than writing the dates of a whole list.
+  const formatters = {};
+  function writeDate(element, date, options) {
+    const { lang } = document.documentElement;
+    const text = (formatters[lang + JSON.stringify(options)] ||= new Intl.DateTimeFormat(lang, options)).format(date);
+    if (element.textContent !== text) element.textContent = text;
+  }
   function formatDates() {
-    const lang = document.documentElement.lang;
     for (const time of document.querySelectorAll('time[datetime],td[data-sort-value]')) {
       if (articleRoute() && time.closest('.markdown-section')) continue;
       const value = time.getAttribute('datetime') || time.dataset.sortValue;
@@ -278,31 +284,31 @@
       const day = time.querySelector('.day');
       const month = time.querySelector('.mon');
       if (day && month) {
-        day.textContent = new Intl.DateTimeFormat(lang, { day: '2-digit' }).format(date);
-        month.textContent = new Intl.DateTimeFormat(lang, { month: 'short' }).format(date);
-      } else {
-        const text = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', ...(value.includes('T') ? { timeStyle: 'short' } : {}) }).format(date);
-        if (time.textContent !== text) time.textContent = text;
-      }
+        writeDate(day, date, { day: '2-digit' });
+        writeDate(month, date, { month: 'short' });
+      } else writeDate(time, date, { dateStyle: 'medium', ...(value.includes('T') ? { timeStyle: 'short' } : {}) });
     }
     for (const month of document.querySelectorAll('.timeline-month')) {
       const value = month.querySelector('time')?.getAttribute('datetime');
       const heading = month.querySelector('h2');
-      if (value && heading) heading.textContent = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(value + 'T12:00:00'));
+      if (value && heading) writeDate(heading, new Date(value + 'T12:00:00'), { month: 'long', year: 'numeric' });
     }
   }
-  let queued = false;
-  const observer = new MutationObserver(() => {
-    if (queued) return;
-    queued = true;
-    queueMicrotask(() => { queued = false; translate(); });
-  });
-  function translate() {
+  // A change translates only what is new in the page: a pass over a whole long list takes longer than its layout.
+  const observer = new MutationObserver((records) => update(new Set(records.flatMap((record) => record.type === 'childList' ? [...record.addedNodes] : record.target))));
+  let changed = false; // The page is written in Spanish: until the first English pass there is nothing to put back.
+  function update(roots) {
     observer.disconnect();
     try {
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) translateNode(walker.currentNode);
-      document.querySelectorAll('[placeholder],[aria-label],[title],input[type=submit]').forEach(translateAttributes);
+      changed ||= document.documentElement.lang === 'en';
+      for (const root of changed ? roots : []) {
+        if (!root.isConnected) continue;
+        if (root.nodeType === Node.TEXT_NODE) translateNode(root);
+        if (root.nodeType !== Node.ELEMENT_NODE) continue;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) translateNode(walker.currentNode);
+        [root, ...root.querySelectorAll('[placeholder],[aria-label],[title],input[type=submit]')].forEach(translateAttributes);
+      }
       formatDates();
     } finally {
       document.documentElement.classList.remove('suite-translating');
@@ -315,6 +321,7 @@
       }));
     }
   }
+  const translate = () => update([document.body]);
   window.AthenaI18n = { t, translate, dictionary, eligible };
   document.addEventListener('suite:lang', translate);
   translate();

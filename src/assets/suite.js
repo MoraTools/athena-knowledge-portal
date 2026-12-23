@@ -23,12 +23,14 @@
       button.title = theme ? label : es ? 'English' : 'Español';
     }
   }
+  // The media metas serve the first paint; a stored choice overrides the system theme. Not from a computed style: that
+  // makes the browser lay out the page once more.
+  const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+  const colors = Object.fromEntries(metas.map((meta) => [/dark/.test(meta.media) ? 'dark' : 'light', meta.content]));
   function applyTheme(theme) {
     html.dataset.theme = theme;
     labels();
-    const color = getComputedStyle(html).backgroundColor;
-    // The media metas serve the first paint; a stored choice overrides the system theme.
-    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = color; });
+    metas.forEach((meta) => { meta.content = colors[theme]; });
     document.dispatchEvent(new CustomEvent('suite:theme', { detail: { theme } }));
   }
   function applyLang(lang) {
@@ -55,6 +57,5 @@
     if (event.key === 'suite.athena.theme') applyTheme(resolveTheme(read('theme'), media.matches));
     if (event.key === 'suite.athena.lang') applyLang(resolveLang(read('lang'), navigator.languages));
   });
-  applyLang(html.lang);
-  applyTheme(html.dataset.theme);
+  applyTheme(html.dataset.theme); // boot.js set the language and suite-i18n.js has just translated the page.
 })();
