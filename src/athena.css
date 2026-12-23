@@ -135,7 +135,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .boot-status[data-failed] { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--destructive); }
 /* The count comes with the results: its line is there before. */
 #search-result-count { min-height: 20px; }
-.search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: inherit; }
+.search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
 .state-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px; }
 .empty > .state-actions { max-width: 32rem; }
 

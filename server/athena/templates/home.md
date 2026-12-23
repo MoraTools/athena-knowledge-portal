@@ -30,10 +30,10 @@
 ## Explorar
 
 <div class="portal-grid">
-  <a class="card portal-card" data-size="sm" href="#/guides"><header><h3>Guías</h3><p>Busque por texto o etiqueta en la biblioteca permanente.</p><span class="card-action" data-icon="arrow-right"></span></header></a>
-  <a class="card portal-card" data-size="sm" href="#/updates"><header><h3>Actualizaciones</h3><p>Consulte anuncios y versiones.</p><span class="card-action" data-icon="arrow-right"></span></header></a>
-  <a class="card portal-card" data-size="sm" href="#/tools"><header><h3>Herramientas</h3><p>Revise estado, límites y documentación.</p><span class="card-action" data-icon="arrow-right"></span></header></a>
-  {% if user.is_authenticated %}<a class="card portal-card" data-size="sm" href="#/downloads"><header><h3>Descargas</h3><p>Descargue los archivos aprobados desde Athena.</p><span class="card-action" data-icon="arrow-right"></span></header></a>{% endif %}
+  <a class="card portal-card" data-size="sm" href="#/guides" aria-labelledby="explore-guides"><header id="explore-guides"><h3>Guías</h3><p>Busque por texto o etiqueta en la biblioteca permanente.</p><span class="card-action" data-icon="arrow-right"></span></header></a>
+  <a class="card portal-card" data-size="sm" href="#/updates" aria-labelledby="explore-updates"><header id="explore-updates"><h3>Actualizaciones</h3><p>Consulte anuncios y versiones.</p><span class="card-action" data-icon="arrow-right"></span></header></a>
+  <a class="card portal-card" data-size="sm" href="#/tools" aria-labelledby="explore-tools"><header id="explore-tools"><h3>Herramientas</h3><p>Revise estado, límites y documentación.</p><span class="card-action" data-icon="arrow-right"></span></header></a>
+  {% if user.is_authenticated %}<a class="card portal-card" data-size="sm" href="#/downloads" aria-labelledby="explore-downloads"><header id="explore-downloads"><h3>Descargas</h3><p>Descargue los archivos aprobados desde Athena.</p><span class="card-action" data-icon="arrow-right"></span></header></a>{% endif %}
 </div>
 </section>
 
