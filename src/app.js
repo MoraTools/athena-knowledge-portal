@@ -1776,11 +1776,26 @@ function buildCodeCopy() {
   });
 }
 
+// What the kit needs on the HTML that Docsify renders. A template writes data-icon="name" on an element, because DOMPurify
+// removes <use>. An article can hold that attribute too, so only a plain name becomes an icon.
+function markKitElements(article) {
+  const section = document.querySelector('.markdown-section');
+  if (!section) return;
+  section.classList.toggle('reading-text', article);
+  section.querySelector('h1')?.classList.add('page-title');
+  section.querySelectorAll('[data-icon]').forEach((element) => {
+    if (/^[a-z\d-]+$/.test(element.dataset.icon)) element.insertAdjacentHTML('afterbegin', athenaIcon(element.dataset.icon));
+    element.removeAttribute('data-icon');
+  });
+}
+
 function syncView() {
   const { path } = getRouteState();
-  document.body.classList.toggle('home-view', path === '/');
   // API para agentes reads like a guide: the article measure and page tree.
-  document.body.classList.toggle('article-view', path.startsWith('/content/') || path === '/api');
+  const article = path.startsWith('/content/') || path === '/api';
+  document.body.classList.toggle('home-view', path === '/');
+  document.body.classList.toggle('article-view', article);
+  markKitElements(article);
   updateCommand(path);
   buildRail();
   markRail();

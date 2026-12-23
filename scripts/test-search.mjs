@@ -1793,4 +1793,18 @@ assert.match(shellCss, /\.rail-resize \{[^}]*display: none/);
 assert.match(shellCss, /@media \(min-width: 1025px\) \{ html\[data-rail="expanded"\] \.rail-resize \{ display: block; \} \}/);
 assert.match(shellCss, /@media \(max-width: 1024px\) \{\n  :root, \.app-navigation \{ --sidebar-width: 256px; \}/);
 assert.match(shellCss, /--sidebar-width: var\(--rail-drag, 256px\)/);
+// Kit marks on rendered pages: icons come after DOMPurify, and an attribute that an article author wrote cannot add HTML.
+{
+  const querySelector = context.document.querySelector, athenaIcon = context.athenaIcon;
+  const mark = (icon) => ({ dataset: { icon }, html: '', removed: [], insertAdjacentHTML(_place, html) { this.html += html; }, removeAttribute(name) { this.removed.push(name); } });
+  const marks = [mark('file-text'), mark('x"/></svg><img src=x>'), mark('')], names = [], states = [];
+  const section = { classList: { toggle(name, on) { states.push([name, on]); } }, querySelector: () => ({ classList: { add(name) { names.push(name); } } }), querySelectorAll: () => marks };
+  context.athenaIcon = (name) => `<svg ${name}>`;
+  context.document.querySelector = (selector) => (selector === '.markdown-section' ? section : null);
+  context.markKitElements(true);
+  assert.deepEqual([states, names], [[['reading-text', true]], ['page-title']]);
+  assert.deepEqual(marks.map((element) => [element.html, element.removed]), [['<svg file-text>', ['data-icon']], ['', ['data-icon']], ['', ['data-icon']]]);
+  Object.assign(context, { athenaIcon });
+  context.document.querySelector = querySelector;
+}
 console.log('Search, guide topics/filters, sign-in, reader compiler/router, navigation, responsive rail/outline, PDF viewer and sorting checks passed.');
