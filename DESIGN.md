@@ -4,10 +4,18 @@
 
 The reader, the account pages and the Django admin use the suite theme A, One gold, in a light and a dark theme, with the interface in Spanish (default) and English. In the admin, Athena's own strings switch language; Django's built-in strings stay Spanish.
 Mi cuenta is a reader page (`/#/account`, served as `/account.md`); the password pages use the same rail and widths. Only sign-in is a standalone centred page. Administration keeps Django's native forms and lists, restyled by one control system in `server/athena/static/athena/admin.css`; the user directory (`admin/auth/user/`) uses a semantic roster table and inspector on the same tokens.
-Signed-in admin pages start with a 52px command row: the breadcrumbs on the left and the two toggles at the far right (`header.admin-command`; Django's `#header` stays only on sign-in). The rule under the row sits on the breadcrumbs' `nav`, so it spans the row also where a page has no breadcrumbs. The article editor puts the toggles at the end of its own header row. Admin sign-in shows the toggles at the top right of the window.
+Every signed-in page has the shell of the UI kit: the side navigation and a top bar with the breadcrumb and the two toggles at the far right. Sign-in and admin sign-in show the toggles at the top right of the window.
 The directory starts with its own Usuarios task heading and omits breadcrumbs and the duplicate global title.
 
+## UI kit
+
+The interface uses the UI kit in `src/ui-kit` (an unchanged copy of its `dist/`; `SHA256SUMS` is checked by a test). `server/athena/ui_files.py` serves it at `/ui/<hash>/`, where the hash covers every served file, so browsers keep the files for a year and a new byte gives a new address.
+Every page loads its stylesheets in this order: `django.css` (admin pages only: Django's own admin CSS, built by the server in the cascade layer `django`), `ui-kit/ui-kit.css`, `athena.css`. Athena's own rules are in `src/athena.css`, without a layer and only with the kit's variables. Do not copy or correct a rule of the kit there.
+In a template, `{% load ui %}` gives `{% ui 'athena.css' %}` (address), `{% icon 'search' %}` and `{% crumb label url %}`. In a script, `athenaIcon('search')` gives the same icon HTML.
+
 ## Tokens
+
+These older tokens stay for HTML articles and the PDF export. Reader, account and admin pages do not load them.
 
 `src/assets/suite-tokens.css` holds the suite A tokens, the same names and values as the theme kit, on `:root[data-theme="dark"]` and `:root[data-theme="light"]`, with a `prefers-color-scheme` fallback when no `data-theme` is set. Colour literals exist only in these token blocks.
 
@@ -93,28 +101,28 @@ Roster cells have no vertical padding. Username and header links have a 40px min
 
 ## Navigation
 
-The reader and the admin share one portal rail: markup in `src/index.html` and `admin/portal_sidebar.html`, styles in `src/assets/rail.css`, behavior in `src/assets/rail.js`.
+The reader, the account pages and the admin share one side navigation: markup in `server/athena/templates/shell/navigation.html`, styles in the Shell section of `src/athena.css` above the kit's `.sidebar.app-navigation`, behavior in `src/assets/rail.js`. In the reader the element is a `div`, because Docsify deletes `aside.sidebar`.
 Its links come from `sidebar_markdown()`: groups Biblioteca, Participar, Cuenta (Mi cuenta, `/#/account`), and Administración (staff only). Staff see the same Administración items on reader pages and in the admin, in one order of use: Artículos, Archivos de descarga, Descargas registradas, Claves de API, then Usuarios and the other apps. On `/accounts/` pages Mi cuenta is current.
-The rail carries the Athena wordmark (title case in the source, uppercase by style) above KNOWLEDGE PORTAL. Hiding the rail does not add an admin header. Admin sign-in keeps the ATHENA link and "Administración" section label; the password pages keep the sign-in header's wordmark.
+The navigation starts with the Athena mark and name above KNOWLEDGE PORTAL. Admin sign-in keeps the ATHENA link and the "Administración" label.
 The rail provides site navigation and API para agentes. Mi cuenta keeps Cambiar contraseña and Cerrar sesión; logout uses a CSRF-protected POST form.
-Each item is a 20px line icon and an Inter 13px 500 label on a 40px row (44px for a coarse pointer); group labels are mono 11px uppercase in subtle text. The current page has gold text, a raised fill and a 2px gold edge on the left.
+Items, groups and the current item have the look of the kit.
 
 | State | Rail | Behavior |
 | --- | --- | --- |
 | Expanded | 256px (200-420px) | Group labels, icons and labels. Labels ellipsize when the rail is narrow. |
-| Compact | 72px | Icons only. Group labels fade out and thin rules separate the groups. A tooltip names the item on hover or focus. The current item is a filled tile. The wordmark shrinks to its A. |
-| Hidden | 0 | The rail slides away; the menu button in the command bar brings it back (the admin keeps its floating button). |
+| Compact | 49px | Icons only. Thin rules separate the groups. A tooltip names the item on hover or focus. The name shrinks to its mark. |
+| Hidden | 0 | The navigation slides away. The button in the top bar hides it and brings it back, on every page. |
 
 The control at the bottom of the rail switches Contraer and Expandir; its chevron turns. Keys: `]` toggles compact, `[` toggles hidden; both are ignored inside form fields.
-One 360ms `cubic-bezier(.2, .8, .2, 1)` transition moves the rail width, the page offset, the labels, and the chevron; reduced motion removes it.
+The navigation moves with the transition of the kit; reduced motion removes it.
 The state is kept in `localStorage` (`athena.rail`), so the choice carries between the reader and the admin.
-On wide screens the expanded rail has a resize handle on its right edge: an 8px `col-resize` hit area that shows a 2px gold line on hover and while dragging (the focus colour on keyboard focus). Dragging changes `--rail-w` live, so the page offset, the command bar and the admin layout follow; transitions and text selection are off while dragging. The width is 200px to 420px and at most 40% of the window; it is kept in `localStorage` (`athena.rail.width`) and applied in the head with the state. The handle is a focusable `separator` ("Ajustar el ancho de la navegación"): Left and Right change the width by 16px (Shift: 64px), Home and End go to the limits, Enter or a double-click resets 256px. Dragging to the minimum does not switch to compact. Compact, hidden and the narrow drawer have no handle; the drawer keeps 256px.
-At 1024px and below the rail is an overlay drawer that starts closed and is never stored: the command-bar menu button (the floating button in the admin) opens it, and Escape, a followed link, or a tap outside closes it.
-On the directory at 1024px and below, `.rail-reveal` occupies a normal-flow row above the content, so it cannot cover fields. The shared overlay opening and closing behavior stays the same.
+On wide screens the expanded rail has a resize handle on its right edge: an 8px `col-resize` hit area that shows a 2px gold line on hover and while dragging (the focus colour on keyboard focus). Dragging changes `--rail-drag` live, so the page beside it follows; transitions and text selection are off while dragging. The width is 200px to 420px and at most 40% of the window; it is kept in `localStorage` (`athena.rail.width`) and applied in the head with the state. The handle is a focusable `separator` ("Ajustar el ancho de la navegación"): Left and Right change the width by 16px (Shift: 64px), Home and End go to the limits, Enter or a double-click resets 256px. Dragging to the minimum does not switch to compact. Compact, hidden and the narrow drawer have no handle; the drawer keeps 256px.
+At 1024px and below the rail is an overlay drawer that starts closed and is never stored: the button in the top bar opens it, the page beside it is inert, and Escape, a followed link, or a tap outside closes it.
+If `rail.js` does not run, the navigation stays visible: beside the page on wide screens, above it at 1024px and below.
 
 ## Command bar and preferences
 
-The reader has a 52px sticky command bar: the menu button (when the rail is hidden or a drawer), linked breadcrumbs in the label voice, the only search field (420px, shrinking to 240px before middle breadcrumb levels collapse into a menu), the access label on the home, then two icon toggles at the far right. The page or article h1 is the only title. At 760px and below, row 1 has the menu, parent link and toggles; row 2 has the full-width field. Controls are 44px there. Ctrl/Cmd+K focuses and selects the field; Escape clears it, then leaves it. Guías and Descargas show a removable page-scope chip; with it, typing filters the page live and Enter opens search with that type. Without it, outside the search page, the search of all Athena runs only on Enter: while the field has text, the chip place shows "Enter para buscar" (`#search-hint`, linked by `aria-describedby` only while it shows). The search page updates while typing. The chip slot keeps one width on every page, so the field keeps one x position. The field has `enterkeyhint="search"`. Account pages and sign-in show the same toggles at the top right.
+The reader has the sticky top bar of the kit: the navigation button, the breadcrumb, the only search field (420px, shrinking to 200px before middle breadcrumb levels collapse into a menu), the access label on the home, then two icon toggles at the far right. The page or article h1 is the only title. Below 768px, row 1 has the button, the parent link and the toggles; row 2 has the full-width field. Controls are 44px there. Ctrl/Cmd+K focuses and selects the field; Escape clears it, then leaves it. Guías and Descargas show a removable page-scope chip; with it, typing filters the page live and Enter opens search with that type. Without it, outside the search page, the search of all Athena runs only on Enter: while the field has text, the chip place shows "Enter para buscar" (`#search-hint`, linked by `aria-describedby` only while it shows). The search page updates while typing. The chip slot keeps one width on every page, so the field keeps one x position. The field has `enterkeyhint="search"`. Account pages and sign-in show the same toggles at the top right.
 The language toggle uses the Lucide languages icon; the theme toggle shows a sun in dark and a moon in light. Labels follow the current language.
 `src/assets/boot.js` runs blocking in `<head>` before the stylesheets and sets `data-theme` and `lang` from `suite.athena.theme` and `suite.athena.lang`, else from the browser (default language Spanish). A toggle back to the browser value removes the key; with no key, system changes apply live. While English loads, the body stays hidden until the first translation pass (1.5 s fallback).
 `src/assets/suite-i18n.js` translates interface text by its exact Spanish source after each Docsify render; article prose under `/content/` stays Spanish. Dates in `time[datetime]` use `Intl` in the current language. Theme changes animate colours for 160ms, none under reduced motion.
