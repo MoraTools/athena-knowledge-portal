@@ -21,8 +21,12 @@ const context = vm.createContext({
   } },
   matchMedia: () => ({ matches: false }),
   ResizeObserver: class {
-    constructor(handler) { outlineResize = handler; }
-    observe(target) { outlineObserved = target; }
+    constructor(handler) { this.handler = handler; outlineResize = handler; }
+    // As in a browser, the first report comes without a change of size. The other observers do not need it here.
+    observe(target) {
+      outlineObserved = target;
+      if (/table-container/.test(target.className)) this.handler([{ target: Object.assign(target, { isConnected: true }) }]);
+    }
   },
   navigator: { clipboard: { writeText() {} } },
   setTimeout() {}, clearTimeout() {}, Element: class {},

@@ -452,7 +452,6 @@ const tableResize = new ResizeObserver((entries) => entries.forEach(({ target })
 
 function buildTableSorting() {
   const collator = new Intl.Collator(currentLang(), { numeric: true, sensitivity: 'base' });
-  const containers = [];
   document.querySelectorAll('.markdown-section table').forEach((table) => {
     // An author tabindex stays as written; layout and nested tables never scroll on their own.
     if (!table.dataset.scrollReady && table.getAttribute('tabindex') === null && table.getAttribute('role') !== 'presentation'
@@ -476,7 +475,8 @@ function buildTableSorting() {
       if (table.caption) container.setAttribute('aria-label', table.caption.textContent.trim());
       else if (heading) container.setAttribute('aria-labelledby', heading.id);
       if (table.caption || heading) container.setAttribute('role', 'region');
-      containers.push(container);
+      // The first report comes with the next layout, so the width is not read here.
+      tableResize.observe(container);
     }
     if (table.dataset.sortReady || table.dataset.sortable === 'false' || table.getAttribute('role') === 'presentation'
       || table.parentElement.closest('table') || table.querySelector('table')
@@ -542,11 +542,6 @@ function buildTableSorting() {
         indicator.innerHTML = athenaIcon(descending ? 'arrow-down' : 'arrow-up');
       });
     });
-  });
-  // The width is read once, after all tables have their buttons and column floors.
-  containers.forEach((container) => {
-    tableResize.observe(container);
-    syncTableScroll(container);
   });
 }
 
@@ -1835,7 +1830,8 @@ function syncView() {
   document.body.classList.toggle('home-view', path === '/');
   document.body.classList.toggle('article-view', article);
   markKitElements(article);
-  updateCommand(path);
+  // Before the first function that reads a size, so no layout of a long table is thrown away.
+  buildTableSorting();
   buildRail();
   markRail();
   syncSearch();
@@ -1857,7 +1853,7 @@ function syncView() {
   buildCodeCopy();
   buildPermalinkCopy();
   placeArticleHead();
-  buildTableSorting();
+  updateCommand(path);
   markSpanishContent();
   buildArticleMeta();
   updateSignInLinks();
