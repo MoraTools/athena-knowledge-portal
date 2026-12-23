@@ -1313,7 +1313,6 @@ function outlineItems(items) {
 
 function updateHtmlOutline(items) {
   const next = outlineItems(items);
-  delete htmlFrame.dataset.outline;
   const sameTree = next.length === htmlOutline.length && next.every((item, index) => item.id === htmlOutline[index].id
     && item.text === htmlOutline[index].text && item.level === htmlOutline[index].level);
   htmlOutline = next;
@@ -1672,6 +1671,7 @@ function handleHtmlFrameMessage(event) {
   } else if (type === 'athena:scroll' && Number.isFinite(value)) {
     scrollReaderTo(frame.getBoundingClientRect().top + value);
   } else if (type === 'athena:outline') {
+    delete frame.dataset.outline;
     updateHtmlOutline(event.data.items);
   }
 }

@@ -273,7 +273,8 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .image-viewer__counter { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .image-viewer__size { margin-inline-start: auto; }
 .image-viewer__size[aria-pressed="true"] { border-color: var(--ring); background-color: color-mix(in oklab, var(--primary) 15%, var(--card)); }
-.image-viewer__foot { display: contents; }
+/* color here, not only in the narrow bar: the step buttons take the theme of this part, not of the dark dialog. */
+.image-viewer__foot { display: contents; color: var(--foreground); }
 .image-viewer__step { align-self: center; justify-self: center; width: 44px; height: 44px; }
 .image-viewer__prev { grid-area: previous; }
 .image-viewer__next { grid-area: next; }
