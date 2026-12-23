@@ -1773,6 +1773,7 @@ assert.deepEqual(resizer.writes.at(-1), ['athena.rail.width', '256'], 'Double-cl
 // The handle shows only for the expanded rail on wide screens; the narrow drawer keeps the default width.
 const shellCss = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
 assert.match(shellCss, /\.rail-resize \{[^}]*display: none/);
+assert.match(shellCss, /body > \.progress \{ position: fixed; inset: 0 auto auto 0;/, 'The loading line of Docsify is at the top of the window.');
 assert.match(shellCss, /@media \(min-width: 1025px\) \{ html\[data-rail="expanded"\] \.rail-resize \{ display: block; \} \}/);
 assert.match(shellCss, /@media \(max-width: 1024px\) \{\n  :root, \.app-navigation \{ --sidebar-width: 256px; \}/);
 assert.match(shellCss, /--sidebar-width: var\(--rail-drag, 256px\)/);

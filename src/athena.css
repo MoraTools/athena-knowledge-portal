@@ -142,6 +142,8 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* Docsify renders a page into one <article>: its parts stand in the grid of the kit's page. */
 .markdown-section:not(.reading-text) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .boot-status { color: var(--muted-foreground); }
+/* Docsify's loading line has the class of the kit's progress bar: it is a line at the top of the window. */
+body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0; border-top: 2px solid var(--primary-edge); border-radius: 0; transition: width 200ms, opacity 400ms; }
 .boot-status[data-failed] { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--destructive); }
 /* The count comes with the results: its line is there before. */
 #search-result-count { min-height: 20px; }
