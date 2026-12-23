@@ -159,10 +159,12 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-list .item:not([hidden]) ~ .item, .item-list > :is(h2, p) ~ .item, .download-archive > .item { border-top: 1px solid var(--border); }
 .item-list > .table-footer { padding-inline: 2px; background: none; }
 @media (hover: hover) { .item-list .item:hover { background: color-mix(in oklab, var(--muted) 50%, transparent); } }
-.item-list :is(h2, h3, .item):focus-visible { outline-offset: -2px; }
+/* Inside, where a parent cuts off what sticks out. */
+:is(.item-list :is(h2, h3, .item), .on-this-page a, .card .table-container):focus-visible { outline-offset: -2px; }
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
-.item-list .item > section > :is(h2, h3) { display: block; overflow: visible; }
+/* The kit cuts a title at its box, and with it the ring of the focus. */
+.item > section > :is(h2, h3) { display: block; overflow: visible; }
 /* The kit shows two lines of a text in a row: right for the summary of a guide, not for these. */
 :is(.notice, .catalog-item) > section > p, .search-result__summary { display: block; }
 @media (width >= 48rem) { .notice > figure { align-self: center; translate: none; } }
@@ -258,8 +260,11 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 }
 /* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (width < 48rem), (pointer: coarse) {
-  .item-list .item > section > :is(h2, h3) a, .library-card :is(h2, h3) a { display: inline-block; margin-block: -12px; padding-block: 12px; }
-  :is(.item, .library-card) .text-link { margin-block: -8px; }
+  /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. */
+  :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a { position: relative; display: inline-block; }
+  :is(.item, .library-card, .activity) .text-link { position: relative; min-height: 28px; }
+  .activity .text-link { min-height: 20px; }
+  :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a::after, :is(.item, .library-card, .activity) .text-link::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2) 0; }
   .tag-list { row-gap: 24px; }
 }
 
@@ -526,9 +531,8 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .object-list ul { padding-inline-start: 20px; list-style: disc; }
 .object-list a { color: var(--link-text); }
 .activity, .app-list { max-width: 44rem; }
+.activity li { overflow: visible; overflow-wrap: anywhere; } /* Django cuts it, and with it the ring of the focus. */
 .app-list .wrapping-cell { min-width: 0; }
-/* Touch: the link is 44 px high, but the row keeps its height, so the dot stays beside the title. */
-@media (width < 48rem), (pointer: coarse) { .activity .text-link { margin-block: -12px; } }
 .key-created { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 60rem; }
 .key-created dt { margin: 16px 0 6px; font-weight: 500; }
 .key-created .secret { user-select: all; }
