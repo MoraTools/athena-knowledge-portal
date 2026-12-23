@@ -1313,6 +1313,7 @@ function outlineItems(items) {
 
 function updateHtmlOutline(items) {
   const next = outlineItems(items);
+  delete htmlFrame.dataset.outline;
   const sameTree = next.length === htmlOutline.length && next.every((item, index) => item.id === htmlOutline[index].id
     && item.text === htmlOutline[index].text && item.level === htmlOutline[index].level);
   htmlOutline = next;
@@ -1415,6 +1416,7 @@ function buildHtmlArticle() {
   frame.setAttribute('allowfullscreen', ''); // Older Firefox reads only this attribute.
   frame.title = marker.dataset.title || document.querySelector('.markdown-section h1')?.textContent.trim() || 'Athena';
   frame.dataset.source = marker.dataset.source || '';
+  frame.dataset.outline = 'pending';
   frame.dataset.status = marker.dataset.src.replace('/article-html/', '/article-status/');
   const params = new URLSearchParams({ theme: document.documentElement.dataset.theme || 'light', lang: currentLang() });
   frame.src = marker.dataset.src + '?' + params;

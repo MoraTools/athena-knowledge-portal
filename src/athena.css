@@ -144,9 +144,13 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .reading-text :is(h5, h6) { font-size: 16px; }
 .reading-text > :is(h4, h5, h6) { margin-top: 24px; }
 .reading-text > :is(h4, h5, h6) + * { margin-top: 8px; }
+/* A details element that an author wrote. */
+@media (width < 48rem) { .reading-text > details > summary { padding-block: 8px; } }
 @container page (width < 36rem) { .reading-text > :is(h1, .page-title) { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
 @container page (width < 20rem) { .reading-text > :is(h1, .page-title) { font-size: 28px; line-height: 34px; } }
 
+/* A wide code block or table in a list scrolls in itself, not the page. */
+.reading-text :is(ul, ol) { grid-template-columns: minmax(0, 1fr); }
 /* Parts inside a list, a quote or a notice, which the kit does not style. */
 .reading-text :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
 .reading-text li > :is(ul, ol) { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
@@ -196,12 +200,16 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .reading-text .table { font-size: inherit; line-height: inherit; }
 .reading-text .table :is(th, td) { white-space: normal; vertical-align: top; overflow-wrap: break-word; }
 .reading-text .table th { vertical-align: middle; }
+.reading-text th[align="right"] { text-align: end; }
+.reading-text th[align="center"] { text-align: center; }
 .reading-text .table code { overflow-wrap: normal; white-space: nowrap; }
 .reading-text td[data-width="long"] { min-width: 30ch; }
 .reading-text td[data-width="text"] { min-width: 14ch; }
 @container page (width < 36rem) { .reading-text td[data-width="text"] { min-width: 0; } }
 /* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
-.table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; min-height: 32px; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: start; white-space: normal; }
+.table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
+.table-sort > [lang] { flex: 1; }
+@media (width > 48rem) { .table-sort { min-height: 32px; } }
 .table-sort-direction { color: var(--muted-foreground); }
 [aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
 
@@ -250,6 +258,8 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* The sandboxed frame grows to the height that its bridge reports, and stays hidden until then. */
 .html-article-frame { display: block; width: 100%; height: 240px; background: var(--background); visibility: hidden; }
 .html-article-frame.is-ready { visibility: visible; }
+/* A narrow reader: the place of the closed page tree (16 + 44 + 16 px) until the frame has reported its headings. */
+@container page (width < 52rem) { .reading-text:has(> [data-outline="pending"]) > .article-actions { margin-top: 76px; } }
 
 /* Image viewer: a modal dialog over the whole window. The image area is dark in both themes, the bar and the foot follow
    the theme (app.js sets data-theme on these parts; color-scheme picks the value of each variable). */
