@@ -1819,6 +1819,7 @@ function markKitElements(article) {
   section.classList.toggle('reading-text', article);
   section.parentElement.classList.toggle('reading-columns', article);
   section.querySelector('h1')?.classList.add('page-title');
+  section.querySelectorAll('kbd').forEach((key) => key.classList.add('kbd'));
   section.querySelectorAll('[data-icon]').forEach((element) => {
     if (/^[a-z\d-]+$/.test(element.dataset.icon)) element.insertAdjacentHTML('afterbegin', athenaIcon(element.dataset.icon));
     element.removeAttribute('data-icon');

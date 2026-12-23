@@ -347,6 +347,7 @@
       heading?.classList.add('page-title');
       heading?.after(metaLine());
       preview.querySelectorAll(':not(pre) > code').forEach(code => code.classList.toggle('long', code.textContent.length > 24));
+      preview.querySelectorAll('kbd').forEach(key => key.classList.add('kbd'));
       const wrap = (node, className) => {
         const container = Object.assign(document.createElement('div'), { className });
         node.replaceWith(container);
