@@ -1,5 +1,5 @@
 {% load static athena_nav ui %}<!doctype html>
-<html lang="es" data-ui="{% ui 'ui-kit' %}"{% if user.is_authenticated %} class="has-top-bar-search"{% endif %}>
+<html lang="es"{% if user.is_authenticated %} class="has-top-bar-search"{% endif %}>
 <head>
   {% include 'shell/head.html' with navigation=user.is_authenticated %}
   <title>{% block title %}Athena{% endblock %}</title>

@@ -1,6 +1,7 @@
 {% load ui %}{# The start of every <head>. Parameters: navigation (the page has a side navigation), django (Django's admin CSS). #}
 {# boot.js first: it sets the theme and the language before the first paint. rail.js after the viewport, which its width check needs. #}
 <meta charset="utf-8">
+{% if navigation %}<template id="script-icons">{% script_icons %}</template>{% endif %}
 <script src="/assets/boot.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">

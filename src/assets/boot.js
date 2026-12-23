@@ -18,8 +18,9 @@
   root.SuiteBoot = { resolveTheme, resolveLang, storedValueAfterToggle, read };
   if (!root.document) return;
   const html = root.document.documentElement;
-  // An icon of the UI kit as HTML, the same as {% icon %} in a template. DOMPurify removes <use>: add icons after it.
-  root.athenaIcon = (name) => `<svg class="icon" aria-hidden="true"><use href="${html.dataset.ui}/icons.svg#i-${name}"/></svg>`;
+  // An icon of the UI kit as HTML, the same as {% icon %} in a template; {% script_icons %} lists the names.
+  const icons = root.document.getElementById('script-icons')?.content;
+  root.athenaIcon = (name) => icons?.getElementById(name)?.innerHTML || '';
   html.dataset.theme = resolveTheme(read('theme'), root.matchMedia('(prefers-color-scheme: dark)').matches);
   html.lang = resolveLang(read('lang'), root.navigator.languages);
   if (html.lang === 'en') {

@@ -2,7 +2,7 @@
 {# The shell of every admin page. It replaces Django's admin/base.html (5.2): compare the block names after a Django update. #}
 {# Two blocks of Django's templates are left out on purpose, so what they write is not rendered: "extrastyle" (links to #}
 {# admin/css/, which django.css holds already) and "breadcrumbs" (Django's own levels; here "crumbs"). #}
-{% get_current_language as rendered_lang %}<html lang="{{ rendered_lang }}" data-ui="{% ui 'ui-kit' %}">
+{% get_current_language as rendered_lang %}<html lang="{{ rendered_lang }}">
 <head>
   {% include 'shell/head.html' with django=True navigation=has_permission %}
   <title>{% block title %}{{ title }} · Athena{% endblock %}</title>

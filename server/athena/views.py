@@ -437,7 +437,7 @@ def article_markdown(request, slug):
     tools = []
     if request.user.has_perm('athena.change_article'):
         edit = reverse('admin:athena_article_change', args=[article.pk])
-        # data-icon: src/app.js puts the icon in, because DOMPurify removes <use>.
+        # data-icon: src/app.js draws the icon.
         tools.append(f'<a class="btn copy-page" data-variant="outline" data-icon="pencil" href="{edit}"><span>Editar artículo</span></a>')
     if not article.pdf_only and article.format != 'html':
         tools.append(f'<a class="btn copy-page" data-variant="outline" data-icon="file-text" href="/content/{article.slug}.pdf" download>'

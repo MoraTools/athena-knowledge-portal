@@ -1811,8 +1811,8 @@ function buildCodeCopy() {
   });
 }
 
-// What the kit needs on the HTML that Docsify renders. A template writes data-icon="name" on an element, because DOMPurify
-// removes <use>. An article can hold that attribute too, so only a plain name becomes an icon.
+// What the kit needs on the HTML that Docsify renders. A template writes data-icon="name" on an element. An article can
+// hold that attribute too, so only a plain name becomes an icon.
 function markKitElements(article) {
   const section = document.querySelector('.markdown-section');
   if (!section) return;
@@ -2039,12 +2039,12 @@ async function copyWith(button, getText, idle, done) {
   const status = document.querySelector('#copy-status');
   if (button.classList.contains('copied')) return;
   const name = button.getAttribute('aria-label');
-  const icon = button.querySelector('use');
-  const idleIcon = icon?.getAttribute('href');
+  const drawIcon = (html) => { const icon = button.querySelector('.icon'); if (icon) icon.outerHTML = html; };
+  const idleIcon = button.querySelector('.icon')?.outerHTML;
   try {
     await navigator.clipboard.writeText(await getText());
     button.classList.add('copied');
-    icon?.setAttribute('href', idleIcon.replace(/#.*/, '#i-check'));
+    drawIcon(athenaIcon('check'));
     label.textContent = t('Copiado');
     // The accessible name keeps the visible word in it while the label says "Copiado".
     if (name) button.setAttribute('aria-label', t(done));
@@ -2052,7 +2052,7 @@ async function copyWith(button, getText, idle, done) {
     setTimeout(() => {
       if (!button.isConnected) return;
       button.classList.remove('copied');
-      icon?.setAttribute('href', idleIcon);
+      drawIcon(idleIcon);
       label.textContent = t(idle);
       if (name) button.setAttribute('aria-label', name);
       if (status?.textContent === t(done)) status.textContent = '';

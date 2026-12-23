@@ -40,7 +40,7 @@ window.$docsify = {
     function copyArticle(hook, vm) {
       hook.afterEach((html) => {
         if (!vm.route.path.startsWith('/content/') || html.includes('class="unavailable-page"')) return html;
-        // data-icon: app.js puts the icon in after DOMPurify, which removes <use>.
+        // data-icon: app.js draws the icon.
         return `<div class="article-actions page-actions"><button class="btn copy-page" data-variant="outline" data-icon="copy" type="button"><span>Copiar página</span></button><button class="btn copy-page copy-link" data-variant="outline" data-icon="link" type="button"><span>Copiar enlace</span></button></div>${html}`;
       });
       hook.doneEach(() => { window.athenaSyncView?.(); window.AthenaI18n?.translate(); });

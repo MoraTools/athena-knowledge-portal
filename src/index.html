@@ -1,5 +1,5 @@
 {% load ui %}<!doctype html>
-<html lang="es" data-ui="{% ui 'ui-kit' %}" class="has-top-bar-search">
+<html lang="es" class="has-top-bar-search">
 <head>
   {% include 'shell/head.html' with navigation=True %}
   {% if not user.is_authenticated %}<script src="/assets/public-entry.js"></script>{% endif %}

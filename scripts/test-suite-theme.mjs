@@ -50,6 +50,7 @@ assert.equal(boot.storedValueAfterToggle('en', 'es'), 'en');
     AthenaI18n: { translate() { translated += 1; } },
     document: {
       documentElement: { dataset: {}, classList: { add() {} } },
+      getElementById: () => null,
       querySelector: (selector) => (selector === '.boot-status' ? status : null),
       createElement: () => ({ listeners: {}, addEventListener(name, handler) { this.listeners[name] = handler; } })
     }

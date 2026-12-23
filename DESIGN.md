@@ -11,7 +11,8 @@ This file names what is special to Athena. Sizes, colors, spacing and states of 
 
 The interface uses the UI kit in `src/ui-kit` (an unchanged copy of its `dist/`; `SHA256SUMS` is checked by a test). `server/athena/ui_files.py` serves it at `/ui/<hash>/`, where the hash covers every served file, so browsers keep the files for a year and a new byte gives a new address.
 Every page loads its stylesheets in this order: `django.css` (admin pages only: Django's own admin CSS, built by the server in the cascade layer `django`), `ui-kit/ui-kit.css`, `athena.css`. Athena's own rules are in `src/athena.css`, without a layer and only with the kit's variables. Do not copy or correct a rule of the kit there.
-In a template, `{% load ui %}` gives `{% ui 'athena.css' %}` (address), `{% icon 'search' %}` and `{% crumb label url %}`. In a script, `athenaIcon('search')` gives the same icon HTML. Markdown templates write `data-icon="search"` on the element, because DOMPurify removes `<use>`; `app.js` puts the icon in.
+In a template, `{% load ui %}` gives `{% ui 'athena.css' %}` (address), `{% icon 'search' %}` and `{% crumb label url %}`. In a script, `athenaIcon('copy')` gives the same icon HTML. Markdown templates write `data-icon="copy"` on the element, and `app.js` draws the icon. Both take the names in `SCRIPT_ICONS` (`server/athena/templatetags/ui.py`), and a test compares that list with the code.
+Icons are drawn in the page. Do not use `<use>` with `icons.svg`: the browser reads the whole file before the first paint and keeps a copy per icon.
 Docsify renders without classes for the kit, so `app.js` adds them after each render (`markKitElements`, `buildTableSorting`, `buildCodeCopy`); the editor preview adds the same ones. The text of an article needs only the class `reading-text` in a container named `page`.
 
 ## Older tokens

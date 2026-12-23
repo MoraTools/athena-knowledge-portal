@@ -12,6 +12,7 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from . import ui_files
 from .models import ApiKey, Article, Download
+from .templatetags import ui
 
 KIT = settings.BASE_DIR / 'src/ui-kit'
 
@@ -114,7 +115,14 @@ class UiFileTests(TestCase):
                 self.assertNotIn('<style', page)
                 self.assertEqual(re.findall(r'<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"', page),
                                  [ui_files.address(name) for name in ['django.css', 'ui-kit/ui-kit.css', 'athena.css']])
-                self.assertIn(f'data-ui="{ui_files.address("ui-kit")}"', page)
+                self.assertNotIn('icons.svg', page)  # {% icon %} draws in the page.
+
+    def test_scripts_name_only_icons_that_the_page_holds(self):
+        places = ['src/*.js', 'src/assets/*.js', 'server/athena/static/athena/*.js', 'server/athena/templates/*.md', 'server/athena/views.py']
+        code = '\n'.join(file.read_text() for place in places for file in settings.BASE_DIR.glob(place))
+        calls = re.findall(r"(?s)LABEL_ICONS = \{.*?\};|[^\n]*(?:athenaIcon\(|data-icon=|button\('image-viewer)[^\n]*", code)
+        named = {name for name in re.findall(r'''['"]([a-z-]+\d?)['"]''', '\n'.join(calls)) if name in ui.drawings(ui_files.load()[0])}
+        self.assertEqual(sorted(named), ui.SCRIPT_ICONS)
 
     def test_admin_lists_and_forms_keep_the_translations_of_django_scripts(self):
         self.client.force_login(self.root)

@@ -302,34 +302,37 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
 {
   const status = { textContent: '' };
   const label = { textContent: 'Copiar' };
-  const icon = { href: '/ui/1/icons.svg#i-copy', getAttribute() { return this.href; }, setAttribute(_name, value) { this.href = value; } };
+  const icon = { outerHTML: '<svg>copy</svg>' };
   const classes = new Set();
   const attributes = new Map([['aria-label', 'Copiar código']]);
   const button = {
-    isConnected: true, querySelector: (selector) => (selector === 'use' ? icon : label),
+    isConnected: true, querySelector: (selector) => (selector === '.icon' ? icon : label),
     classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
     getAttribute: (name) => attributes.get(name) ?? null, setAttribute: (name, value) => attributes.set(name, value)
   };
   const copied = [];
   const timers = [];
+  const { athenaIcon } = context;
   const querySelector = context.document.querySelector;
+  context.athenaIcon = (name) => `<svg>${name}</svg>`;
   context.navigator.clipboard.writeText = async (text) => { copied.push(text); };
   context.setTimeout = (callback) => timers.push(callback);
   context.document.querySelector = (selector) => (selector === '#copy-status' ? status : null);
   await context.copyWith(button, async () => 'code text', 'Copiar', 'Código copiado');
   assert.deepEqual([copied, label.textContent, classes.has('copied'), attributes.get('aria-label'), status.textContent],
     [['code text'], 'Copiado', true, 'Código copiado', 'Código copiado']);
-  assert.equal(icon.href, '/ui/1/icons.svg#i-check');
+  assert.equal(icon.outerHTML, '<svg>check</svg>');
   await context.copyWith(button, async () => 'again', 'Copiar', 'Código copiado');
   assert.equal(copied.length, 1, 'A second press while the button shows Copiado does nothing.');
   timers.forEach((callback) => callback());
   assert.deepEqual([label.textContent, classes.has('copied'), attributes.get('aria-label'), status.textContent], ['Copiar', false, 'Copiar código', '']);
-  assert.equal(icon.href, '/ui/1/icons.svg#i-copy');
+  assert.equal(icon.outerHTML, '<svg>copy</svg>');
   await context.copyWith(button, async () => { throw new Error('denied'); }, 'Copiar', 'Código copiado');
   assert.deepEqual([label.textContent, status.textContent], ['No se pudo copiar', 'No se pudo copiar']);
   context.setTimeout = () => {};
   context.navigator.clipboard.writeText = () => {};
   context.document.querySelector = querySelector;
+  context.athenaIcon = athenaIcon;
 }
 
 // Crumb parents come from the article kind, not from the current section. Round 5 #36: an article's crumbs end at its

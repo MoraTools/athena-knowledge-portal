@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from .forms import permissions
 from .models import Article, Download, DownloadEvent
+from .templatetags.ui import icon
 
 
 @override_settings(SECURE_SSL_REDIRECT=False, SESSION_COOKIE_SECURE=False)
@@ -244,7 +245,7 @@ class AdminEditorTests(TestCase):
                 header = re.search(r'(?s)<header class="page-header">.*?</header>', page)[0]
                 self.assertRegex(header, r'<h1 class="page-title">[^<]+</h1>')
                 self.assertRegex(header, rf'<a class="btn" href="{reverse(base + "_add")}\?_changelist_filters=o%3D1">'
-                                         rf'<svg [^>]*><use href="[^"]+#i-plus"/></svg>{title}</a>')
+                                         rf'{re.escape(icon("plus"))}{title}</a>')
                 self.assertNotIn('class="object-tools"', page)
                 checked.append(title)
         self.assertEqual(sorted(checked), ['Nueva clave de API', 'Nueva descarga', 'Nuevo artículo'])
