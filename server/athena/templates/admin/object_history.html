@@ -1,10 +1,3 @@
-{% extends 'admin/object_history.html' %}{% load i18n admin_urls %}
+{% extends 'admin/object_history.html' %}{% load i18n admin_urls ui %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio; no Django app level. #}
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-<a href="{% url 'admin:index' %}">Administración</a>
-&rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ module_name }}</a>
-&rsaquo; <a href="{% url opts|admin_urlname:'change' object.pk|admin_urlquote %}">{{ object|truncatewords:"18" }}</a>
-&rsaquo; {% translate 'History' %}
-</div>
-{% endblock %}
+{% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% url opts|admin_urlname:'changelist' as list_url %}{% crumb module_name list_url %}{% url opts|admin_urlname:'change' object.pk|admin_urlquote as change_url %}{% crumb object|truncatewords:'18' change_url %}{% crumb _('History') %}{% endblock %}

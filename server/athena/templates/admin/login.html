@@ -1,0 +1,26 @@
+{% extends 'admin/base_site.html' %}{% load i18n ui %}
+{% block title %}{% if form.errors %}{% translate 'Error:' %} {% endif %}{{ block.super }}{% endblock %}
+{% block page %}
+<div class="sign-in-page">
+  <header>{% include 'shell/top_bar_actions.html' %}</header>
+  <main class="sign-in-column" id="page-content" tabindex="-1">
+    <header>
+      <div class="app-picture"><img class="athena-statue" src="/assets/athena-dither-2.webp" alt="" width="900" height="900"></div>
+      <h1 class="page-title"><a href="/">ATHENA</a></h1>
+      <p class="page-facts"><a class="text-link" href="{% url 'admin:index' %}">Administración</a></p>
+    </header>
+    {% if form.errors and not form.non_field_errors %}<div class="alert" data-variant="destructive" role="alert">{% icon 'circle-alert' %}<h2>{% blocktranslate count counter=form.errors.items|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}</h2></div>{% endif %}
+    {% for error in form.non_field_errors %}<div class="alert" data-variant="destructive" id="login-error" role="alert">{% icon 'circle-alert' %}<h2>{{ error }}</h2></div>{% endfor %}
+    {% if user.is_authenticated %}<div class="alert" data-variant="destructive">{% icon 'circle-alert' %}<h2>{% blocktranslate trimmed %}
+      You are authenticated as {{ username }}, but are not authorized to
+      access this page. Would you like to login to a different account?
+    {% endblocktranslate %}</h2></div>{% endif %}
+    <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+      {% include 'shell/field.html' with field=form.username %}
+      {% include 'shell/field.html' with field=form.password %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn" type="submit">{% translate 'Log in' %}</button>
+    </form>
+  </main>
+</div>
+{% endblock %}

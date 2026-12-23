@@ -1,13 +1,3 @@
-{% extends 'admin/app_index.html' %}{% load i18n %}
+{% extends 'admin/app_index.html' %}{% load ui %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio. #}
-{% block nav-breadcrumbs %}
-  <nav aria-label="{% translate 'Breadcrumbs' %}">
-    <div class="breadcrumbs">
-      <a href="{% url 'admin:index' %}">Administración</a>
-      &rsaquo;
-      {% for app in app_list %}
-        {{ app.name }}
-      {% endfor %}
-    </div>
-  </nav>
-{% endblock %}
+{% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% for app in app_list %}{% crumb app.name %}{% endfor %}{% endblock %}

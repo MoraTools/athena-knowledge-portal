@@ -29,7 +29,7 @@ const context = vm.createContext({
   getComputedStyle: () => ({ getPropertyValue: () => '' }),
   document: {
     addEventListener(name, handler) { handlers[name] = handler; },
-    querySelector(selector) { return selector === 'div#main' ? readerShell : null; },
+    querySelector(selector) { return selector === '#page-content' ? readerShell : null; },
     querySelectorAll() { return []; },
     getElementsByTagName() { return []; },
     head: {}, documentElement: {}, readyState: 'loading', currentScript: null,
@@ -340,35 +340,37 @@ assert.deepEqual(JSON.parse(JSON.stringify(context.commandLevels('/content/examp
 assert.equal(context.commandLevels('/content/private', 'Artículo no disponible', 'guide', true).length, 2, 'Unavailable content must disclose no section.');
 // The phone back link goes to the nearest page; the home has none (round 4 #13).
 {
-  const back = { hidden: false, href: '', label: { textContent: '' }, querySelector() { return this.label; } };
-  const box = { replaceChildren() {}, append() {} };
   const [querySelector, createElement] = [context.document.querySelector, context.document.createElement];
-  context.document.querySelector = (selector) => ({ '.command-crumbs': box, '.command-parent': back })[selector] || null;
-  context.document.createElement = () => ({ dataset: {}, setAttribute() {}, append() {} });
-  context.updateCommand('/');
-  assert.equal(back.hidden, true, 'The home has no back link.');
-  context.updateCommand('/guides');
-  assert.ok(!back.hidden && back.href === '#/' && back.label.textContent === 'Athena', 'A section goes back to the home.');
-  // Round 5 #36: on an article the last crumb is its section, a link, and nothing is marked current; the phone back link
-  // still names the section; the tab title is the article title.
-  const crumbs = [];
-  box.replaceChildren = (...nodes) => { crumbs.splice(0, crumbs.length, ...nodes); };
-  box.append = (...nodes) => crumbs.push(...nodes);
-  context.document.createElement = (tag) => ({ tagName: tag.toUpperCase(), dataset: {}, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, append() {} });
+  const node = (tag) => ({ tagName: tag.toUpperCase(), className: '', dataset: {}, attributes: {}, children: [],
+    setAttribute(name, value) { this.attributes[name] = value; }, append(...nodes) { this.children.push(...nodes); } });
+  let crumbs = [];
+  const box = { replaceChildren(...nodes) { crumbs = nodes; }, classList: { remove() {}, toggle() {} }, querySelectorAll: () => [] };
+  // athena.css shows only this level on phones.
+  const back = () => crumbs.filter((item) => item.className.includes('breadcrumb-parent')).map((item) => [item.children[0].textContent, item.children[0].href]);
   const h1 = { textContent: ' Guía de colas ' };
   const kindMarker = { dataset: { articleKind: 'guide' } };
-  context.document.querySelector = (selector) => ({ '.command-crumbs': box, '.command-parent': back, '.markdown-section h1': h1, '[data-article-kind]': kindMarker })[selector] || null;
+  const page = { '.reader-breadcrumb ol': box };
+  context.athenaIcon = (name) => name;
+  context.document.querySelector = (selector) => page[selector] || null;
+  context.document.createElement = node;
+  context.updateCommand('/');
+  assert.deepEqual(back(), [], 'The home has no back link.');
+  context.updateCommand('/guides');
+  assert.deepEqual(back(), [['Athena', '#/']], 'A section goes back to the home.');
+  // Round 5 #36: on an article the last crumb is its section, a link, and nothing is marked current; the phone back link
+  // still names the section; the tab title is the article title.
+  Object.assign(page, { '.markdown-section h1': h1, '[data-article-kind]': kindMarker });
   context.updateCommand('/content/guia-de-colas');
-  const shown = crumbs.filter((node) => node.attributes['aria-hidden'] !== 'true' && node.tagName !== 'DETAILS');
-  assert.deepEqual(shown.map((node) => [node.tagName, node.textContent, node.href]), [['A', 'Athena', '#/'], ['SPAN', 'Biblioteca', undefined], ['A', 'Guías', '#/guides']]);
-  assert.ok(crumbs.every((node) => !node.attributes['aria-current']), 'The section is a link to a page the reader is not on.');
-  assert.deepEqual([back.hidden, back.href, back.label.textContent], [false, '#/guides', 'Guías']);
+  const shown = () => crumbs.filter((item) => item.attributes['aria-hidden'] !== 'true' && item.className !== 'crumb-collapse').map((item) => item.children[0]);
+  assert.deepEqual(shown().map((link) => [link.tagName, link.textContent, link.href]), [['A', 'Athena', '#/'], ['SPAN', 'Biblioteca', undefined], ['A', 'Guías', '#/guides']]);
+  assert.ok(shown().every((link) => !link.attributes['aria-current']), 'The section is a link to a page the reader is not on.');
+  assert.deepEqual(back(), [['Guías', '#/guides']]);
   assert.equal(context.document.title, 'Guía de colas · Athena');
   // Round 6 #2: a Página article shows one crumb, the Athena link; the phone back link goes to the home.
   kindMarker.dataset.articleKind = 'page';
   context.updateCommand('/content/contributing');
-  assert.deepEqual(crumbs.map((node) => [node.tagName, node.textContent, node.href]), [['A', 'Athena', '#/']]);
-  assert.deepEqual([back.hidden, back.href, back.label.textContent], [false, '#/', 'Athena']);
+  assert.deepEqual(crumbs.map((item) => [item.children[0].tagName, item.children[0].textContent, item.children[0].href]), [['A', 'Athena', '#/']]);
+  assert.deepEqual(back(), [['Athena', '#/']]);
   Object.assign(context.document, { querySelector, createElement });
 }
 // A Descargas section link: when Docsify focuses the section, the focus moves to its heading (round 4 #6).
@@ -591,7 +593,7 @@ outlineResize();
 const legacySidebar = legacySource.match(/\$sidebar = @'\r?\n([\s\S]*?)\r?\n'@/)[1];
 const rail = new Element('div');
 context.document.createElement = (tag) => new Element(tag);
-context.document.querySelector = (selector) => selector === '.rail-nav' ? rail : null;
+context.document.querySelector = (selector) => selector === '#rail section' ? rail : null;
 context.document.querySelectorAll = () => [];
 context.fetch = async (url) => {
   assert.equal(url, '/_sidebar.md');
@@ -837,7 +839,7 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   const createElement = context.document.createElement;
   const querySelector = context.document.querySelector;
   context.document.createElement = (tag) => new Element(tag);
-  context.document.querySelector = (selector) => (selector === '.rail-nav a[href="#/downloads"]' ? {} : null);
+  context.document.querySelector = (selector) => (selector === '#rail a[href="#/downloads"]' ? {} : null);
   const links = (state) => state.children.find((node) => node.className === 'state-actions').children.map((link) => [link.textContent, link.href]);
   assert.deepEqual(links(context.noResultsState('zzz', '')), [['Guías', '#/guides'], ['Actualizaciones', '#/updates'], ['Herramientas', '#/tools'], ['Descargas', '#/downloads']]);
   assert.deepEqual(links(context.noResultsState('zzz', 'pdf'))[0], ['Buscar en todo Athena', '#/search?q=zzz'], 'A type filter can be cleared in one step.');
@@ -845,7 +847,7 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   assert.ok(!links(context.noResultsState('zzz', '')).some(([, href]) => href === '#/downloads'), 'Descargas only where the rail offers it.');
   // Round 6 #33: one line under the section buttons links the existing Contribuir page, where the rail offers it.
   assert.equal(context.noResultsState('zzz', '').children.at(-1).className, 'state-actions', 'No Contribuir page, no line.');
-  context.document.querySelector = (selector) => (selector === '.rail-nav a[href="#/content/contributing"]' ? {} : null);
+  context.document.querySelector = (selector) => (selector === '#rail a[href="#/content/contributing"]' ? {} : null);
   const contribute = context.noResultsState('zzz', '').children.at(-1);
   assert.deepEqual([contribute.tagName, contribute.className, contribute.textContent, contribute.children.at(-1).href],
     ['P', 'search-contribute', '¿Falta una guía? Cómo contribuir', '#/content/contributing']);
@@ -904,7 +906,7 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   heading.parentElement = article;
   const main = { clientWidth: 1200 };
   const querySelector = context.document.querySelector;
-  context.document.querySelector = (selector) => ({ '.markdown-section': article, 'div#main': main })[selector] || null;
+  context.document.querySelector = (selector) => ({ '.markdown-section': article, '#page-content': main })[selector] || null;
   const getComputedStyle = context.getComputedStyle;
   context.getComputedStyle = () => ({ paddingLeft: '0px', getPropertyValue: () => '' });
   context.placeArticleHead();
@@ -1002,8 +1004,7 @@ assert.doesNotMatch(readerCss, /mask-image/, 'No reader table is masked.');
 // Round 5 #12: the signed-in chip states a fact ("Sesión iniciada"), in the quiet label colour, not gold like a link.
 {
   const indexHtml = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
-  assert.match(indexHtml, /<span class="access-label">\{% if user\.is_authenticated %\}Sesión iniciada\{% else %\}Biblioteca pública\{% endif %\}<\/span>/);
-  assert.match(readerCss, /\.access-label\{[^}]*color:var\(--text-muted\)/);
+  assert.match(indexHtml, /<span class="access-label secondary-text">\{% if user\.is_authenticated %\}Sesión iniciada\{% else %\}Biblioteca pública\{% endif %\}<\/span>/);
 }
 // Round 5 #24: every list summary (Guías and home rows, Actualizaciones, Herramientas cards) uses one muted token;
 // the olive row colour, which read as a second gold in dark, is gone.
@@ -1674,14 +1675,14 @@ function railViewport(width, preference, storedWidth = null) {
     };
   };
   const created = [];
-  const railElement = { after(node) { this.next = node; }, contains: () => false };
+  const railElement = { attributes: {}, append(node) { this.handle = node; }, setAttribute(name, value) { this.attributes[name] = value; }, contains: () => false };
   const context = {
     innerWidth: width,
     matchMedia(query) { media.matches = context.innerWidth <= Number(query.match(/max-width: (\d+)px/)[1]); return media; },
     localStorage: { getItem: (key) => key === 'athena.rail' ? preference : storedWidth, setItem(key, value) { writes.push([key, value]); } },
     document: {
       documentElement: root, body: { append() {} }, createElement: () => { const element = fake(); created.push(element); return element; },
-      querySelector: (selector) => selector === '.rail' ? railElement : null, querySelectorAll: () => [], addEventListener(name, handler) { events[name] = handler; }
+      querySelector: (selector) => selector === '#rail' ? railElement : null, querySelectorAll: () => [], addEventListener(name, handler) { events[name] = handler; }
     },
     addEventListener(name, handler) { windowEvents[name] = handler; },
     window: {}
@@ -1711,7 +1712,7 @@ for (const width of [320, 768, 1024]) {
   const focused = [];
   const item = (name) => ({ focus: () => focused.push(name) });
   let current = item('Guías');
-  drawer.document.querySelector = (selector) => ({ '.rail .rail-item[aria-current="page"]': current, '.rail .rail-item[href]': item('Inicio') })[selector] || null;
+  drawer.document.querySelector = (selector) => ({ '#rail li > a[aria-current="page"]': current, '#rail li > a': item('Inicio') })[selector] || null;
   drawer.click('.rail-reveal');
   drawer.click('.rail-toggle');
   current = null;
@@ -1754,7 +1755,8 @@ assert.deepEqual(['role', 'aria-orientation', 'aria-valuemin', 'aria-valuemax', 
   ['separator', 'vertical', '200', '420', '256', 'Ajustar el ancho de la navegación']);
 assert.equal(resizer.handle.tabIndex, 0);
 resizer.events.DOMContentLoaded();
-assert.equal(resizer.railElement.next, resizer.handle, 'The handle follows the rail, outside its clipped box.');
+assert.equal(resizer.railElement.handle, resizer.handle, 'The handle is beside the nav, outside its clipped box.');
+assert.deepEqual(resizer.railElement.attributes, { 'data-sidebar-initialized': 'true', 'aria-hidden': 'false' }, 'The kit shows an open navigation.');
 resizer.key('ArrowRight');
 assert.equal(resizer.width(), '272px');
 resizer.key('ArrowLeft', true);
@@ -1786,9 +1788,9 @@ assert.deepEqual(resizer.writes.at(-1), ['athena.rail.width', '200'], 'The drag 
 resizer.handle.listeners.dblclick();
 assert.deepEqual(resizer.writes.at(-1), ['athena.rail.width', '256'], 'Double-click resets the width.');
 // The handle shows only for the expanded rail on wide screens; the narrow drawer keeps the default width.
-const railCss = readFileSync(new URL('../src/assets/rail.css', import.meta.url), 'utf8');
-assert.match(railCss, /\.rail-resize \{[^}]*display: none/);
-assert.match(railCss, /@media \(min-width: 1025px\) \{ html\[data-rail=expanded\] \.rail-resize \{ display: block; \} \}/);
-assert.match(railCss, /@media \(max-width: 1024px\) \{\n  :root, html\[data-rail\] \{ --rail-w: 256px; --rail-current: 0px; \}/);
-assert.match(railCss, /--rail-w: var\(--rail-drag, 256px\)/);
+const shellCss = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
+assert.match(shellCss, /\.rail-resize \{[^}]*display: none/);
+assert.match(shellCss, /@media \(min-width: 1025px\) \{ html\[data-rail="expanded"\] \.rail-resize \{ display: block; \} \}/);
+assert.match(shellCss, /@media \(max-width: 1024px\) \{\n  :root, \.app-navigation \{ --sidebar-width: 256px; \}/);
+assert.match(shellCss, /--sidebar-width: var\(--rail-drag, 256px\)/);
 console.log('Search, guide topics/filters, sign-in, reader compiler/router, navigation, responsive rail/outline, PDF viewer and sorting checks passed.');

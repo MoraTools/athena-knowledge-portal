@@ -1,56 +1,29 @@
-<!doctype html>
-<html lang="es">
+{% load ui %}<!doctype html>
+<html lang="es" data-ui="{% ui 'ui-kit' %}" class="has-top-bar-search">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="/assets/boot.js"></script>
+  {% include 'shell/head.html' with navigation=True %}
   {% if not user.is_authenticated %}<script src="/assets/public-entry.js"></script>{% endif %}
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3f1">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191715">
-  <link rel="stylesheet" href="/assets/suite-tokens.css">
   <meta name="description" content="Guías y recursos de Automation Anywhere en Athena.">
   <title>Athena — Knowledge Portal</title>
-  <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="alternate icon" href="/assets/favicon.ico" sizes="any">
-  <link rel="stylesheet" href="/vendor/vue.css">
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/assets/rail.css">
-  <script src="/assets/rail.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Saltar al contenido</a>
-  <aside id="rail" class="rail" aria-label="Navegación del portal">
-    <div class="rail-inner">
-      <a class="rail-brand" href="#/" aria-label="Athena, inicio"><span>Athena</span><small>KNOWLEDGE PORTAL</small></a>
-      <!-- A div, not <nav>: Docsify takes the first <nav> in the page as its navbar. -->
-      <div class="rail-nav" role="navigation" aria-label="Portal"></div>
-      <button class="rail-toggle" type="button" aria-controls="rail" data-icon="collapse"><span class="rail-label">Contraer</span></button>
+  <a class="btn skip-link" href="#page-content">Saltar al contenido</a>
+  {% include 'shell/navigation.html' with element='div' home='#/' %}
+  <div class="app-frame">
+    <header class="top-bar">
+      {% include 'shell/navigation_button.html' %}
+      <nav class="breadcrumb reader-breadcrumb" aria-label="Ruta de navegación"><ol></ol></nav>
+      {% include 'shell/search.html' with reader=True %}
+      <span class="access-label secondary-text">{% if user.is_authenticated %}Sesión iniciada{% else %}Biblioteca pública{% endif %}</span>
+      {% include 'shell/top_bar_actions.html' %}
+    </header>
+    <!-- Copy buttons (page, link, code) announce their result here; Docsify does not re-render it. -->
+    <p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
+    <!-- A div: Docsify renders its own <main> with the article #main in it. -->
+    <div class="page-content" id="page-content">
+      <!-- Docsify replaces this shell; boot.js turns the status into an error with a reload link if it does not. -->
+      <div id="app" class="boot-shell"><section class="markdown-section"><h1 class="page-title">Athena</h1><p class="boot-status" role="status">Cargando Athena…</p></section></div>
     </div>
-  </aside>
-  <button class="rail-reveal" type="button" aria-controls="rail" aria-label="Mostrar la navegación" data-icon="menu"></button>
-  <header class="reader-command">
-    <button class="suite-icon command-menu rail-reveal" type="button" aria-controls="rail" aria-label="Mostrar la navegación" data-icon="menu"></button>
-    <!-- Docsify owns the first nav; use the same navigation role as the rail. -->
-    <div class="command-lead" role="navigation" aria-label="Ruta de navegación"><div class="command-crumbs"></div><a class="command-parent" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>Athena</span></a></div>
-    <form id="athena-search" class="search athena-search" role="search">
-      <label class="visually-hidden" for="athena-search-input">Buscar en Athena</label>
-      <div class="input-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <input id="athena-search-input" type="search" placeholder="Buscar en Athena" autocomplete="off" enterkeyhint="search" aria-keyshortcuts="Control+k Meta+k">
-        <button id="search-scope" class="search-scope" type="button" aria-label="Buscar en todo Athena" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-        <span id="search-hint" class="search-hint" hidden>Enter para buscar</span>
-        <kbd aria-hidden="true">Ctrl K</kbd>
-      </div>
-    </form>
-    <span class="access-label">{% if user.is_authenticated %}Sesión iniciada{% else %}Biblioteca pública{% endif %}</span>
-    <div class="suite-toggles"><button class="suite-icon" type="button" data-suite-toggle="lang" aria-label="Switch the language to English" title="English"></button><button class="suite-icon" type="button" data-suite-toggle="theme" aria-label="Cambiar a tema claro" title="Cambiar a tema claro"></button></div>
-  </header>
-  <!-- Copy buttons (page, link, code) announce their result here; Docsify does not re-render it. -->
-  <p id="copy-status" class="visually-hidden" role="status" aria-live="polite"></p>
-  <div id="main">
-    <!-- Docsify replaces this shell; boot.js turns the status into an error with a reload link if it does not. -->
-    <div id="app" class="boot-shell"><section class="markdown-section"><h1>Athena</h1><p class="boot-status" role="status">Cargando Athena…</p></section></div>
   </div>
   <script src="/assets/suite-i18n.js"></script>
   <script src="/assets/suite.js"></script>

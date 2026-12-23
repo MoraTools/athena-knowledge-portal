@@ -139,7 +139,7 @@ message({ source: other, data: { type: 'athena:search' } });
 assert.equal(input.focused, false);
 message({ source: frame.contentWindow, data: { type: 'athena:search' } });
 assert.equal(input.focused, true);
-queries['.reader-command'] = { offsetHeight: 56 };
+queries['.top-bar'] = { offsetHeight: 56 };
 message({ source: frame.contentWindow, data: { type: 'athena:scroll', value: 1000 } });
 assert.equal(JSON.stringify(scrolls), JSON.stringify([{ top: 500 - 300 + 1000 - 72 }]));
 

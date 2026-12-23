@@ -55,14 +55,7 @@
     if (!form || !source || !title || !preview || !dialog) return;
     const narrow = matchMedia('(max-width: 1024px)');
     function compactRail() {
-      if (narrow.matches) return;
-      document.documentElement.dataset.rail = 'compact';
-      const toggle = document.querySelector('.rail-toggle');
-      if (toggle) {
-        toggle.setAttribute('aria-label', 'Expandir la navegación');
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.querySelector('.rail-label').textContent = 'Expandir';
-      }
+      if (!narrow.matches) window.athenaRail?.set('compact', false);
     }
     compactRail();
     narrow.addEventListener('change', compactRail);

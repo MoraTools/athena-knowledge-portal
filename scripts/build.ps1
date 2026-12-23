@@ -30,6 +30,7 @@ $siteIndexPath = Join-Path $dist 'index.html'; $siteIndexHtml = [IO.File]::ReadA
 [IO.File]::WriteAllText($siteIndexPath, $siteIndexHtml, [Text.UTF8Encoding]::new($false))
 Copy-Item -Path (Join-Path $project 'src\fonts\*') -Destination (Join-Path $dist 'fonts')
 Copy-Item -Path (Join-Path $project 'src\assets\*') -Destination (Join-Path $dist 'assets')
+Copy-Item -LiteralPath (Join-Path $project 'src\ui-kit') -Destination $dist -Recurse
 
 function Write-Utf8([string]$Path, [string]$Value) { [IO.File]::WriteAllText($Path, $Value, [Text.UTF8Encoding]::new($false)) }
 

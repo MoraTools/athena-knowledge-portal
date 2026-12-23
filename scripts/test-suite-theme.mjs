@@ -71,8 +71,11 @@ assert.equal(boot.storedValueAfterToggle('en', 'es'), 'en');
   timers.at(-1)[0]();
   assert.equal(status.children[1], link, 'The timer after a script error keeps one error line.');
 }
-for (const path of ['src/index.html', 'src/request-access.html', 'server/athena/templates/base.html', 'server/athena/templates/admin/base_site.html']) {
-  const source = read(path);
+// A template with its {% include %} parts in place, for the order of the head.
+const templates = 'server/athena/templates/';
+const whole = (path) => read(path).replace(/\{% include '(shell\/[^']+)'[^%]*%\}/g, (_match, part) => whole(templates + part));
+for (const path of ['src/index.html', 'src/request-access.html', templates + 'registration/login.html', templates + 'registration/password_change_form.html', templates + 'admin/base_site.html']) {
+  const source = path.includes('/registration/') ? whole(templates + 'base.html').replace('{% block page %}{% endblock %}', () => whole(path)) : whole(path);
   assert(source.indexOf('/assets/boot.js') < source.indexOf('rel="stylesheet"'), path + ': boot must precede styles');
   assert.equal((source.match(/data-suite-toggle=/g) || []).length, 2, path + ': exactly two toggles');
   assert(!/<script(?![^>]*\bsrc=)[^>]*>\s*\S/.test(source), path + ': external scripts only');
@@ -116,19 +119,21 @@ for (const path of ['src/index.html', 'src/request-access.html', 'server/athena/
   blocked.goHome();
   assert.deepEqual(blocked.redirects, []);
 }
-// Account pages: one wordmark. With the rail (signed in) the rail lockup is the wordmark; the page header shows only without it.
-assert.match(read('server/athena/templates/base.html'), /\{% if not user\.is_authenticated %\}<header class="account-header">/);
-// The password page command bar is a reader command bar: on a phone it has the reader's 16 px side padding (accounts.css loads later).
-assert.match(read('src/styles.css'), /@media\(max-width:760px\)\{[^@]*\.account-command\.reader-command\{padding:var\(--s-2\) var\(--space-2\)\}/);
-// The admin head: boot.js and the suite tokens replace Django's dark_mode.css and theme.js; the suite scripts end the body.
+// The three stylesheets in cascade order: Django's layer, the kit, Athena. No page loads the suite tokens, which HTML articles
+// and the PDF export read.
+for (const path of ['src/index.html', 'server/athena/templates/base.html', 'server/athena/templates/admin/base_site.html']) {
+  assert.deepEqual([...whole(path).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]),
+    ["{% ui 'django.css' %}", "{% ui 'ui-kit/ui-kit.css' %}", "{% ui 'athena.css' %}"], path);
+}
 const adminBase = read('server/athena/templates/admin/base_site.html');
-assert(/\{% block dark-mode-vars %\}<script src="\/assets\/boot\.js"><\/script>.*suite-tokens\.css.*\{% endblock %\}/.test(adminBase), 'admin: boot.js and tokens in the first head block');
-assert(/\{% block extrabody %\}.*suite-i18n\.js.*suite\.js.*\{% endblock %\}/.test(adminBase), 'admin: suite scripts at the end of the body');
-// Colour literals: none in the shared rail and the admin stylesheets (they read the suite tokens).
-for (const path of ['src/assets/rail.css', 'server/athena/static/athena/admin.css', 'server/athena/static/athena/admin-directory.css', 'server/athena/static/athena/admin-sidebar.css', 'server/athena/static/athena/article-editor.css']) {
-  const declarations = [...read(path).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]).join(';');
-  assert(!/#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(|:\s*(?:black|white)\b/i.test(declarations), path + ': colour literal outside the token blocks');
-  assert(!/Archivo|Courier|Sigurd/.test(read(path)), path + ': old font');
+assert(/suite-i18n\.js[\s\S]*suite\.js[\s\S]*admin-lang\.js[\s\S]*<\/body>/.test(adminBase), 'admin: suite scripts at the end of the body');
+// Colour literals and old token names: none in athena.css, which reads the variables of the kit.
+{
+  const css = read('src/athena.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert(!/#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(|:\s*(?:black|white)\b/i.test([...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1]).join(';')), 'athena.css: colour literal');
+  const kit = read('src/ui-kit/ui-kit.css');
+  const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert(own.has(name) || kit.includes(name + ':') || name === '--rail-drag', 'athena.css: ' + name + ' is not a variable of the kit');
 }
 const tokenSource = read('src/assets/suite-tokens.css');
 const nonTokenSource = tokenSource.replace(/(?:@media[^{}]*\{)?[^{}]*\{[^{}]*--(?:rail|bg):[^{}]*\}/g, '');
@@ -266,7 +271,7 @@ try {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
         const node = walker.currentNode;
-        if (AthenaI18n.eligible(node.parentElement) && !node.parentElement.closest('time,.timeline-month>h2,.post-meta,code,.search-result__meta small,.account-main h1,.markdown-section>h1')) check(node.nodeValue);
+        if (AthenaI18n.eligible(node.parentElement) && !node.parentElement.closest('time,.timeline-month>h2,.post-meta,code,.search-result__meta small,.page-title,.markdown-section>h1')) check(node.nodeValue);
       }
       for (const element of document.querySelectorAll('[placeholder],[aria-label],[title],input[type=submit]')) {
         if (AthenaI18n.eligible(element)) for (const attr of ['placeholder','aria-label','title', ...(element.matches('input[type=submit]') ? ['value'] : [])]) check(element.getAttribute(attr) || '');
@@ -299,12 +304,12 @@ try {
         }
         return layers.reverse().reduce((base, layer) => over(layer, base), rgba(getComputedStyle(document.documentElement).backgroundColor));
       }
-      const tokens = Object.fromEntries(['--text', '--text-muted', '--text-subtle', '--accent-text', '--on-accent', '--crit-text'].map((name) => [rgba(getComputedStyle(document.documentElement).getPropertyValue(name)).join(), name]));
+      const tokens = Object.fromEntries(['--foreground', '--muted-foreground', '--link-text', '--primary-foreground', '--destructive'].map((name) => [rgba(getComputedStyle(document.documentElement).getPropertyValue(name)).join(), name]));
       function role(element, style) {
         if (element.closest('button,.button,input[type=submit],input[type=button],summary.button,[role=tab]')) return 'button text';
         if (element.closest('a')) return 'links';
         if (style.textTransform === 'uppercase' && /Consolas|monospace/.test(style.fontFamily)) return 'labels';
-        return { '--text': 'main text', '--text-muted': 'muted text', '--text-subtle': 'subtle text', '--accent-text': 'gold text', '--crit-text': 'error text' }[tokens[rgba(style.color).join()]] || 'other text';
+        return { '--foreground': 'main text', '--muted-foreground': 'muted text', '--link-text': 'gold text', '--destructive': 'error text' }[tokens[rgba(style.color).join()]] || 'other text';
       }
       const rows = [];
       const opaque = (element) => { for (let node = element; node; node = node.parentElement) if (parseFloat(getComputedStyle(node).opacity) < 1) return false; return true; };
@@ -332,7 +337,7 @@ try {
       const html = document.documentElement;
       const toggles = [...document.querySelectorAll('[data-suite-toggle]')];
       const boxes = toggles.map(x => x.getBoundingClientRect());
-      return { width:html.clientWidth, scroll:html.scrollWidth, theme:html.dataset.theme, lang:html.lang, visible:getComputedStyle(document.body).visibility, smallDisplay:[...document.querySelectorAll('body *')].filter(x=>x.checkVisibility() && !x.matches('html[data-rail=compact] .rail-brand span') && [...x.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()) && /Cormorant/.test(getComputedStyle(x).fontFamily.split(',')[0]) && parseFloat(getComputedStyle(x).fontSize)<22).map(x=>x.tagName+'.'+x.className+':'+getComputedStyle(x).fontSize), oldFonts:[...document.fonts].filter(f=>/Archivo|Courier|Cascadia|Sigurd/.test(f.family)).map(f=>f.family), clipped:[...document.querySelectorAll('body *')].filter(x=>{ if (!x.checkVisibility({visibilityProperty:true}) || ![...x.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())) return false; for (let p=x.parentElement;p&&p!==document.body;p=p.parentElement){ const o=getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(o.overflowX) || o.position==='fixed') return false; } const r=x.getBoundingClientRect(); return r.width>0 && (r.left < -1 || r.right > html.clientWidth + 1); }).map(x=>x.tagName+'.'+x.className+': '+x.textContent.trim().slice(0,30)), lastToggle:toggles.at(-1)?.getBoundingClientRect().right, toggles:boxes.map(x=>({x:x.x,y:x.y,width:x.width,height:x.height})), count:toggles.length, colors:getComputedStyle(html).getPropertyValue('--bg').trim() };
+      return { width:html.clientWidth, scroll:html.scrollWidth, theme:html.dataset.theme, lang:html.lang, visible:getComputedStyle(document.body).visibility, smallDisplay:[...document.querySelectorAll('body *')].filter(x=>x.checkVisibility() && !x.matches('html[data-rail=compact] .app-name span') && [...x.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim()) && /Cormorant/.test(getComputedStyle(x).fontFamily.split(',')[0]) && parseFloat(getComputedStyle(x).fontSize)<22).map(x=>x.tagName+'.'+x.className+':'+getComputedStyle(x).fontSize), oldFonts:[...document.fonts].filter(f=>/Archivo|Courier|Cascadia|Sigurd/.test(f.family)).map(f=>f.family), clipped:[...document.querySelectorAll('body *')].filter(x=>{ if (!x.checkVisibility({visibilityProperty:true}) || ![...x.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())) return false; for (let p=x.parentElement;p&&p!==document.body;p=p.parentElement){ const o=getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(o.overflowX) || o.position==='fixed') return false; } const r=x.getBoundingClientRect(); return r.width>0 && (r.left < -1 || r.right > html.clientWidth + 1); }).map(x=>x.tagName+'.'+x.className+': '+x.textContent.trim().slice(0,30)), lastToggle:toggles.at(-1)?.getBoundingClientRect().right, toggles:boxes.map(x=>({x:x.x,y:x.y,width:x.width,height:x.height})), count:toggles.length, colors:getComputedStyle(html).getPropertyValue('--background').trim() };
     })()`);
     assert.equal(state.theme, theme, name);
     assert.equal(state.lang, lang, name);
@@ -347,9 +352,9 @@ try {
     if (topbar) {
       const bar = await evaluate(`(() => {
         const input = document.querySelector('#athena-search-input'), rect = input.getBoundingClientRect();
-        const current = document.querySelector('.command-crumbs>[aria-current]');
-        const parent = document.querySelector('.command-parent');
-        return { fields:document.querySelectorAll('input[type=search]').length, inBar:!!input.closest('.reader-command'), visible:input.checkVisibility(), left:rect.left, right:rect.right, width:rect.width, h1:document.querySelectorAll('.markdown-section h1').length, old:!!document.querySelector('#guide-filter,#guide-tag,#download-filter,.rail-search-button,.rail-search-slot,.command-title'), parent:parent.checkVisibility(), linked:[...document.querySelectorAll('.command-crumbs a')].every(a=>a.getAttribute('href')?.startsWith('#/')), current:current?.textContent, heading:document.querySelector('.markdown-section h1')?.textContent, title:document.title, targets:[...document.querySelectorAll('.reader-command button')].filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect().height) };
+        const current = document.querySelector('.reader-breadcrumb [aria-current]');
+        const parent = document.querySelector('.breadcrumb-parent');
+        return { fields:document.querySelectorAll('input[type=search]').length, inBar:!!input.closest('.top-bar'), visible:input.checkVisibility(), left:rect.left, right:rect.right, width:rect.width, h1:document.querySelectorAll('.markdown-section h1').length, old:!!document.querySelector('#guide-filter,#guide-tag,#download-filter,.rail-search-button,.rail-search-slot,.command-title'), parent:!!parent?.checkVisibility(), linked:[...document.querySelectorAll('.reader-breadcrumb a')].every(a=>a.getAttribute('href')?.startsWith('#/')), current:current?.textContent, heading:document.querySelector('.markdown-section h1')?.textContent, title:document.title, targets:[...document.querySelectorAll('.top-bar button')].filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect().height) };
       })()`);
       assert.equal(bar.fields, 1, name + ': one field');
       assert(bar.inBar && bar.visible && bar.left >= 0 && bar.right <= width && bar.width > 40, name + ': visible field');
@@ -402,7 +407,7 @@ try {
     await navigate('/admin/auth/user/', 'dark', 'es');
     await evaluate(`document.querySelector('[data-suite-toggle=theme]').click(); document.querySelector('[data-suite-toggle=lang]').click()`);
     await delay(100);
-    assert.deepEqual(await evaluate(`[document.documentElement.dataset.theme, document.documentElement.lang, document.querySelector('#directory-title').textContent, getComputedStyle(document.body).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || getComputedStyle(document.body).backgroundColor]`).then((value) => value.slice(0, 3)), ['light', 'en', 'Users']);
+    assert.deepEqual(await evaluate(`[document.documentElement.dataset.theme, document.documentElement.lang, document.querySelector('#directory-title').textContent, getComputedStyle(document.body).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--background').trim() || getComputedStyle(document.body).backgroundColor]`).then((value) => value.slice(0, 3)), ['light', 'en', 'Users']);
     await evaluate(`document.activeElement.blur()`);
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
@@ -413,7 +418,7 @@ try {
     assert(session, '--topbar requires an isolated test session');
     await navigate('/#/guides', 'dark', 'es', 390);
     assert.equal(await evaluate(`document.querySelector('#search-scope').hidden`), false);
-    await evaluate(`document.querySelector('.command-menu').click()`);
+    await evaluate(`document.querySelector('.rail-reveal').click()`);
     await send('Input.dispatchKeyEvent', { type:'keyDown', key:'k', code:'KeyK', modifiers:2, windowsVirtualKeyCode:75 });
     await send('Input.dispatchKeyEvent', { type:'keyUp', key:'k', code:'KeyK', modifiers:2, windowsVirtualKeyCode:75 });
     assert.deepEqual(await evaluate(`[document.documentElement.dataset.rail,document.activeElement.id]`), ['hidden','athena-search-input']);
@@ -458,7 +463,7 @@ try {
     await evaluate(`document.querySelector('#search-scope').click()`);
     assert.notEqual(await evaluate(`document.querySelector('#download-count').textContent`),'0 files');
     await navigate('/#/content/core-framework','dark','es',1040);
-    assert.deepEqual(await evaluate(`[document.querySelector('.command-crumbs').classList.contains('is-collapsed'), document.querySelector('.reader-command').scrollWidth <= document.querySelector('.reader-command').clientWidth + 1]`),[true,true],'Long crumbs collapse beside the expanded rail.');
+    assert.deepEqual(await evaluate(`[document.querySelector('.reader-breadcrumb ol').classList.contains('is-collapsed'), document.querySelector('.top-bar').scrollWidth <= document.querySelector('.top-bar').clientWidth + 1]`),[true,true],'Long crumbs collapse beside the expanded rail.');
     await evaluate(`document.querySelector('.crumb-collapse summary').click()`);
     assert.equal(await evaluate(`document.querySelector('.crumb-menu a').checkVisibility()`),true);
     if(shots) { const image=await send('Page.captureScreenshot',{format:'png'}); writeFileSync(join(shots,'article-crumb-menu-dark-es-1040.png'),Buffer.from(image.data,'base64')); }
@@ -469,7 +474,7 @@ try {
     await navigate('/#/guides','dark','es',390);
     await evaluate(`document.querySelector('.skip-link').focus()`); await key('Enter');
     assert.equal(await evaluate('location.hash'),'#/guides','Skip link must not change the reader route.');
-    assert.equal(await evaluate(`document.activeElement.matches('div#main')`),true,'Skip link focuses the main content.');
+    assert.equal(await evaluate(`document.activeElement.matches('#page-content')`),true,'Skip link focuses the main content.');
     console.log('Top bar scopes, counts, Enter, empty Enter, Ctrl/Cmd+K, drawer, Escape, collapsed crumbs, route headings and skip link passed.');
   }
   await navigate('/#/guides', 'light', 'en');

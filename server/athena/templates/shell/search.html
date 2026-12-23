@@ -1,0 +1,11 @@
+{% load ui %}{# The search of the top bar. In the reader (reader=True) app.js runs it; elsewhere it is a plain GET that static_portal sends on to #/search. #}
+<form {% if reader %}id="athena-search" {% endif %}class="athena-search" role="search"{% if not reader %} action="/" method="get"{% endif %}>
+  <label class="sr-only" for="athena-search-input">Buscar en Athena</label>
+  <div class="input-group">
+    <span data-align="start" aria-hidden="true">{% icon 'search' %}</span>
+    <input id="athena-search-input" type="search" placeholder="Buscar en Athena" autocomplete="off" enterkeyhint="search" aria-keyshortcuts="Control+k Meta+k"{% if not reader %} name="q" required{% endif %}>
+    {% if reader %}<button id="search-scope" class="btn" data-variant="secondary" data-size="xs" data-align="end" type="button" aria-label="Buscar en todo Athena" hidden><span></span>{% icon 'x' %}</button>
+    <span id="search-hint" data-align="end" hidden>Enter para buscar</span>{% endif %}
+    <span class="search-shortcut" data-align="end" aria-hidden="true"><kbd class="kbd">Ctrl K</kbd></span>
+  </div>
+</form>

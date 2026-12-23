@@ -1,0 +1,15 @@
+{% load ui %}{# The start of every <head>. Parameters: navigation (the page has a side navigation), django (Django's admin CSS). #}
+{# boot.js first: it sets the theme and the language before the first paint. rail.js after the viewport, which its width check needs. #}
+<meta charset="utf-8">
+<script src="/assets/boot.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3f1">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191715">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/assets/favicon.ico" sizes="any">
+{% if navigation %}<script src="/assets/rail.js"></script>{% endif %}
+{# The order is the cascade: Django's CSS in the lowest layer, the kit, then Athena without a layer. #}
+{% if django %}<link rel="stylesheet" href="{% ui 'django.css' %}">{% endif %}
+<link rel="stylesheet" href="{% ui 'ui-kit/ui-kit.css' %}">
+<link rel="stylesheet" href="{% ui 'athena.css' %}">

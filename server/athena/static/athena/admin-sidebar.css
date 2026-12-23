@@ -1,8 +1,0 @@
-/* Admin layout around the portal rail; the rail itself is /assets/rail.css, shared with the reader. */
-body:has(#rail) #container {
-  width: auto; min-width: 0; margin-left: var(--rail-current);
-  transition: margin-left var(--rail-dur) var(--rail-ease);
-}
-@media (prefers-reduced-motion: reduce) {
-  body:has(#rail) #container { transition: none; }
-}

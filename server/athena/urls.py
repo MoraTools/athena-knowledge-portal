@@ -3,10 +3,11 @@ from django.contrib.auth import views as auth
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 
-from . import api, forms, views
+from . import api, forms, ui_files, views
 
 urlpatterns = [
     path('healthz', views.health),
+    path('ui/<slug:digest>/<path:path>', ui_files.serve),
     path('robots.txt', views.robots),
     path('admin/r/<int:content_type_id>/<path:object_id>/', views.admin_view_on_site),
     path('admin/', admin.site.urls),

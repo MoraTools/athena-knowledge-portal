@@ -5,11 +5,6 @@
   const media = matchMedia('(prefers-color-scheme: dark)');
   const browserTheme = () => resolveTheme(null, media.matches);
   const browserLang = () => resolveLang(null, navigator.languages);
-  const icons = {
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
-    moon: '<path d="M20.9 13a9 9 0 0 1-9.9-9.9A9 9 0 1 0 20.9 13Z"/>',
-    languages: '<path d="m5 8 6 6m-7 0 6-6 2-5H2m5-2v2m7 19 5-11 5 11m-8-4h6"/>'
-  };
   function save(key, value) {
     try {
       if (value === null) localStorage.removeItem('suite.athena.' + key);
@@ -26,14 +21,12 @@
         : es ? 'Switch the language to English' : 'Cambiar el idioma a español';
       button.setAttribute('aria-label', label);
       button.title = theme ? label : es ? 'English' : 'Español';
-      const name = theme ? light ? 'sun' : 'moon' : 'languages';
-      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
     }
   }
   function applyTheme(theme) {
     html.dataset.theme = theme;
     labels();
-    const color = getComputedStyle(html).getPropertyValue('--bg').trim();
+    const color = getComputedStyle(html).backgroundColor;
     // The media metas serve the first paint; a stored choice overrides the system theme.
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = color; });
     document.dispatchEvent(new CustomEvent('suite:theme', { detail: { theme } }));

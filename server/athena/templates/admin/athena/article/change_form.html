@@ -1,12 +1,8 @@
 {% extends 'admin/change_form.html' %}{% load static admin_urls admin_modify %}
 {% block bodyclass %}{{ block.super }} article-desk{% endblock %}
 {% block header %}{% endblock %}
-{% block nav-breadcrumbs %}{% endblock %}
 {% block content_title %}{% endblock %}
 {% block content_subtitle %}{% endblock %}
-{% block responsive %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'athena/article-editor.css' %}">
-{% endblock %}
 {% block content %}
 <div id="content-main">
   <h1 class="visually-hidden">{% if add %}Nuevo artículo{% else %}Editar artículo: {{ original.title }}{% endif %}</h1>
@@ -16,6 +12,7 @@
     {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
     {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
     <header class="desk-header">
+      {% if not is_popup %}{% include 'shell/navigation_button.html' %}{% endif %}
       {% url opts|admin_urlname:'changelist' as list_url %}
       <a class="desk-back" href="{% add_preserved_filters list_url %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>Artículos</a>
       {# The state chips open Detalles on Publicación, where state and access are set. #}
@@ -42,7 +39,7 @@
       </details>
       {% if has_change_permission or add and has_add_permission %}<button class="button default desk-save" type="submit" name="_save">Guardar</button>{% endif %}
       <span id="desk-save-state" class="desk-save-state" role="status">{% if saved_at %}<span>Guardado</span> {{ saved_at|time:"H:i" }}{% endif %}</span>
-      <div class="suite-toggles"><button class="suite-icon" type="button" data-suite-toggle="lang" aria-label="Switch the language to English" title="English"></button><button class="suite-icon" type="button" data-suite-toggle="theme" aria-label="Cambiar a tema claro" title="Cambiar a tema claro"></button></div>
+      {% include 'shell/top_bar_actions.html' %}
     </header>
     {% if errors %}<div class="desk-errors" role="alert"><p class="errornote">Corrija los campos indicados.</p>{{ adminform.form.non_field_errors }}<button class="button" type="button" data-open-details>Revisar detalles</button></div>{% endif %}
     <div class="desk-title">

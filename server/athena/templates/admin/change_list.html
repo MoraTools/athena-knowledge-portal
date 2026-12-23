@@ -1,15 +1,12 @@
-{% extends 'admin/change_list.html' %}{% load admin_list admin_urls %}
+{% extends 'admin/change_list.html' %}{% load admin_list admin_urls ui %}
+{# Django links the translations of its action script in the "extrastyle" block, which base_site.html leaves out. #}
+{% block extrahead %}{% if cl.formset or action_form %}<script src="{% url 'admin:jsi18n' %}"></script>{% endif %}{{ block.super }}{% endblock %}
 {# The create button sits in the title row, as Nuevo usuario in the directory, and says what the add page title says (RowControlsAdmin.add_title). #}
 {% block content_title %}{% if add_title %}<div class="page-head">{{ block.super }}{% if has_add_permission %}{% url cl.opts|admin_urlname:'add' as add_url %}
 <a href="{% add_preserved_filters add_url is_popup to_field %}" class="button default"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg>{{ add_title }}</a>{% endif %}</div>{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block object-tools %}{% if not add_title %}{{ block.super }}{% endif %}{% endblock %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio; no Django app level. #}
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-<a href="{% url 'admin:index' %}">Administración</a>
-&rsaquo; {{ cl.opts.verbose_name_plural|capfirst }}
-</div>
-{% endblock %}
+{% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% crumb cl.opts.verbose_name_plural|capfirst %}{% endblock %}
 {# A list that names what it searches gets the article list's search field: hidden label and placeholder. #}
 {% block search %}{% if search_placeholder %}
 <div id="toolbar"><form id="changelist-search" class="list-toolbar" method="get" role="search">

@@ -1,0 +1,3 @@
+{% extends 'admin/auth/user/add_form.html' %}{% load static %}
+{# Django's block without its stylesheet link: django.css holds it. #}
+{% block extrahead %}<script src="{% url 'admin:jsi18n' %}"></script>{{ media.js }}{% endblock %}

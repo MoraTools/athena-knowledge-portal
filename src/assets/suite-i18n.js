@@ -305,7 +305,7 @@
     } finally {
       document.documentElement.classList.remove('suite-translating');
       // Observe the shell and current interface only, never authored article prose.
-      const selectors = '.rail,.reader-command,.account-command,.account-header,.account-main,.request-main,.rail-tip,#container,' +
+      const selectors = '.app-navigation,.top-bar,main.page-content,.sign-in-page,.rail-tip,' +
         (articleRoute() ? articleUI : '.markdown-section');
       document.querySelectorAll(selectors).forEach((element) => observer.observe(element, {
         childList: true, subtree: true, characterData: true, attributes: true,

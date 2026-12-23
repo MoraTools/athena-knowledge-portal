@@ -135,8 +135,7 @@ function placeArticleHead() {
   const tree = document.querySelector('.page-tree');
   const actions = article?.querySelector(':scope > .article-actions');
   if (!heading || heading.parentElement !== article || (!tree && !actions)) return;
-  const main = document.querySelector('div#main');
-  if (main.clientWidth - parseFloat(getComputedStyle(main).paddingLeft) < 900) {
+  if (document.querySelector('#page-content').clientWidth < 900) {
     let anchor = heading;
     while (anchor.nextElementSibling?.matches('.article-meta,.article-access')) anchor = anchor.nextElementSibling;
     if (tree) {
@@ -542,9 +541,10 @@ function setSortName(button, descending = false) {
 
 let railPromise;
 
-// The portal rail comes from /_sidebar.md: "- Group" lines, then indented "- [Label](href)" links.
+// The side navigation comes from /_sidebar.md: "- Group" lines, then indented "- [Label](href)" links. The HTML is that
+// of templates/shell/navigation.html.
 function buildRail() {
-  const nav = document.querySelector('.rail-nav');
+  const nav = document.querySelector('#rail section');
   if (!nav || railPromise) return railPromise;
   railPromise = fetch('/_sidebar.md', { credentials: 'same-origin' })
     .then((response) => (response.ok ? response.text() : Promise.reject(new Error('Sidebar request failed: ' + response.status))))
@@ -555,10 +555,9 @@ function buildRail() {
         if (link && list) {
           const [, label, href] = link;
           const item = document.createElement('a');
-          item.className = 'rail-item';
           item.href = href === '/' ? '#/' : href.endsWith('.md') ? '#' + href.slice(0, -3) : href;
           const text = document.createElement('span');
-          text.className = 'rail-label';
+          text.className = 'navigation-label';
           text.textContent = label;
           item.append(text);
           const entry = document.createElement('li');
@@ -566,13 +565,12 @@ function buildRail() {
           list.append(entry);
         } else if (line.startsWith('- ')) {
           const group = document.createElement('div');
-          group.className = 'rail-group';
-          const heading = document.createElement('div');
-          heading.className = 'rail-group-label';
+          group.setAttribute('role', 'group');
+          const heading = document.createElement('h3');
           heading.id = 'rail-group-' + (nav.children.length + 1);
           heading.textContent = line.slice(2).trim();
           list = document.createElement('ul');
-          list.setAttribute('aria-labelledby', heading.id);
+          group.setAttribute('aria-labelledby', heading.id);
           group.append(heading, list);
           nav.append(group);
         }
@@ -590,7 +588,7 @@ function buildRail() {
 
 function markRail() {
   const { path } = getRouteState();
-  document.querySelectorAll('.rail-nav .rail-item').forEach((item) => {
+  document.querySelectorAll('#rail li > a').forEach((item) => {
     const href = item.getAttribute('href');
     const route = href.startsWith('#') ? href.slice(1) : '';
     const current = route && (route === '/' ? path === '/' : path === route || path.startsWith(route + '/'));
@@ -920,12 +918,12 @@ function createSearchResult(entry, terms, index) {
 function noResultsState(query, type) {
   // Descargas only where the rail offers it (signed-in readers).
   const sections = [['Guías', '#/guides'], ['Actualizaciones', '#/updates'], ['Herramientas', '#/tools'], ['Descargas', '#/downloads']]
-    .filter(([, href]) => href !== '#/downloads' || document.querySelector('.rail-nav a[href="#/downloads"]'));
+    .filter(([, href]) => href !== '#/downloads' || document.querySelector('#rail a[href="#/downloads"]'));
   if (type) sections.unshift(['Buscar en todo Athena', buildSearchHash(query, '')]);
   const state = createSearchState('Sin resultados', 'Pruebe menos palabras, cambie el tipo de contenido o revise la escritura.',
     ...sections.map(([label, href]) => stateLink(label, href)));
   // A missing guide is a reason to contribute: one line to the existing Contribuir page, where the rail offers it.
-  if (document.querySelector('.rail-nav a[href="#/content/contributing"]')) {
+  if (document.querySelector('#rail a[href="#/content/contributing"]')) {
     const contribute = document.createElement('p');
     contribute.className = 'search-contribute';
     contribute.append(t('¿Falta una guía?') + ' ', stateLink('Cómo contribuir', '#/content/contributing'));
@@ -1308,9 +1306,9 @@ function showHtmlSection() {
   }
 }
 
-// Puts a point given relative to the viewport just below the command bar, as in-page links do.
+// Puts a point given relative to the viewport just below the top bar, as in-page links do.
 function scrollReaderTo(top) {
-  const offset = (document.querySelector('.reader-command')?.offsetHeight || 0) + 16;
+  const offset = (document.querySelector('.top-bar')?.offsetHeight || 0) + 16;
   window.scrollTo({ top: Math.max(0, window.scrollY + top - offset) });
 }
 
@@ -1827,8 +1825,9 @@ function commandLevels(path, name, kind, unavailable = false) {
   return [home, ...( ['/guides', '/tools', '/updates', '/downloads'].includes(path) ? [library] : []), { label: name }];
 }
 
+// The breadcrumb of the kit: one <li> per level, a chevron between them. On phones only .breadcrumb-parent shows.
 function updateCommand(path) {
-  const box = document.querySelector('.command-crumbs');
+  const box = document.querySelector('.reader-breadcrumb ol');
   if (!box) return;
   const pages = { '/': 'Inicio', '/guides': 'Guías', '/tools': 'Herramientas', '/updates': 'Actualizaciones', '/downloads': 'Descargas', '/search': 'Buscar en Athena', '/account': 'Mi cuenta', '/api': 'API para agentes' };
   const heading = document.querySelector('.markdown-section h1');
@@ -1836,71 +1835,63 @@ function updateCommand(path) {
   const article = path.startsWith('/content/') && !unavailable;
   const name = unavailable ? 'Artículo no disponible' : article ? heading?.textContent.trim() || 'Biblioteca' : pages[path] || heading?.textContent.trim() || 'Biblioteca';
   const levels = commandLevels(path, name, document.querySelector('[data-article-kind]')?.dataset.articleKind, unavailable);
-  const label = (level) => t(level.label);
-  const link = (level) => {
+  const last = levels.at(-1);
+  // The phone back link goes to the nearest level that is a page. The home has no parent page: no back link.
+  const parent = path === '/' ? null : (article ? levels : levels.slice(0, -1)).findLast((level) => level.href);
+  const text = (level) => {
     const node = document.createElement(level.href ? 'a' : 'span');
     if (level.href) node.href = level.href;
-    node.textContent = label(level);
+    node.textContent = t(level.label);
     return node;
   };
-  const separator = () => {
-    const node = document.createElement('span');
-    node.textContent = '›';
-    node.setAttribute('aria-hidden', 'true');
-    return node;
+  const entry = (node, className = '') => {
+    const item = document.createElement('li');
+    item.className = className;
+    item.append(node);
+    return item;
   };
-  // A Página article has one level: the Athena link alone.
-  box.replaceChildren(link(levels[0]));
-  if (levels.length > 1) box.append(separator());
+  const chevron = (className) => {
+    const item = document.createElement('li');
+    item.className = className || '';
+    item.setAttribute('aria-hidden', 'true');
+    item.innerHTML = athenaIcon('chevron-right');
+    return item;
+  };
+  const items = levels.flatMap((level, index) => {
+    const node = text(level), middle = index > 0 && level !== last ? 'crumb-middle' : '';
+    // An article ends at its section, a page the reader is not on: a link, and no current crumb.
+    if (level === last && !article) node.setAttribute('aria-current', 'page');
+    const item = entry(node, level === parent ? (middle + ' breadcrumb-parent').trim() : middle);
+    return index ? [chevron(middle), item] : [item];
+  });
   const middle = levels.slice(1, -1);
   if (middle.length) {
+    // Shown instead of the middle levels when the bar is too narrow (fitCommand).
     const details = document.createElement('details');
-    details.className = 'crumb-collapse';
     const summary = document.createElement('summary');
+    summary.className = 'btn';
+    summary.dataset.variant = 'ghost';
+    summary.dataset.size = 'icon';
     summary.setAttribute('aria-label', t('Mostrar niveles ocultos'));
-    summary.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';
+    summary.innerHTML = athenaIcon('ellipsis');
     const menu = document.createElement('div');
     menu.className = 'crumb-menu';
-    menu.append(...middle.map(link));
+    menu.append(...middle.map(text));
     details.append(summary, menu);
-    const sep = separator();
-    sep.className = 'crumb-more-sep';
-    box.append(details, sep);
-    middle.forEach((level) => {
-      const node = link(level), sep = separator();
-      node.className = sep.className = 'crumb-middle';
-      box.append(node, sep);
-    });
+    items.splice(1, 0, chevron('crumb-collapse'), entry(details, 'crumb-collapse'));
   }
-  // An article ends at its section, a page the reader is not on: a link, and no current crumb.
-  const current = article ? link(levels.at(-1)) : document.createElement('span');
-  if (!article) {
-    current.setAttribute('aria-current', 'page');
-    current.textContent = label(levels.at(-1));
-  }
-  if (levels.length > 1) box.append(current);
-  // The phone back link goes to the nearest level that is a page.
-  const parent = (article ? levels : levels.slice(0, -1)).findLast((level) => level.href), back = document.querySelector('.command-parent');
-  // The home has no parent page: no back link on the phone.
-  back.hidden = !parent || path === '/';
-  if (parent) {
-    back.href = parent.href;
-    back.querySelector('span').textContent = label(parent);
-  }
+  box.replaceChildren(...items);
   document.title = (article ? name : t(name)) + ' · Athena';
   fitCommand();
 }
 
 function fitCommand() {
-  const bar = document.querySelector('.reader-command');
-  const box = document.querySelector('.command-crumbs');
+  const bar = document.querySelector('.top-bar');
+  const box = document.querySelector('.reader-breadcrumb ol');
   if (!bar || !box) return;
-  bar.classList.remove('is-tight');
   box.classList.remove('is-collapsed');
-  if (bar.scrollWidth > bar.clientWidth + 1 || [...box.children].some((node) => node.scrollWidth > node.clientWidth + 1)) {
-    box.classList.add('is-collapsed');
-    bar.classList.add('is-tight');
-  }
+  box.classList.toggle('is-collapsed', bar.scrollWidth > bar.clientWidth + 1
+    || [...box.querySelectorAll('li > a, li > span')].some((node) => node.scrollWidth > node.clientWidth + 1));
 }
 
 function updateSignInLinks() {
@@ -1920,7 +1911,7 @@ document.addEventListener('focusin', (event) => {
 document.addEventListener('click', async (event) => {
   if (event.target.closest('.skip-link')) {
     event.preventDefault();
-    const main = document.querySelector('div#main');
+    const main = document.querySelector('#page-content');
     // Docsify replaces the shell node, so focusability is set at use time.
     main.tabIndex = -1;
     main.focus({ preventScroll: true });
@@ -1941,7 +1932,7 @@ document.addEventListener('click', async (event) => {
     filterLibrary();
     document.querySelector('#athena-search-input').focus();
   }
-  document.querySelectorAll('.crumb-collapse[open]').forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
+  document.querySelectorAll('.crumb-collapse > details[open]').forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
   // A topic link changes the route (filterGuides filters to its tag); the phone box closes, like the inline page tree.
   const picker = event.target.closest('.guide-topic-picker a')?.closest('.guide-topic-picker');
   if (picker?.dataset.layout === 'box') picker.open = false;
@@ -2070,7 +2061,7 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     focusSearch();
   } else if (event.key === 'Escape') {
-    document.querySelectorAll('.crumb-collapse[open]').forEach((menu) => { menu.open = false; });
+    document.querySelectorAll('.crumb-collapse > details[open]').forEach((menu) => { menu.open = false; });
     if (event.target !== input) return;
     event.preventDefault();
     if (input.value) {
@@ -2103,10 +2094,10 @@ window.addEventListener('scroll', updatePageTreeCurrent, { passive: true });
 window.addEventListener('scroll', queueHtmlViewport, { passive: true });
 window.addEventListener('resize', queueHtmlViewport);
 window.addEventListener('message', handleHtmlFrameMessage);
-const reader = document.querySelector('div#main');
+const reader = document.querySelector('#page-content');
 if (reader) new ResizeObserver(() => { updatePageTreeLayout(); placeArticleHead(); updateGuideTopicsLayout(); }).observe(reader);
 
-const commandBar = document.querySelector('.reader-command');
+const commandBar = document.querySelector('.top-bar');
 if (commandBar) {
   new ResizeObserver(fitCommand).observe(commandBar);
   document.fonts.ready.then(fitCommand);

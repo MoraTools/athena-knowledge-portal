@@ -1,25 +1,12 @@
-{% load static athena_nav %}<!doctype html>
-<html lang="es">
+{% load static athena_nav ui %}<!doctype html>
+<html lang="es" data-ui="{% ui 'ui-kit' %}"{% if user.is_authenticated %} class="has-top-bar-search"{% endif %}>
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  {% include 'shell/head.html' with navigation=user.is_authenticated %}
   <title>{% block title %}Athena{% endblock %}</title>
-  <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="/assets/favicon.svg">
-  <script src="/assets/boot.js"></script>
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3f1">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191715">
-  <link rel="stylesheet" href="/assets/suite-tokens.css">
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="{% static 'athena/accounts.css' %}">
-  {% if user.is_authenticated %}<link rel="stylesheet" href="/assets/rail.css"><script src="/assets/rail.js"></script>{% endif %}
 </head>
-<body class="account-page">
-  <a class="skip-link" href="#account-main">Saltar al contenido</a>
-  {% if user.is_authenticated %}{% portal_sidebar %}{% endif %}
-  <header class="account-command{% block command_class %}{% endblock %}">{% if user.is_authenticated %}<button class="suite-icon command-menu rail-reveal" type="button" aria-controls="rail" aria-label="Mostrar la navegación" data-icon="menu"></button>{% endif %}{% block command %}{% endblock %}<div class="suite-toggles"><button class="suite-icon" type="button" data-suite-toggle="lang" aria-label="Switch the language to English" title="English"></button><button class="suite-icon" type="button" data-suite-toggle="theme" aria-label="Cambiar a tema claro" title="Cambiar a tema claro"></button></div></header>
-  {# One wordmark: signed in, the rail lockup is the wordmark (the phone drawer too); signed out, this header. #}
-  {% if not user.is_authenticated %}<header class="account-header"><a class="brand" href="/"><span>Athena</span><small>KNOWLEDGE PORTAL</small></a></header>{% endif %}
-  <main id="account-main" class="account-main">{% block content %}{% endblock %}</main>
+<body>
+  <a class="btn skip-link" href="#page-content">Saltar al contenido</a>
+  {% block page %}{% endblock %}
   <script src="/assets/suite-i18n.js"></script>
   <script src="/assets/suite.js"></script>
   <script src="/assets/session.js" data-session="{{ user.pk|default:0 }}"></script>

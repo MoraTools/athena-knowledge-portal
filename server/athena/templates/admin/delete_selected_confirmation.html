@@ -1,9 +1,5 @@
-{% extends 'admin/delete_selected_confirmation.html' %}{% load i18n admin_urls %}
+{% extends 'admin/delete_selected_confirmation.html' %}{% load i18n admin_urls static ui %}
+{# Django's block without {{ media.css }}: django.css holds it. #}
+{% block extrahead %}{{ media.js }}<script src="{% static 'admin/js/cancel.js' %}" async></script>{% endblock %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio; no Django app level. #}
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-<a href="{% url 'admin:index' %}">Administración</a>
-&rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
-&rsaquo; {% translate 'Delete multiple objects' %}
-</div>
-{% endblock %}
+{% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% url opts|admin_urlname:'changelist' as list_url %}{% crumb opts.verbose_name_plural|capfirst list_url %}{% crumb _('Delete multiple objects') %}{% endblock %}

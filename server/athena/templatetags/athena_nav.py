@@ -13,7 +13,7 @@ def since(moment):
     return _since(moment, timezone.now())
 
 
-@register.inclusion_tag('admin/portal_sidebar.html', takes_context=True)
+@register.inclusion_tag('shell/navigation.html', takes_context=True)
 def portal_sidebar(context):
     path = context['request'].path
     # Reader routes live in Docsify; here only the dashboard, the open model, or Mi cuenta (on /accounts/) is current.
