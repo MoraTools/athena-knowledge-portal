@@ -57,15 +57,16 @@ html[data-rail="compact"] .app-navigation :is(.navigation-label, h3, .app-name >
 html[data-rail="compact"] .app-name { padding-inline: 4px; }
 html[data-rail="compact"] .app-navigation section > div + div { border-top: 1px solid var(--sidebar-border); }
 html[data-rail="compact"] .rail-toggle > .icon { rotate: 180deg; }
+/* A transparent border shows in forced colors, where the background is gone. */
 .rail-tip {
-  position: fixed; z-index: 60; padding: 6px 12px; border-radius: var(--radius); background: var(--foreground); color: var(--background);
+  position: fixed; border: 1px solid transparent; z-index: 60; padding: 6px 12px; border-radius: var(--radius); background: var(--foreground); color: var(--background);
   font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; translate: 0 -50%; transition: opacity 150ms;
 }
 .rail-tip.is-visible { opacity: 1; }
 
 /* The handle on the right edge of the expanded navigation */
 .rail-resize { position: fixed; inset: 0 auto 0 calc(var(--sidebar-width) - 4px); z-index: 51; display: none; width: 8px; cursor: col-resize; touch-action: none; }
-.rail-resize::after { content: ""; position: absolute; inset: 0 3px; background: var(--primary-edge); opacity: 0; transition: opacity 150ms; }
+.rail-resize::after { content: ""; position: absolute; inset: 0 3px; border-inline-start: 2px solid transparent; background: var(--primary-edge); opacity: 0; transition: opacity 150ms; }
 .rail-resize:hover::after, html.rail-resizing .rail-resize::after { opacity: 1; }
 .rail-resize:focus-visible { outline: 0; }
 .rail-resize:focus-visible::after { background: var(--ring); opacity: 1; }
