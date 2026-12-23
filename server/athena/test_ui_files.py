@@ -129,6 +129,10 @@ class UiFileTests(TestCase):
         for path in ['/admin/athena/article/', '/admin/athena/article/add/', '/admin/athena/apikey/add/']:
             page = self.client.get(path).content.decode()
             self.assertLess(page.index('/admin/jsi18n/'), page.index('admin/js/'), path)
+        # A list takes the action script only, not the scripts of the edit form.
+        scripts = re.findall(r'<script src="([^"]+)"', self.client.get('/admin/athena/article/').content.decode())
+        self.assertEqual([path for path in scripts if '/admin/js/' in path or path.startswith('/vendor/')], ['/static/admin/js/actions.js'])
+        self.assertContains(self.client.get('/admin/athena/article/?_popup=1'), 'RelatedObjectLookups.js')
 
     def test_every_page_has_one_main_and_one_navigation_beside_its_frame(self):
         self.client.force_login(self.root)

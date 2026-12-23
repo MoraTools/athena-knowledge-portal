@@ -1,7 +1,8 @@
 {% extends 'admin/change_list.html' %}{% load i18n admin_list admin_urls static ui %}
 {# The kit's list page. Django's "content" block is replaced: no list here has a date hierarchy, a form set or list_editable. #}
 {# Django links the translations of its action script in the "extrastyle" block, which base_site.html leaves out. #}
-{% block extrahead %}{% if action_form %}<script src="{% url 'admin:jsi18n' %}"></script>{% endif %}{{ media.js }}{% if cl.has_filters %}<script src="{% static 'athena/admin-menus.js' %}" defer></script>{% endif %}{% endblock %}
+{# "media" is every script of the edit form. A list uses only actions.js; the links of a popup list need the others. #}
+{% block extrahead %}{% if action_form %}<script src="{% url 'admin:jsi18n' %}"></script>{% endif %}{% if is_popup %}{{ media.js }}{% elif action_form %}<script src="{% static 'admin/js/actions.js' %}"></script>{% endif %}{% if cl.has_filters %}<script src="{% static 'athena/admin-menus.js' %}" defer></script>{% endif %}{% endblock %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio; no Django app level. #}
 {% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% crumb cl.opts.verbose_name_plural|capfirst %}{% endblock %}
 {# The create button says what the add page title says (RowControlsAdmin.add_title). #}
