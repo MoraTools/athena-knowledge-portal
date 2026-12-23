@@ -1,8 +1,8 @@
 {% load ui %}{# The side navigation of every page; .app-frame must be its next sibling. rail.js adds the icons and the states. #}
-{# Parameters: groups (admin and account pages; app.js fills the reader from /_sidebar.md), home (address of the name), and #}
-{# element: the reader needs a div, because Docsify deletes aside.sidebar when it renders (hideSidebar in config.js). #}
+{# Parameters: groups (admin and account pages; app.js fills the reader from /_sidebar.md) and home (address of the name). #}
+{# A div: the nav is the landmark, and Docsify deletes aside.sidebar when it renders (hideSidebar in config.js). #}
 {# Keep loadNavbar off in config.js: Docsify would take the first nav of the page as its navbar. #}
-<{{ element|default:'aside' }} id="rail" class="sidebar app-navigation" data-side="left">
+<div id="rail" class="sidebar app-navigation" data-side="left">
   <nav aria-label="Navegación del portal">
     <header><a class="app-name" href="{{ home|default:'/' }}" aria-label="Athena, inicio"><img src="/assets/favicon.svg" alt="" width="24" height="24"><span>Athena<small>KNOWLEDGE PORTAL</small></span></a></header>
     <section class="scrollbar scrollbar-thin">{% for group, links in groups %}
@@ -15,4 +15,4 @@
     </section>
     <footer><ul><li><button class="rail-toggle" type="button" aria-controls="rail">{% icon 'chevrons-left' %}<span class="navigation-label">Contraer</span></button></li></ul></footer>
   </nav>
-</{{ element|default:'aside' }}>
+</div>

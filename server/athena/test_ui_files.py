@@ -136,13 +136,13 @@ class UiFileTests(TestCase):
 
     def test_every_page_has_one_main_and_one_navigation_beside_its_frame(self):
         self.client.force_login(self.root)
-        for path, tag in [('/', 'div'), ('/accounts/password_change/', 'aside'), ('/admin/', 'aside'), ('/admin/athena/article/', 'aside')]:
+        for path in ['/', '/accounts/password_change/', '/admin/', '/admin/athena/article/']:
             with self.subTest(path=path):
                 page = self.client.get(path).content.decode()
                 self.assertEqual(page.count('id="page-content"'), 1)
                 self.assertNotIn('id="main"', page)  # Docsify adds this id to the article.
-                self.assertIn(f'<{tag} id="rail" class="sidebar app-navigation"', page)
-                self.assertRegex(page, rf'</{tag}>\s*<div class="app-frame">')
+                self.assertIn('<div id="rail" class="sidebar app-navigation"', page)
+                self.assertRegex(page, r'</nav>\s*</div>\s*<div class="app-frame">')
                 bar = page.split('<header class="top-bar">', 1)[1].split('</header>', 1)[0]
                 self.assertLess(bar.index('rail-reveal'), bar.index('<nav class="breadcrumb'))
                 self.assertTrue(bar.rstrip().endswith('</div>') and bar.count('data-suite-toggle=') == 2)

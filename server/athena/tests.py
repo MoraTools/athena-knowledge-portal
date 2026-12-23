@@ -1112,7 +1112,7 @@ class PortalTests(TestCase):
             self.assertEqual(labels, ['Biblioteca', 'Participar', 'Cuenta', 'Administración'])
             admin_group = page[page.index('>Administración</h3>'):]
             self.assertLess(admin_group.index('>API para agentes</span>'), admin_group.index('>Artículos</span>'))
-            self.assertEqual(page.split('</aside>')[0].count('aria-current="page"'), 1)
+            self.assertEqual(page.split('<div class="app-frame">')[0].count('aria-current="page"'), 1)
         self.assertContains(response, item('/admin/', '', 'Administración'))
         self.assertContains(self.client.get('/admin/auth/user/'), item('/admin/auth/user/', ' aria-current="page"', 'Usuarios'))
         self.assertContains(self.client.get('/admin/'), item('/admin/', ' aria-current="page"', 'Administración'))

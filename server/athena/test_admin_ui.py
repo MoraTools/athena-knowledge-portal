@@ -268,7 +268,7 @@ class AdminEditorTests(TestCase):
         page = self.client.get('/admin/').content.decode()
         self.assertNotIn('class="app-athena', page)  # Django's app table.
         self.assertIn('id="recent-actions-module"', page)
-        rail = page.split('<aside id="rail"', 1)[1].split('</aside>', 1)[0]
+        rail = page.split('id="rail"', 1)[1].split('<div class="app-frame">', 1)[0]
         for model in admin.site._registry:
             with self.subTest(model=model.__name__):
                 self.assertIn(f'href="{reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_changelist")}"', rail)
