@@ -456,7 +456,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 /* A list: the bulk bar sticks to the window, so the panel cuts its corners without being a scroll area. */
 .list-panel { overflow: clip; }
 .list-tools > .filter-row { flex: 1 1 auto; }
-.list-search { display: flex; gap: 8px; max-width: 440px; }
+.list-search { display: flex; gap: 8px; min-width: 0; max-width: 440px; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
 @media (width < 48rem) { .bulk-action-bar > output { flex-basis: 100%; } }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
@@ -477,6 +477,7 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 .menu > summary { list-style: none; }
 .menu:not(.desk-overflow) > summary { justify-content: space-between; max-width: 240px; }
 .menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
+@media (width < 22.5rem) { .list-filters > .filter-field { flex-basis: 100%; } } /* Two in a row cut the values. */
 .menu > [data-popover] { display: grid; gap: 0; width: max-content; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
 .menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
 .menu [aria-current] { background: color-mix(in oklab, var(--primary) 15%, transparent); }
