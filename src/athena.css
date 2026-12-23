@@ -42,7 +42,7 @@ html.suite-translating body { visibility: hidden; }
 :root, .app-navigation { --sidebar-width: var(--rail-drag, 256px); --sidebar-mobile-width: 256px; }
 .app-name { white-space: nowrap; }
 .app-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
-.app-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font: 500 10px/12px var(--font-mono); letter-spacing: .04em; }
+.app-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font: 500 10px/12px var(--font-sans); letter-spacing: .06em; }
 /* visibility only waits when it hides: an opening drawer takes the focus at once. */
 .app-navigation > nav { transition-property: translate, width; }
 html[data-rail="hidden"] .app-navigation > nav { transition-property: translate, width, visibility; translate: -100%; visibility: hidden; }
@@ -121,7 +121,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 @media (prefers-color-scheme: light) { html:not([data-theme]) .athena-statue { filter: brightness(1.25) invert(1); mix-blend-mode: multiply; } }
 .sign-in-column .app-picture { width: 160px; height: 160px; }
 .sign-in-app-name { padding-block: 4px; font-weight: 600; }
-.sign-in-app-name small { color: var(--muted-foreground); font: 500 11px/16px var(--font-mono); letter-spacing: .04em; }
+.sign-in-app-name small { color: var(--muted-foreground); font: 500 11px/16px var(--font-sans); letter-spacing: .06em; }
 .public-entry { display: grid; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border); }
 .password-form { display: grid; gap: 16px; max-width: 40rem; }
 .field-help { color: var(--muted-foreground); }
