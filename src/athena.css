@@ -135,6 +135,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .boot-status[data-failed] { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--destructive); }
 /* The count comes with the results: its line is there before. */
 #search-result-count { min-height: 20px; }
+.search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: inherit; }
 .state-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px; }
 .empty > .state-actions { max-width: 32rem; }
 
@@ -149,7 +150,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
 .item-list .item > section > :is(h2, h3) { display: block; overflow: visible; }
-.item-list :is(h2, h3) a:hover, .library-card :is(h2, h3) a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .item-list :is(h2, h3) a:hover, .library-card :is(h2, h3) a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .guide-footer, .card-links, .search-result__tail, .search-result__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 
 /* One line of facts: kind, author, date. A row that wraps never starts with the separator: it is cut off at the left edge. */
@@ -161,7 +162,6 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 
 .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list:empty { display: none; }
-.tag-chip:hover { color: var(--foreground); }
 
 /* Home */
 .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); align-items: center; margin-bottom: 8px; background: var(--card); }
@@ -194,7 +194,6 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .guide-topic-more-menu[open] { flex-basis: 100%; }
 .guide-topic-rest { gap: 4px; padding-top: 4px; }
 .guide-topic-picker > summary { display: none; }
-@media (forced-colors: active) { .guide-topic-bar a[aria-current] { border-color: Highlight; } }
 
 /* Descargas */
 .catalog-item > section { gap: 2px; }
@@ -233,6 +232,12 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
   .guide-topic-picker > summary { display: inline-flex; }
   .guide-topic-picker > .download-jumps { padding-top: 8px; }
   .catalog-item > section { flex-basis: 100%; }
+}
+/* These two show their state only with a fill, which this mode takes away. */
+@media (forced-colors: active) {
+  .guide-topic-bar a[aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .guide-topic-bar a[aria-current] > .topic-count { color: inherit; }
+  .search-result mark { background: Mark; color: MarkText; forced-color-adjust: none; }
 }
 /* Phones: 44 px for the finger. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (width < 48rem) {
