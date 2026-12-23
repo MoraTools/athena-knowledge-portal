@@ -874,13 +874,13 @@ class PortalTests(TestCase):
         self.assertEqual(entry['prose'], 'T Importante No reintente.\nCuando cambia.')
 
     def test_article_tools_edit_and_export_links(self):
-        export = '<a class="copy-page copy-page--ghost" href="/content/first-guide.pdf" download>'
+        export = '<a class="btn copy-page" data-variant="outline" data-icon="file-text" href="/content/first-guide.pdf" download>'
         self.client.force_login(self.reader)
         body = self.client.get('/content/first-guide.md').content.decode()
         self.assertIn(f'\n\n<div class="article-tools">{export}', body)
         self.assertNotIn('Editar artículo', body)
         self.client.force_login(self.admin)
-        edit = f'<a class="copy-page copy-page--ghost" href="/admin/athena/article/{self.article.pk}/change/">'
+        edit = f'<a class="btn copy-page" data-variant="outline" data-icon="pencil" href="/admin/athena/article/{self.article.pk}/change/">'
         self.assertRegex(self.client.get('/content/first-guide.md').content.decode(),
                          rf'\n<div class="article-tools">{re.escape(edit)}.*Editar artículo</span></a>{re.escape(export)}.*</div>\n$')
         Article.objects.filter(pk=self.article.pk).update(pdf_only=True)

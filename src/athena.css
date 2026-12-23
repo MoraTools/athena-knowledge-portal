@@ -206,7 +206,6 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .catalog-item small { font-variant-numeric: tabular-nums; }
 .catalog-item .release-notes { white-space: nowrap; }
 .download-permalink { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 12px 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
-.permalink-copy:not(.copied) > .icon + .icon, .permalink-copy.copied > .icon:first-child { display: none; }
 .download-archive > summary { margin: 0 0 12px 2px; }
 .download-archive > h3 { padding: 12px; border-top: 1px solid var(--border); background: var(--muted); font-weight: 500; }
 .download-archive[open] .archive-closed, .download-archive:not([open]) .archive-open { display: none; }
@@ -251,8 +250,188 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 }
 
 /* ---------- Article ---------- */
+/* The text needs only the class reading-text: the preview of the editor uses the same rules. --measure is a length in the
+   font of the text, so a heading wraps where the text does. */
+@property --measure { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.reading-text { --measure: 70ch; max-width: none; font-size: 17px; }
+.reading-text > :where(:not(.table-container, .pdf-viewer, .html-article-frame)) { max-width: min(var(--measure), 100%); }
+/* The sizes of the kit are for 14 px text. */
+.reading-text > :is(h1, .page-title) { font-size: 40px; line-height: 46px; }
+.reading-text h2 { font: 600 30px/36px var(--font-page-title); font-variant-numeric: lining-nums; }
+.reading-text :is(h3, h4, h5, h6) { font-size: 18px; font-weight: 600; line-height: 24px; }
+.reading-text h4 { font-size: 20px; line-height: 28px; }
+.reading-text :is(h5, h6) { font-size: 16px; }
+.reading-text > :is(h4, h5, h6) { margin-top: 24px; }
+.reading-text > :is(h4, h5, h6) + * { margin-top: 8px; }
+/* A details element that an author wrote. */
+@media (width < 48rem), (pointer: coarse) { .reading-text > details > summary { padding-block: 8px; } }
+@container page (width < 36rem) { .reading-text > :is(h1, .page-title) { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
+@container page (width < 20rem) { .reading-text > :is(h1, .page-title) { font-size: 28px; line-height: 34px; } }
+
+/* A wide code block or table in a list scrolls in itself, not the page. */
+.reading-text :is(ul, ol) { grid-template-columns: minmax(0, 1fr); }
+/* Parts inside a list, a quote or a notice, which the kit does not style. */
+.reading-text :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
+.reading-text li > :is(ul, ol) { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
+.reading-text li > ul { list-style: circle; }
+.reading-text :is(li, blockquote, .callout) > ol { list-style: decimal; }
+.reading-text :is(blockquote, .callout) > :is(ul, ol) { padding-inline-start: 20px; }
+.reading-text :is(blockquote, .callout) > ul { list-style: disc; }
+.reading-text > :not(.page-tree, .guide-more, .article-meta, .article-actions) a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
+.reading-text > hr { margin-block: 32px; }
+/* A short value stays whole; app.js marks values over 24 characters .long, which may wrap anywhere. */
+.reading-text :not(pre) > code { white-space: nowrap; }
+.reading-text :not(pre) > code.long { white-space: normal; overflow-wrap: anywhere; }
+.reading-text :is(h1, h2, h3) > code { font-size: .8em; font-weight: 500; }
+.reading-text .task-list { padding-inline-start: 0; list-style: none; }
+.reading-text .task-list-item label { display: flex; align-items: flex-start; gap: 8px; }
+/* On the first line of its text. */
+.reading-text .task-list-item input { margin-top: calc((1lh - 16px) / 2); }
+
+/* Quotes, and the notices that Docsify writes for "!>", "?>" and "> [!NOTE]": the look of the kit's alert without its markup. */
+.reading-text blockquote { padding-inline-start: 16px; border-inline-start: 2px solid var(--input); }
+.reading-text > :is(.callout, blockquote:first-child:has(+ h1)) {
+  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+  position: relative; padding: 12px 16px 12px 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
+}
+.reading-text > :is(.important, .warning, .caution, blockquote:first-child:has(+ h1)) {
+  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+  --notice-color: var(--status-warning);
+}
+.reading-text > :is(.callout, blockquote:first-child:has(+ h1))::before {
+  content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
+  background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
+}
+
+/* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
+.reading-text .code-block { background: var(--card); font-size: 13px; }
+.reading-text .code-lang { color: var(--muted-foreground); }
+.reading-text .code-block header { padding-block: 6px 0; }
+.reading-text .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
+
+/* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
+   not inside a word. The two backgrounds are the cue: a shadow at the right edge, and a cover that moves over it at the
+   end. A background, not a mask, so the focus ring and the last column stay whole. */
+.reading-text .table-container {
+  width: fit-content; min-width: min(var(--measure), 100%); max-width: 100%;
+  background: linear-gradient(to left, var(--background) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, color-mix(in oklab, var(--foreground) 24%, transparent), transparent) right / 24px 100% no-repeat scroll;
+}
+.reading-text .table { font-size: inherit; line-height: inherit; }
+.reading-text .table :is(th, td) { white-space: normal; vertical-align: top; overflow-wrap: break-word; }
+.reading-text .table th { vertical-align: middle; }
+.reading-text th[align="right"] { text-align: end; }
+.reading-text th[align="center"] { text-align: center; }
+.reading-text .table code { overflow-wrap: normal; white-space: nowrap; }
+.reading-text td[data-width="long"] { min-width: 30ch; }
+.reading-text td[data-width="text"] { min-width: 14ch; }
+@container page (width < 36rem) { .reading-text td[data-width="text"] { min-width: 0; } }
+/* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
+.table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
+.table-sort > [lang] { flex: 1; }
+@media (width > 48rem) and (not (pointer: coarse)) { .table-sort { min-height: 32px; } }
+.table-sort-direction { color: var(--muted-foreground); }
+[aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
+
+/* An image is a button that opens the viewer. */
+.reading-text video { display: block; width: 100%; border-radius: var(--radius); }
+.figure-zoom { display: block; max-width: 100%; cursor: zoom-in; }
+
+/* Article head: actions, facts, topics. The dots are drawn; the one that starts a row is cut off. */
+.article-meta { --separator: 20px; display: flex; flex-wrap: wrap; row-gap: 4px; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(-8px -8px -8px calc(var(--separator) - 6px)); font-size: 14px; line-height: 20px; }
+.article-meta > :not(.article-meta__tags)::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
+.article-meta > .article-meta__tags { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 4px; padding-inline-start: var(--separator); }
+/* Two rows of topics: 44 px for the finger without overlap, as in the lists. */
+@media (width < 48rem), (pointer: coarse) { .article-meta > .article-meta__tags { row-gap: 24px; } }
+.reading-text > h1 + .article-meta { margin-top: 8px; }
+/* The place of the facts and the topics (8 + 44 + 16 px) until they are loaded. */
+.reading-text > h1[data-meta="pending"] { margin-bottom: 68px; }
+.article-meta .badge { color: var(--foreground); text-decoration: none; }
+.article-access { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.reading-text > .article-actions + * { margin-top: 24px; }
+.copy-page__short { display: none; }
+/* A narrow reader shows an icon and a short word; the full label stays as the accessible name. */
+@container page (width < 36rem) {
+  .article-actions .copy-page__short { display: inline; }
+  .article-actions .copy-page > span:not(.copy-page__short) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Text left, page tree right; without a tree the text has the whole width. */
+.reading-columns { width: 100%; max-width: 1320px; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
+@container page (width >= 52rem) {
+  .has-page-tree .reading-columns { grid-template-columns: minmax(0, 1fr) 224px; gap: 32px; }
+  .page-tree { position: sticky; max-height: calc(100dvh - var(--top-bar-height) - 48px); overflow-y: auto; }
+}
+.page-tree a { font-size: 14px; line-height: 20px; }
+.page-tree__level-2 > a:not([aria-current]) { color: var(--foreground); }
+.page-tree__level-3 > a { padding-inline-start: 28px; }
+
+/* "Más en": other guides of the same topic */
+.reading-text > .guide-more { margin-top: 48px; }
+.guide-more > * + * { margin-top: 16px; }
+.guide-more .item a:hover { text-decoration: underline; }
+.guide-more .article-meta { -webkit-line-clamp: none; }
 
 /* ---------- Viewers ---------- */
+/* The PDF and the HTML article use the full width of the reader. */
+.pdf-viewer > * + * { margin-top: 8px; }
+.pdf-viewer__meta { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.pdf-viewer iframe { display: block; width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+/* The sandboxed frame grows to the height that its bridge reports, and stays hidden until then. */
+.html-article-frame { display: block; width: 100%; height: 240px; background: var(--background); visibility: hidden; }
+.html-article-frame.is-ready { visibility: visible; }
+/* A narrow reader: the place of the closed page tree (16 + 44 + 16 px) until the frame has reported its headings. */
+@container page (width < 52rem) { .reading-text:has(> [data-outline="pending"]) > .article-actions { margin-top: 76px; } }
+
+/* Image viewer: a modal dialog over the whole window. The image area is dark in both themes, the bar and the foot follow
+   the theme (app.js sets data-theme on these parts; color-scheme picks the value of each variable). */
+html:has(.image-viewer[open]) { overflow: hidden; }
+.image-viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; grid-template: "bar bar bar" auto "previous stage next" minmax(0, 1fr) "caption caption caption" auto / 72px minmax(0, 1fr) 72px; background: var(--sidebar); color: var(--foreground); overscroll-behavior: contain; }
+.image-viewer[open] { display: grid; }
+.image-viewer::backdrop { background: transparent; }
+.image-viewer [data-theme="light"] { color-scheme: light; }
+.image-viewer[data-theme="dark"], .image-viewer [data-theme="dark"] { color-scheme: dark; }
+.image-viewer__bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+.image-viewer__counter { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.image-viewer__size { margin-inline-start: auto; }
+.image-viewer__size[aria-pressed="true"] { border-color: var(--ring); background-color: color-mix(in oklab, var(--primary) 15%, var(--card)); }
+/* color here, not only in the narrow bar: the step buttons take the theme of this part, not of the dark dialog. */
+.image-viewer__foot { display: contents; color: var(--foreground); }
+.image-viewer__step { align-self: center; justify-self: center; width: 44px; height: 44px; }
+.image-viewer__prev { grid-area: previous; }
+.image-viewer__next { grid-area: next; }
+.image-viewer__stage { grid-area: stage; display: flex; min-width: 0; min-height: 0; padding-block: 16px; overflow: hidden; touch-action: pinch-zoom; }
+.image-viewer__image { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; cursor: zoom-in; user-select: none; }
+.image-viewer__stage.is-loading .image-viewer__image { opacity: 0; }
+.image-viewer__stage:has(.image-viewer__error:not([hidden])) .image-viewer__image { display: none; }
+.image-viewer__error { max-width: 40ch; margin: auto; color: var(--muted-foreground); text-align: center; }
+.image-viewer.is-real .image-viewer__stage { padding: 0; overflow: auto; cursor: grab; touch-action: auto; }
+.image-viewer.is-real .image-viewer__stage.is-dragging { cursor: grabbing; }
+.image-viewer.is-real .image-viewer__image { max-width: none; max-height: none; cursor: inherit; }
+.image-viewer__caption { grid-area: caption; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); color: var(--foreground); text-align: center; text-wrap: pretty; }
+@media (width < 48rem) {
+  .image-viewer { grid-template: "bar" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+  .image-viewer__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Without its label a button is as narrow as its icon. */
+  .image-viewer .btn { min-width: 44px; }
+  .image-viewer__stage { padding: 8px; }
+  .image-viewer__foot { grid-area: foot; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+  .image-viewer__next { margin-inline-start: auto; }
+  .image-viewer__caption { flex: 1; min-width: 0; padding: 0; border: 0; }
+}
+
+/* High contrast: a pressed button that differs only by its fill, and an icon that is a mask over a color. */
+@media (forced-colors: active) {
+  .image-viewer__size[aria-pressed="true"] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .reading-text > :is(.callout, blockquote:first-child:has(+ h1))::before { background: CanvasText; }
+}
+
+@media print {
+  .page-tree, .article-actions, .code-copy, .table-sort-direction, .guide-more { display: none; }
+  .reading-text .table-container { width: auto; overflow: visible; background: none; }
+  .reading-text td[data-width] { min-width: 0; }
+  .reading-text pre { white-space: pre-wrap; overflow-wrap: anywhere; mask: none; }
+  .reading-text pre > code { min-width: 0; }
+}
 
 /* ---------- Admin lists and forms ---------- */
 

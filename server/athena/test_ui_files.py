@@ -46,7 +46,7 @@ class UiFileTests(TestCase):
     def test_other_hashes_and_paths_are_not_found_and_not_stored(self):
         digest = ui_files.load()[0]
         for path in ['/ui/0000000000000000/athena.css', f'/ui/{digest}/ui-kit/ui-kit.js', f'/ui/{digest}/ui-kit/ui-kit-extra.css',
-                     f'/ui/{digest}/ui-kit/ui-kit-chart.js', f'/ui/{digest}/ui-kit/ui-kit-date-picker.js', f'/ui/{digest}/styles.css',
+                     f'/ui/{digest}/ui-kit/ui-kit-chart.js', f'/ui/{digest}/ui-kit/ui-kit-date-picker.js',
                      f'/ui/{digest}/../assets/boot.js', f'/ui/{digest}/ui-kit/../athena.css', f'/ui/{digest}/ui-kit/']:
             with self.subTest(path=path):
                 response = Client().get(path)

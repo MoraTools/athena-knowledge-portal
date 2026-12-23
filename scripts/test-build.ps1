@@ -52,7 +52,7 @@ try {
     $indexHtml = [IO.File]::ReadAllText((Join-Path $dist 'index.html'), [Text.Encoding]::UTF8)
     $firstGuide = [IO.File]::ReadAllText((Join-Path $dist 'content\guide-001.md'), [Text.Encoding]::UTF8)
     $appScript = [IO.File]::ReadAllText((Join-Path $dist 'app.js'), [Text.Encoding]::UTF8)
-    $styles = [IO.File]::ReadAllText((Join-Path $dist 'styles.css'), [Text.Encoding]::UTF8)
+    $styles = [IO.File]::ReadAllText((Join-Path $dist 'athena.css'), [Text.Encoding]::UTF8)
     if ($contentCount -ne $GuideCount) { throw "Expected $GuideCount content routes, found $contentCount." }
     if ([regex]::Matches($guides, 'class="library-card"').Count -ne ($GuideCount + 1)) { throw 'The Guides card count is incorrect.' }
     if ($config -match 'ATHENA_SEARCH_PATHS|namespace:\s*''athena-v3''') { throw 'The retired Docsify search configuration remains.' }

@@ -17,7 +17,7 @@ if (-not $dist.StartsWith($project, [StringComparison]::OrdinalIgnoreCase)) { th
 if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $dist, (Join-Path $dist 'content'), (Join-Path $dist 'vendor'), (Join-Path $dist 'fonts'), (Join-Path $dist 'assets'), (Join-Path $dist 'pdf') | Out-Null
 
-Copy-Item -LiteralPath (Join-Path $project 'src\index.html'), (Join-Path $project 'src\styles.css'), (Join-Path $project 'src\config.js'), (Join-Path $project 'src\app.js'), (Join-Path $project 'src\request-access.html'), (Join-Path $project 'src\_headers') -Destination $dist
+Copy-Item -LiteralPath (Join-Path $project 'src\index.html'), (Join-Path $project 'src\athena.css'), (Join-Path $project 'src\config.js'), (Join-Path $project 'src\app.js'), (Join-Path $project 'src\request-access.html'), (Join-Path $project 'src\_headers') -Destination $dist
 Copy-Item -LiteralPath (Join-Path $project 'node_modules\docsify\dist\docsify.min.js') -Destination (Join-Path $dist 'vendor\docsify.min.js')
 Copy-Item -LiteralPath (Join-Path $project 'node_modules\dompurify\dist\purify.min.js') -Destination (Join-Path $dist 'vendor\purify.min.js')
 # Athena overrides this theme's v5-compatible content, heading and table selectors.
