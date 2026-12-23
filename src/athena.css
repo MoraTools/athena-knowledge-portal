@@ -129,6 +129,117 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .field-errors { color: var(--destructive); }
 
 /* ---------- Reader lists ---------- */
+/* Docsify renders a page into one <article>: its parts stand in the grid of the kit's page. */
+.markdown-section:not(.reading-text) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.boot-status { color: var(--muted-foreground); }
+.boot-status[data-failed] { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--destructive); }
+/* The count comes with the results: its line is there before. */
+#search-result-count { min-height: 20px; }
+.state-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px; }
+.empty > .state-actions { max-width: 32rem; }
+
+/* Rows of the kit's .item in a .card.table-panel, one line between them. */
+.item-list > h2, .stacked > h2 { font-weight: 600; }
+.item-list > h2 { padding: 12px; }
+.item-list .item { border: 0; border-radius: 0; column-gap: 16px; row-gap: 4px; }
+.item-list .item:not([hidden]) ~ .item, .item-list > :is(h2, p) ~ .item, .download-archive > .item { border-top: 1px solid var(--border); }
+.item-list > .table-footer { padding-inline: 2px; background: none; }
+@media (hover: hover) { .item-list .item:hover { background: color-mix(in oklab, var(--muted) 50%, transparent); } }
+.item-list :is(h2, h3, .item):focus-visible { outline-offset: -2px; }
+.item-list .item > section { min-width: 0; }
+.item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
+.item-list .item > section > :is(h2, h3) { display: block; overflow: visible; }
+.item-list :is(h2, h3) a:hover, .library-card :is(h2, h3) a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.guide-footer, .card-links, .search-result__tail, .search-result__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+
+/* One line of facts: kind, author, date. A row that wraps never starts with the separator: it is cut off at the left edge. */
+.item-meta, .search-result__meta { --separator: 16px; display: flex; flex-wrap: wrap; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(0 0 0 var(--separator)); color: var(--muted-foreground); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+:is(.item-meta, .search-result__meta) > ::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
+.page-facts.item-meta { font-size: 14px; line-height: 20px; }
+.item > :is(.item-meta, .search-result__meta, .search-result__tail) { flex-basis: 100%; }
+.guide-library .item-meta__kind { display: none; }
+
+.tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-list:empty { display: none; }
+.tag-chip:hover { color: var(--foreground); }
+
+/* Home */
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); align-items: center; margin-bottom: 8px; background: var(--card); }
+.hero-copy { min-width: 0; padding: clamp(32px, 5vw, 48px); }
+.hero .page-title { font-size: clamp(3rem, 8cqi, 6rem); line-height: 1; }
+.hero p { max-width: 38rem; color: var(--muted-foreground); font-size: 1.2rem; line-height: 1.4; }
+.hero img { width: 100%; height: 300px; object-fit: cover; }
+.portal-grid, .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.portal-card .icon { color: var(--muted-foreground); }
+@media (hover: hover) { .portal-card:hover { background: var(--muted); } }
+
+/* Cards of Herramientas and Actualizaciones */
+.library-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.library-card > footer { margin-top: auto; padding-block: 8px; }
+.library-card :is(h2, h3) { overflow-wrap: anywhere; }
+.library-card .post-summary { max-width: 75ch; }
+.timeline, .timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.timeline { gap: 24px; }
+.timeline-post > time { display: block; margin-bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* The filter can hide the last rows: the line ends at the last one that shows. */
+.history-timeline > .timeline-post:not(:has(~ .timeline-post:not([hidden])))::after { display: none; }
+
+/* Topics of Guías and sections of Descargas */
+.guide-topics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.guide-topic-bar, .download-jumps, .guide-topic-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guide-topic-pills { display: contents; }
+.topic-count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.guide-topic-bar a[aria-current] { border-color: var(--ring); background: color-mix(in oklab, var(--primary) 15%, var(--card)); }
+.guide-topic-more-menu .disclosure-button { margin-inline-start: 0; }
+.guide-topic-more-menu[open] { flex-basis: 100%; }
+.guide-topic-rest { gap: 4px; padding-top: 4px; }
+.guide-topic-picker > summary { display: none; }
+@media (forced-colors: active) { .guide-topic-bar a[aria-current] { border-color: Highlight; } }
+
+/* Descargas */
+.catalog-item > section { gap: 2px; }
+.catalog-item strong { font-weight: 500; }
+.catalog-item :is(small, code) { color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
+.catalog-item small { font-variant-numeric: tabular-nums; }
+.catalog-item .release-notes { white-space: nowrap; }
+.download-permalink { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 12px 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.permalink-copy:not(.copied) > .icon + .icon, .permalink-copy.copied > .icon:first-child { display: none; }
+.download-archive > summary { margin: 0 0 12px 2px; }
+.download-archive > h3 { padding: 12px; border-top: 1px solid var(--border); background: var(--muted); font-weight: 500; }
+.download-archive[open] .archive-closed, .download-archive:not([open]) .archive-open { display: none; }
+
+/* Mi cuenta */
+.account-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.account-grid .card > footer { flex-wrap: wrap; }
+.account-grid td:first-child { white-space: normal; overflow-wrap: anywhere; }
+
+@container page (width >= 56rem) {
+  .account-grid { grid-template-columns: 320px minmax(0, 1fr); }
+  .account-grid.no-keys { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+@container page (width < 56rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-copy { padding: 24px; }
+  .hero img { grid-row: 1; height: 160px; }
+}
+@container page (width < 40rem) {
+  .hero img { height: 120px; }
+  .hero p { font-size: 1rem; }
+  .portal-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-topic-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  /* One row that scrolls; the padding keeps the focus ring inside. */
+  .guide-topic-pills { display: flex; gap: 8px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+  .guide-topic-more-menu .disclosure-button { margin-inline-start: -10px; }
+  .guide-topic-picker > summary { display: inline-flex; }
+  .guide-topic-picker > .download-jumps { padding-top: 8px; }
+  .catalog-item > section { flex-basis: 100%; }
+}
+/* Phones: 44 px for the finger. The space above and below a title is no more than before; two rows of tags do not overlap. */
+@media (width < 48rem) {
+  .item-list .item > section > :is(h2, h3) a, .library-card :is(h2, h3) a { display: inline-block; margin-block: -12px; padding-block: 12px; }
+  :is(.item-list, .library-card) .text-link { margin-block: -8px; }
+  .tag-list { row-gap: 24px; }
+}
 
 /* ---------- Article ---------- */
 

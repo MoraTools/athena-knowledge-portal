@@ -185,7 +185,7 @@
   };
   const sourceText = new WeakMap();
   const sourceAttributes = new WeakMap();
-  const content = '.guide-title,.guide-summary,.guide-author,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.visually-hidden),.search-result__body h2,.search-result__summary,.search-result__excerpt,.library-card>h2,.library-card>p:not([class]),.post-summary,.catalog-item>div>:is(strong,code,p),.download-archive h3,.image-viewer__caption';
+  const content = '.guide-title,.guide-summary,.guide-author,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.sr-only),.search-result__body h2,.search-result__summary,.search-result__excerpt,.library-card h2,.library-card h3,.post-summary,.catalog-item>section>:is(strong,code,p),.download-archive h3,.image-viewer__caption';
   const articleUI = '.article-actions,.article-tools,.article-access,.page-tree summary,.pagination-item,.unavailable-page';
   // Admin user content: titles, names, authors, usernames, the Markdown source and the raw key.
   const adminContent = '#result_list tbody :is(.field-title,.field-name,.field-author,.field-user,.field-username,.field-filename,.field-path),.actionlist .download-file,.actionlist a,.actionlist strong,.directory-table tbody th,.directory-panel header h2,.desk-user,.key-created code,textarea,.readonly a';

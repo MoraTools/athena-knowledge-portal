@@ -161,7 +161,7 @@ function prepareGuideLibrary(library) {
         row,
         search: normalize(row.dataset.search),
         // A chip's hidden destination words (", tema de Guías") and the status chip are no tags.
-        tags: new Map(tagNodes.filter((tag) => !/\b(status|visually-hidden)\b/.test(tag.className) && isTopicTag(tag.textContent))
+        tags: new Map(tagNodes.filter((tag) => !/\b(status|sr-only)\b/.test(tag.className) && isTopicTag(tag.textContent))
           .map((tag) => [normalize(tag.textContent), tag.textContent.trim()]))
       };
     }),
@@ -185,16 +185,24 @@ function buildGuideTopics(library, state) {
   pills.className = 'guide-topic-pills';
   const formatCount = (n) => new Intl.NumberFormat(currentLang()).format(n);
 
-  const all = document.createElement('a');
-  all.className = 'guide-topic-pill';
-  all.href = '#/guides';
+  const topicLink = (item, className, variant, name) => {
+    const link = document.createElement('a');
+    link.className = 'btn ' + className;
+    Object.assign(link.dataset, { variant, size: 'sm' });
+    link.href = item ? '#/guides?id=' + item.id : '#/guides';
+    link.append(...name);
+    return link;
+  };
+  const pillParts = (label, value) => {
+    const name = document.createElement('span');
+    name.textContent = label;
+    const count = document.createElement('span');
+    count.className = 'topic-count';
+    count.textContent = formatCount(value);
+    return [name, count];
+  };
+  const all = topicLink(null, 'guide-topic-pill', 'outline', pillParts(t('Todas'), state.rows.length));
   all.dataset.all = 'true';
-  const allLabel = document.createElement('span');
-  allLabel.textContent = t('Todas');
-  const allCount = document.createElement('span');
-  allCount.className = 'topic-count';
-  allCount.textContent = formatCount(state.rows.length);
-  all.append(allLabel, allCount);
   pills.append(all);
 
   const byTopic = new Map();
@@ -220,16 +228,8 @@ function buildGuideTopics(library, state) {
 
   state.topics = new Map();
   topTopics.forEach((item) => {
-    const pill = document.createElement('a');
-    pill.className = 'guide-topic-pill';
-    pill.href = '#/guides?id=' + item.id;
+    const pill = topicLink(item, 'guide-topic-pill', 'outline', pillParts(item.label, item.count));
     pill.dataset.topic = 'true';
-    const name = document.createElement('span');
-    name.textContent = item.label;
-    const count = document.createElement('span');
-    count.className = 'topic-count';
-    count.textContent = formatCount(item.count);
-    pill.append(name, count);
     pills.append(pill);
     item.link = pill;
     state.topics.set(item.key, item);
@@ -240,14 +240,19 @@ function buildGuideTopics(library, state) {
     const more = document.createElement('details');
     more.className = 'guide-topic-more-menu';
     const summary = document.createElement('summary');
-    summary.textContent = t(formatCount(restTopics.length) + (restTopics.length === 1 ? ' tema más' : ' temas más'));
+    summary.className = 'btn disclosure-button';
+    Object.assign(summary.dataset, { variant: 'ghost', size: 'sm' });
+    const label = document.createElement('span');
+    label.textContent = t(formatCount(restTopics.length) + (restTopics.length === 1 ? ' tema más' : ' temas más'));
+    const chevron = document.createElement('span');
+    chevron.className = 'icon';
+    chevron.innerHTML = athenaIcon('chevron-down');
+    summary.append(label, chevron);
     const rest = document.createElement('div');
     rest.className = 'guide-topic-rest';
     restTopics.forEach((item) => {
-      const link = document.createElement('a');
-      link.href = '#/guides?id=' + item.id;
+      const link = topicLink(item, 'guide-topic-link', 'ghost', [item.label]);
       if (item.key) link.dataset.topic = 'true';
-      link.textContent = item.label;
       rest.append(link);
       item.link = link;
       state.topics.set(item.key, item);
@@ -258,7 +263,8 @@ function buildGuideTopics(library, state) {
   }
 
   const section = document.createElement('section');
-  section.className = 'guide-topic';
+  section.className = 'guide-topic card table-panel item-list';
+  section.dataset.size = 'sm';
   const heading = document.createElement('h2');
   heading.id = 'guide-list-heading';
   heading.tabIndex = -1;
@@ -268,7 +274,7 @@ function buildGuideTopics(library, state) {
 
   const listRows = state.rows.map((entry) => {
     const article = document.createElement('article');
-    article.className = 'guide-topic-row';
+    article.className = 'item guide-topic-row';
     article.append(entry.row.querySelector('.guide-detail').cloneNode(true), entry.row.querySelector('.item-meta').cloneNode(true));
     section.append(article);
     return { entry, article };
@@ -354,18 +360,21 @@ function showFilterActions(empty) {
   empty.querySelector('.state-actions')?.remove();
   const query = document.querySelector('#athena-search-input')?.value.trim() || '';
   if (empty.hidden || !query) return;
-  const actions = document.createElement('span');
+  const actions = document.createElement('footer');
   actions.className = 'state-actions';
   const search = document.createElement('a');
+  search.className = 'btn';
+  search.dataset.variant = 'outline';
   search.href = buildSearchHash(query, '');
   search.textContent = t('Buscar «' + query + '» en todo Athena');
   const clear = document.createElement('button');
   clear.type = 'button';
-  clear.className = 'account-button';
+  clear.className = 'btn';
+  clear.dataset.variant = 'ghost';
   clear.dataset.clearFilter = '';
   clear.textContent = t('Quitar filtro');
   actions.append(search, clear);
-  empty.append(' ', actions);
+  empty.append(actions);
 }
 
 function filterDownloads() {
@@ -406,26 +415,12 @@ function filterLibrary() {
   const cards = list ? [...list.querySelectorAll('.library-card')] : [];
   if (!cards.length) return;
   const updates = list.matches('.timeline');
-  let count = document.querySelector('#library-count');
-  if (!count) {
-    count = document.createElement('p');
-    count.id = 'library-count';
-    count.className = 'result-count';
-    count.setAttribute('role', 'status');
-    count.setAttribute('aria-live', 'polite');
-    count.setAttribute('aria-atomic', 'true');
-    list.before(count);
-    const empty = document.createElement('p');
-    empty.className = 'library-empty';
-    empty.hidden = true;
-    empty.textContent = updates ? 'No hay actualizaciones que coincidan con este filtro.' : 'No hay herramientas que coincidan con este filtro.';
-    list.after(empty);
-  }
+  const count = document.querySelector('#library-count');
   const query = normalize(searchScope === 'tool' || searchScope === 'update' ? document.querySelector('#athena-search-input')?.value || '' : '');
   let visible = 0;
   cards.forEach((card) => {
     const item = card.closest('.timeline-post') || card;
-    const text = card.dataset.search || [...card.querySelectorAll('h2, h3, .post-summary, .item-meta, .tag-list span:not(.visually-hidden)')].map((node) => node.textContent).join(' ');
+    const text = card.dataset.search || [...card.querySelectorAll('h2, h3, .post-summary, .item-meta, .tag-list span:not(.sr-only)')].map((node) => node.textContent).join(' ');
     item.hidden = Boolean(query && !normalize(text).includes(query));
     if (!item.hidden) visible += 1;
   });
@@ -783,16 +778,22 @@ function searchKindLabel(kind) {
 }
 
 function createSearchState(title, text, ...actions) {
-  const state = document.createElement('div');
-  state.className = 'search-state';
-  const heading = document.createElement('strong');
+  const state = document.createElement('section');
+  state.className = 'empty framed';
+  const header = document.createElement('header');
+  const heading = document.createElement('h2');
   heading.textContent = t(title);
   const copy = document.createElement('p');
   copy.textContent = t(text);
-  state.append(heading, copy);
+  header.append(heading, copy);
+  state.append(header);
   if (actions.length) {
-    const row = document.createElement('p');
+    const row = document.createElement('footer');
     row.className = 'state-actions';
+    actions.forEach((action) => {
+      action.className = 'btn';
+      action.dataset.variant = 'outline';
+    });
     row.append(...actions);
     state.append(row);
   }
@@ -820,14 +821,14 @@ function chipHref(tag, index) {
 // Contract 2 (round 6): after the tag, hidden words say where the chip goes, for screen readers.
 function chipDestination(href) {
   const words = document.createElement('span');
-  words.className = 'visually-hidden';
+  words.className = 'sr-only';
   words.textContent = t(href.startsWith('#/guides') ? ', tema de Guías' : ', buscar en Athena');
   return words;
 }
 
 function createSearchResult(entry, terms, index) {
   const article = document.createElement('article');
-  article.className = 'search-result';
+  article.className = 'item search-result';
 
   const meta = document.createElement('p');
   meta.className = 'search-result__meta';
@@ -844,18 +845,19 @@ function createSearchResult(entry, terms, index) {
       const tag = document.createElement('span');
       tag.lang = 'es';
       tag.textContent = value;
+      const badge = entry.kind === 'download' ? tag : document.createElement('a');
+      badge.className = entry.kind === 'download' ? 'badge' : 'badge tag-chip';
+      badge.dataset.variant = 'outline';
       // Contracts 4 and 7: a chip is a link to its topic or a search; a download's section and file type are no topics.
       if (entry.kind === 'download') return tags.append(tag);
-      const link = document.createElement('a');
-      link.className = 'tag-chip';
-      link.href = chipHref(value, index);
-      link.append(tag, chipDestination(link.href));
-      tags.append(link);
+      badge.href = chipHref(value, index);
+      badge.append(tag, chipDestination(badge.href));
+      tags.append(badge);
     });
     tail.append(tags);
   }
 
-  const body = document.createElement('div');
+  const body = document.createElement('section');
   body.className = 'search-result__body';
   const title = document.createElement('h2');
   const titleLink = document.createElement('a');
@@ -893,12 +895,14 @@ function createSearchResult(entry, terms, index) {
   actions.className = 'search-result__actions';
   if (snippet.heading && entry.route.startsWith('#/')) {
     const section = document.createElement('a');
+    section.className = 'text-link';
     section.href = entry.route + '?id=' + encodeURIComponent(snippet.heading.id);
     section.textContent = t('Ir a:') + ' ' + snippet.heading.title;
     actions.append(section);
   }
   if (entry.pdf && entry.kind !== 'pdf') {
     const pdf = document.createElement('a');
+    pdf.className = 'text-link';
     pdf.href = entry.pdf;
     pdf.target = '_blank';
     pdf.rel = 'noreferrer';
@@ -926,7 +930,9 @@ function noResultsState(query, type) {
   if (document.querySelector('#rail a[href="#/content/contributing"]')) {
     const contribute = document.createElement('p');
     contribute.className = 'search-contribute';
-    contribute.append(t('¿Falta una guía?') + ' ', stateLink('Cómo contribuir', '#/content/contributing'));
+    const link = stateLink('Cómo contribuir', '#/content/contributing');
+    link.className = 'text-link';
+    contribute.append(t('¿Falta una guía?') + ' ', link);
     state.append(contribute);
   }
   return state;
@@ -964,7 +970,7 @@ async function renderSearchPage() {
   const terms = searchTerms(query);
   typeSelect.value = type;
 
-  count.classList.remove('visually-hidden');
+  count.classList.remove('sr-only');
   if (!terms.length) {
     labelSearchTypes(typeSelect, null);
     count.textContent = '';
@@ -990,21 +996,21 @@ async function renderSearchPage() {
     labelSearchTypes(typeSelect, found);
     count.textContent = searchCountText(found, type);
     // "Sin resultados" says it on screen; the status still announces the zero.
-    count.classList.toggle('visually-hidden', !matches.length);
+    count.classList.toggle('sr-only', !matches.length);
     if (!matches.length) {
       results.replaceChildren(noResultsState(query, type));
       return;
     }
-    const fragment = document.createDocumentFragment();
-    matches.forEach(({ entry }) => fragment.append(createSearchResult(entry, terms, index)));
-    results.replaceChildren(fragment);
+    const list = document.createElement('div');
+    list.className = 'card table-panel item-list';
+    list.append(...matches.map(({ entry }) => createSearchResult(entry, terms, index)));
+    results.replaceChildren(list);
   } catch {
     if (version !== searchRenderVersion || !results.isConnected) return;
     labelSearchTypes(typeSelect, null);
     count.textContent = '';
     const retry = document.createElement('button');
     retry.type = 'button';
-    retry.className = 'account-button';
     retry.textContent = t('Reintentar');
     // loadSearchIndex forgets a failed request, so this asks the server again. The button goes away, so keyboard
     // focus moves to the result count, a status that announces the outcome.
@@ -1248,7 +1254,7 @@ function buildGuideMore(entry, index) {
 // The interface may be English; articles, their titles, excerpts and tags are Spanish. A file row's size · date line, with
 // its "Notas de la versión" link, is interface text.
 const SPANISH_CONTENT = '.guide-title,.guide-summary,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],'
-  + '.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.visually-hidden),.library-card>:is(h2,h3),.library-card>p:not([class]),.post-summary,.catalog-item>div>:is(strong,code,p),.download-archive h3';
+  + '.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.sr-only),.library-card h2,.library-card h3,.post-summary,.catalog-item>section>:is(strong,code,p),.download-archive h3';
 
 function markSpanishContent() {
   document.querySelectorAll(SPANISH_CONTENT).forEach((node) => { node.lang = 'es'; });
@@ -1724,8 +1730,9 @@ function buildPermalinkCopy() {
   if (!link || link.parentElement.querySelector('.permalink-copy')) return;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'copy-page permalink-copy';
-  button.innerHTML = COPY_ICONS;
+  button.className = 'btn permalink-copy';
+  Object.assign(button.dataset, { variant: 'outline', size: 'sm' });
+  button.innerHTML = athenaIcon('copy') + athenaIcon('check');
   const label = document.createElement('span');
   label.textContent = t('Copiar enlace');
   button.append(label);

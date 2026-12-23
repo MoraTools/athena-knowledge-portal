@@ -1,0 +1,1 @@
+<span class="badge status" data-variant="outline" data-status="{% if article.status == 'stable' %}ok{% elif article.status == 'alpha' %}warning{% endif %}">{{ article.get_status_display }}</span>
