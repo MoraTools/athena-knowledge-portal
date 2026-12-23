@@ -325,7 +325,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
 .reading-text .code-block { background: var(--card); font-size: 13px; }
 .reading-text .code-lang { color: var(--muted-foreground); }
-.reading-text .code-block header { padding-block: 6px 0; }
+.reading-text .code-block header { position: relative; z-index: 1; padding-block: 6px 0; } /* Above the code: its box covered the lowest 5 px of the button. */
 .reading-text .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
 
 /* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
