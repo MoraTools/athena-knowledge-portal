@@ -163,7 +163,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .sort-priority { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
 .state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .state-next { color: var(--muted-foreground); font-weight: 400; }
-td > .state-next { display: block; min-width: 9rem; margin-top: 2px; white-space: normal; }
+td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-space: normal; }
 .page-facts :is(a, code) { color: var(--link-text); }
 .page-facts code { color: inherit; font-family: var(--font-mono); font-size: 13px; }
 /* A menu of links: the filters of a list, the other actions of the editor */
@@ -191,9 +191,8 @@ td > .state-next { display: block; min-width: 9rem; margin-top: 2px; white-space
 .field[data-orientation="horizontal"]:has(> .field-help) { flex-wrap: wrap; }
 .field[data-orientation="horizontal"] > :is(.field-help, .field-errors) { flex: 1 0 100%; }
 .field > .readonly { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
-.file-upload { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .field-sha256 > .readonly { font-family: var(--font-mono); }
-.field-help { font-size: 13px; line-height: 20px; }
+.field-help { font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .field .related-widget-wrapper { display: flex; align-items: center; gap: 4px; }
 .field .related-widget-wrapper > select:not([multiple]) { flex: 1; min-width: 0; }
 .form-action-bar { flex-wrap: wrap; }
@@ -212,6 +211,12 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .calendarbox, .clockbox { background: var(--card); }
 .calendar table, .calendar :is(th, td.nonday) { background: none; }
 .calendar caption, :is(.calendarbox, .clockbox) h2 { background: var(--muted); color: var(--foreground); }
+@media (width < 48rem) {
+  .selector ul.selector-chooser { width: auto; height: auto; background: none; }
+  /* A transparent border around the icon: 44 px to touch. */
+  :is(.selector-add, .selector-remove) { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
+  :is(.selector-chooseall, .selector-clearall) { height: 44px; border: solid transparent; border-width: 14px 0; background-clip: padding-box; }
+}
 :is(.calendar td, .timelist) a:is(:hover, :focus), .calendar td.selected a { background: var(--primary); color: var(--primary-foreground); }
 
 /* Delete pages, home, app page, new key */
@@ -219,7 +224,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .object-list ul { padding-inline-start: 20px; list-style: disc; }
 .object-list a { color: var(--link-text); }
 .activity, .app-list { max-width: 44rem; }
-.key-created { display: grid; gap: 16px; max-width: 60rem; }
+.key-created { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 60rem; }
 .key-created dt { margin: 16px 0 6px; font-weight: 500; }
 .key-created .secret { user-select: all; }
 .key-created pre:has(#raw-key) { font-size: 16px; }
@@ -347,6 +352,7 @@ html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-detai
   .work-area-toolbar > .desk-title { flex-basis: 100%; }
   .work-area-toolbar > .work-area-tools { width: 100%; }
   .work-area-tools > .desk-save { margin-inline-start: auto; }
+  .desk-overflow > .desk-menu { inset-inline: 0 auto; }
   .desk-title .form-row { flex-direction: column; align-items: stretch; gap: 4px; }
   .desk-title #id_title { flex: none; }
   .desk-mobile-tabs { display: flex; padding: 8px var(--page-padding); }
