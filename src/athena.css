@@ -100,6 +100,7 @@ body:not(.home-view) .access-label { display: none; }
 @media (width < 48rem) {
   /* The search has its own row: 44 px controls, 4 px between and around the rows. */
   html.has-top-bar-search { --top-bar-height: 101px; }
+  .has-top-bar-search .app-navigation { --top-bar-height: 48px; }
   .has-top-bar-search .top-bar { flex-wrap: wrap; align-content: center; row-gap: 4px; }
   .top-bar .breadcrumb { flex: 1 1 0; }
   .top-bar .athena-search { order: 1; flex: 1 1 100%; }
