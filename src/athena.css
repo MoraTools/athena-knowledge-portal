@@ -224,6 +224,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .object-list ul { padding-inline-start: 20px; list-style: disc; }
 .object-list a { color: var(--link-text); }
 .activity, .app-list { max-width: 44rem; }
+.app-list .wrapping-cell { min-width: 0; }
 .key-created { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 60rem; }
 .key-created dt { margin: 16px 0 6px; font-weight: 500; }
 .key-created .secret { user-select: all; }
