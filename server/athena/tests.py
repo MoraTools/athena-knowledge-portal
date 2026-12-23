@@ -266,7 +266,7 @@ class PortalTests(TestCase):
         for bad in ['[]', '{"published":"false"}', '{"pdf_only":"true"}', '{"tags":"wrong"}', '{"unexpected":"value"}']:
             self.assertEqual(self.client.post('/api/v1/articles/', bad, content_type='application/json', **headers).status_code, 400)
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get('/admin/'), 'athena/admin.css')
+        self.assertContains(self.client.get('/admin/'), '/athena.css">')
 
     def test_user_directory(self):
         url = '/admin/auth/user/'
@@ -579,13 +579,12 @@ class PortalTests(TestCase):
             if user:
                 self.client.force_login(user)
             shell = self.client.get('/').content.decode()
-            header = shell.split('<header class="reader-command">', 1)[1].split('</header>', 1)[0]
+            header = shell.split('<header class="top-bar">', 1)[1].split('</header>', 1)[0]
             self.assertEqual(shell.count('type="search"'), 1)
             self.assertIn('id="athena-search-input"', header)
-            self.assertIn('class="command-crumbs"', header)
-            self.assertIn('class="command-parent"', header)
+            self.assertIn('<nav class="breadcrumb reader-breadcrumb" aria-label="Ruta de navegación">', header)
             self.assertIn('id="search-scope"', header)
-            self.assertIn('href="#main"', shell)
+            self.assertIn('href="#page-content"', shell)
             for removed in ['rail-search-slot', 'rail-search-button', 'command-title', 'command-crumb"', 'athena-search-template']:
                 self.assertNotIn(removed, shell)
             for route in ['/README.md', '/guides.md', '/tools.md', '/updates.md', '/search.md']:
@@ -1095,7 +1094,7 @@ class PortalTests(TestCase):
         ])
         self.assertEqual(sidebar_links(self.admin)[3][1][:3], [('Administración', '/admin/'), ('API para agentes', '/#/api'),
                                                              ('Artículos', '/admin/athena/article/')])
-        item = '<a class="rail-item" href="{}"{}><span class="rail-label">{}</span></a>'.format
+        item = '<a href="{}"{}><span class="navigation-label">{}</span></a>'.format
         reader_links = [item('/', '', 'Inicio'), item('/#/guides', '', 'Guías'), item('/#/content/contributing', '', 'Contribuir'),
                         item('/#/account', '', 'Mi cuenta')]
         for path in ['/admin/', '/admin/auth/user/', '/admin/athena/article/', '/admin/athena/apikey/', '/admin/athena/download/']:
@@ -1109,21 +1108,20 @@ class PortalTests(TestCase):
             for link in reader_links + [item('/#/api', '', 'API para agentes'), '>Artículos</span></a>', '>Claves de API</span></a>']:
                 self.assertContains(response, link, html=False)
             page = response.content.decode()
-            labels = re.findall(r'<p class="rail-group-label"[^>]*>([^<]+)</p>', page)
+            labels = re.findall(r'<h3 id="rail-group-\d">([^<]+)</h3>', page)
             self.assertEqual(labels, ['Biblioteca', 'Participar', 'Cuenta', 'Administración'])
-            admin_group = page[page.index('>Administración</p>'):]
+            admin_group = page[page.index('>Administración</h3>'):]
             self.assertLess(admin_group.index('>API para agentes</span>'), admin_group.index('>Artículos</span>'))
-            self.assertEqual(page.count('aria-current="page"'), 1)
+            self.assertEqual(page.split('</aside>')[0].count('aria-current="page"'), 1)
         self.assertContains(response, item('/admin/', '', 'Administración'))
         self.assertContains(self.client.get('/admin/auth/user/'), item('/admin/auth/user/', ' aria-current="page"', 'Usuarios'))
         self.assertContains(self.client.get('/admin/'), item('/admin/', ' aria-current="page"', 'Administración'))
         self.assertContains(self.client.get('/admin/athena/article/add/'),
                             item('/admin/athena/article/', ' aria-current="page"', 'Artículos'))
-        self.assertNotContains(self.client.get('/admin/auth/user/add/?_popup=1'), 'class="rail"')
+        self.assertNotContains(self.client.get('/admin/auth/user/add/?_popup=1'), 'id="rail"')
         response = Client().get('/admin/login/')
-        self.assertContains(response, 'id="header"')
-        self.assertContains(response, '<a class="site-brand" href="/">ATHENA</a>')
-        self.assertContains(response, '<a class="site-section" href="/admin/">Administración</a>')
+        self.assertContains(response, '<h1 class="page-title"><a href="/">ATHENA</a></h1>')
+        self.assertContains(response, '<a class="text-link" href="/admin/">Administración</a>')
 
     def test_sidebar_uses_feed_label_for_spanish_and_english(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -1142,7 +1140,7 @@ class PortalTests(TestCase):
                     self.assertIn(('Actualizaciones', '/#/updates'), dict(sidebar_links(self.admin))['Biblioteca'])
                     self.client.force_login(self.admin)
                     admin = self.client.get('/admin/')
-                    self.assertContains(admin, '<a class="rail-item" href="/#/updates"><span class="rail-label">Actualizaciones</span></a>')
+                    self.assertContains(admin, '<a href="/#/updates"><span class="navigation-label">Actualizaciones</span></a>')
                     self.assertNotContains(admin, '>Updates</span>')
 
     def test_changelist_uses_text_pills(self):
@@ -1211,29 +1209,30 @@ class PortalTests(TestCase):
 
     def test_account_redirects_and_password_pages(self):
         self.assertRedirects(self.client.get('/accounts/profile/'), '/#/account', fetch_redirect_response=False)
-        self.assertNotContains(self.client.get('/accounts/login/'), 'class="rail"')
+        self.assertNotContains(self.client.get('/accounts/login/'), 'id="rail"')
         self.client.force_login(self.reader)
         response = self.client.get('/accounts/password_change/')
-        self.assertContains(response, 'class="rail"')
-        self.assertContains(response, '<a class="rail-item" href="/#/account" aria-current="page">', html=False)
-        # Round 4 #9: the crumbs are a list (the › comes from CSS), and plain labels without Django's colon.
-        self.assertContains(response, '<ol class="command-crumbs"><li><a href="/">Athena</a></li><li><a href="/#/account">Mi cuenta</a></li>'
-                                      '<li aria-current="page">Cambiar contraseña</li></ol>', html=False)
+        self.assertContains(response, 'id="rail"')
+        self.assertContains(response, '<a href="/#/account" aria-current="page">', html=False)
+        # Round 4 #9: the crumbs are a list (the separators are hidden from screen readers), and plain labels without Django's colon.
+        crumbs = re.sub(r'<li aria-hidden="true">.*?</li>', '', response.content.decode().split('<nav class="breadcrumb"')[1].split('</nav>')[0])
+        self.assertIn('<ol><li><a href="/">Athena</a></li><li><a href="/#/account">Mi cuenta</a></li>'
+                      '<li><span aria-current="page">Cambiar contraseña</span></li></ol>', crumbs)
         self.assertNotContains(response, '›</span>')
         # The reader's Ctrl K chip, and the static script that gives the shortcut (no inline script: the CSP stays).
-        self.assertContains(response, 'aria-keyshortcuts="Control+k Meta+k"><kbd aria-hidden="true">Ctrl K</kbd>', html=False)
+        self.assertContains(response, '<span class="search-shortcut" data-align="end" aria-hidden="true"><kbd class="kbd">Ctrl K</kbd></span>', html=False)
         self.assertContains(response, '<script src="/static/athena/account-command.js"></script>', html=False)
         self.assertNotRegex(response.content.decode(), r'<script>|<script [^>]*>[^<]')
         for field, label in [('old_password', 'Contraseña actual'), ('new_password1', 'Contraseña nueva'),
                              ('new_password2', 'Repita la contraseña nueva')]:
             self.assertContains(response, f'<label for="id_{field}">{label}</label>', html=False)
         self.assertNotContains(response, ':</label>')
-        self.assertNotContains(self.client.get('/accounts/login/'), 'command-crumbs')
+        self.assertNotContains(self.client.get('/accounts/login/'), 'class="breadcrumb"')
         # The reader's command bar: a nav for the crumbs and a search field that reaches the reader search route.
-        self.assertContains(response, '<header class="account-command reader-command">', html=False)
-        self.assertContains(response, '<nav class="command-lead" aria-label="Ruta de navegación">', html=False)
-        self.assertContains(response, '<form class="search athena-search" role="search" action="/" method="get">', html=False)
-        self.assertContains(response, 'name="q" type="search"', html=False)
+        self.assertContains(response, '<header class="top-bar">', html=False)
+        self.assertContains(response, '<nav class="breadcrumb" aria-label="Ruta de navegación">', html=False)
+        self.assertContains(response, '<form class="athena-search" role="search" action="/" method="get">', html=False)
+        self.assertRegex(response.content.decode(), r'<input id="athena-search-input" type="search" [^>]*aria-keyshortcuts="Control\+k Meta\+k" name="q" required>')
         self.assertRedirects(self.client.get('/', {'q': ' cola & pagos '}), '/#/search?q=cola%20%26%20pagos',
                              fetch_redirect_response=False)
         self.assertEqual(self.client.get('/', {'q': ' '}).status_code, 200)  # An empty search opens the reader.
@@ -1301,7 +1300,7 @@ class PortalTests(TestCase):
             self.assertNotIn('>Inicio</a>', page, path)
             self.assertEqual(page.count('<h1'), 1, path)
         delete = self.client.get(f'/admin/athena/article/{self.article.pk}/delete/')
-        self.assertContains(delete, '<h1>Eliminar «First guide»</h1>', html=True)
+        self.assertContains(delete, '<h1 class="page-title">Eliminar «First guide»</h1>', html=True)
         edit = self.client.get(f'/admin/athena/article/{self.article.pk}/change/')
         self.assertContains(edit, '<h1 class="visually-hidden">Editar artículo: First guide</h1>', html=True)
         self.assertContains(self.client.get('/admin/athena/article/add/'), '<h1 class="visually-hidden">Nuevo artículo</h1>', html=True)
@@ -1613,7 +1612,7 @@ class ReaderPageTests(TestCase):
 
     def test_sign_in_page_plain_heading_download_context_and_one_error_text(self):
         page = self.client.get('/accounts/login/')
-        self.assertContains(page, '<h1>Ingresar</h1>', html=True)
+        self.assertContains(page, '<h1 class="page-title">Ingresar</h1>', html=True)
         self.assertNotContains(page, 'El conocimiento del equipo')
         self.assertNotContains(page, 'Ingrese para descargar este archivo.')
         self.assertContains(self.client.get('/accounts/login/?next=/downloads/plantilla'), '<p>Ingrese para descargar este archivo.</p>', html=True)
@@ -1632,11 +1631,11 @@ class ReaderPageTests(TestCase):
             response = self.client.post('/accounts/login/', {'username': username, 'password': password})
             self.assertEqual(response.status_code, 200)
             self.assertNotContains(response, 'introduzca')
-            errors.append(re.search(r'<p class="errorlist nonfield".*?</p>', response.content.decode(), re.S)[0])
+            errors.append(re.search(r'<div class="alert" data-variant="destructive" id="login-error" role="alert">.*?<h2>(.*?)</h2></div>', response.content.decode(), re.S)[1])
             # Both fields point to the error, which is announced when the page loads.
             for name in ['username', 'password']:
                 self.assertRegex(response.content.decode(), rf'<input [^>]*aria-invalid="true" aria-describedby="login-error"[^>]*id="id_{name}"')
-        self.assertEqual(errors, ['<p class="errorlist nonfield" id="login-error" role="alert">Usuario o contraseña incorrectos.</p>'] * 3)
+        self.assertEqual(errors, ['Usuario o contraseña incorrectos.'] * 3)
         for _ in range(2):  # The fifth failure locks; the lockout keeps its own message (DL-0010).
             self.client.post('/accounts/login/', {'username': 'reader', 'password': 'wrong'})
         locked = self.client.post('/accounts/login/', {'username': 'reader', 'password': 'Reader-Example-9348!'})

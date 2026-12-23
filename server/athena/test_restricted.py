@@ -82,8 +82,8 @@ class RestrictedArticleTests(TestCase):
                     self.assertEqual(items, [])
                     continue
                 page = self.client.get('/admin/').content.decode()
-                group = page[page.index('>Administración</p>'):]
-                self.assertEqual(items, re.findall(r'<span class="rail-label">([^<]+)</span>', group[:group.index('</ul>')]))
+                group = page[page.index('>Administración</h3>'):]
+                self.assertEqual(items, re.findall(r'<span class="navigation-label">([^<]+)</span>', group[:group.index('</ul>')]))
                 self.assertIn('Artículos', items)
                 self.assertEqual('Usuarios' in items, user.is_superuser)  # An editor has no user permission.
                 # Round 6 #6: one order by use for the Athena pages, then the other apps.

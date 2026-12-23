@@ -43,18 +43,18 @@ class AdminFormatTests(TestCase):
                            ('/admin/auth/user/', 'Usuarios')]:
             with self.subTest(url=url):
                 page = self.client.get(url).content.decode()
-                crumbs = page.split('<div class="breadcrumbs">', 1)[1].split('</div>', 1)[0]
+                crumbs = page.split('<nav class="breadcrumb"', 1)[1].split('</nav>', 1)[0]
                 self.assertIn('>Administración</a>', crumbs)
                 self.assertIn(trail, crumbs)
                 self.assertNotIn('/admin/athena/"', crumbs)
                 self.assertNotIn('/admin/auth/"', crumbs)
         page = self.client.get('/admin/').content.decode()
-        self.assertIn('<div class="breadcrumbs">Administración</div>', page)
-        self.assertIn('<h1>Administración</h1>', page)
+        self.assertIn('<ol><li><span aria-current="page">Administración</span></li></ol></nav>', page)
+        self.assertIn('<h1 class="page-title">Administración</h1>', page)
 
     def test_django_strings_follow_the_language_cookie_and_spanish_stays_the_default(self):
         # Django's own string on the dashboard: the breadcrumb navigation name.
-        spanish, english = '<nav aria-label="Guía-rastro">', '<nav aria-label="Breadcrumbs">'
+        spanish, english = '<nav class="breadcrumb" aria-label="Guía-rastro">', '<nav class="breadcrumb" aria-label="Breadcrumbs">'
         page = self.client.get('/admin/').content.decode()
         self.assertIn(spanish, page)
         self.assertIn('data-lang="es"', page)
@@ -241,7 +241,7 @@ class AdminEditorTests(TestCase):
                 title = re.search(r'<title>(.+?) · Athena</title>', add)[1]
                 # One slot: the button in the title row, no Django object tools; the plus icon of Nuevo usuario. Gold: the
                 # list has no other primary (the directory's Nuevo usuario is outline beside the inspector's Guardar).
-                self.assertRegex(page, rf'<div class="page-head"><h1>[^<]+</h1>\s*<a href="{reverse(base + "_add")}'
+                self.assertRegex(page, rf'<div class="page-head"><h1 class="page-title">[^<]+</h1>\s*<a href="{reverse(base + "_add")}'
                                        rf'\?_changelist_filters=o%3D1" class="button default"><svg viewBox="0 0 24 24" '
                                        rf'aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg>{title}</a></div>')
                 self.assertNotIn('class="object-tools"', page)
@@ -282,7 +282,7 @@ class AdminEditorTests(TestCase):
         from django.contrib import admin
         from django.urls import reverse
         page = self.client.get('/admin/').content.decode()
-        self.assertNotIn('class="app-', page)  # Django's app table.
+        self.assertNotIn('class="app-athena', page)  # Django's app table.
         self.assertIn('id="recent-actions-module"', page)
         rail = page.split('<aside id="rail"', 1)[1].split('</aside>', 1)[0]
         for model in admin.site._registry:
@@ -343,7 +343,7 @@ class AdminEditorTests(TestCase):
 
     def test_rail_names_each_entry_once(self):
         page = self.client.get('/admin/').content.decode()
-        labels = re.findall(r'<span class="rail-label">([^<]+)</span></a>', page)
+        labels = re.findall(r'<span class="navigation-label">([^<]+)</span></a>', page)
         self.assertEqual(len(labels), len(set(labels)), labels)
         self.assertIn('Archivos de descarga', labels)
 
@@ -368,7 +368,7 @@ class AdminEditorTests(TestCase):
 
     def test_api_key_form_explains_owner_scope_and_the_one_time_key(self):
         page = self.client.get('/admin/athena/apikey/add/').content.decode()
-        self.assertIn('<h2>La clave se muestra una sola vez, después de guardar.</h2>', page)
+        self.assertIn('<h2 class="page-facts">La clave se muestra una sola vez, después de guardar.</h2>', page)
         self.assertIn('La clave actúa con los permisos de este usuario.', page)
         self.assertIn('Lectura: leer los artículos publicados, sus PDF y las descargas.<br>', page)
 

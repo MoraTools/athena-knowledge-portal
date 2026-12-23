@@ -119,7 +119,7 @@ class PublicArticleTests(TestCase):
 
     def test_public_entry_button_and_reader_script(self):
         login = self.client.get('/accounts/login/')
-        self.assertContains(login, '<a class="public-entry-button" href="/?biblioteca=publica">'
+        self.assertContains(login, '<a class="btn" data-variant="outline" href="/?biblioteca=publica">'
                                    'Ver artículos públicos</a>', html=True)
         script = '<script src="/assets/public-entry.js"></script>'
         self.assertContains(self.client.get('/'), script)
