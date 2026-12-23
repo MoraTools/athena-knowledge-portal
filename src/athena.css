@@ -229,3 +229,111 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 
 
 /* ---------- Editor ---------- */
+/* The page has the height of the window: the toolbar, two panes that scroll, the image tools. On a phone the page scrolls. */
+.article-desk .work-area { min-height: 640px; }
+.article-desk.popup { --top-bar-height: 0px; }
+.desk-form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.article-desk .work-area .alert { flex: none; width: auto; margin: 8px var(--page-padding); }
+.article-desk .form-row { padding: 0; border: 0; overflow: visible; }
+
+/* Toolbar */
+.desk-title .form-row { display: flex; align-items: center; gap: 12px; }
+.desk-title label { flex: none; color: var(--muted-foreground); font-weight: 500; }
+.desk-title .field-errors { flex: none; }
+/* A one-line textarea, so a long title wraps (two lines on a phone) instead of being cut. */
+#id_title {
+  flex: 1; min-width: 0; min-height: 40px; padding: 3px 10px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--card);
+  resize: none; field-sizing: content; overflow-y: auto; font: 600 26px/32px var(--font-page-title); font-variant-numeric: lining-nums;
+}
+@supports (field-sizing: content) { #id_title { overflow-y: hidden; } }
+.desk-save-state { color: var(--muted-foreground); white-space: nowrap; }
+.desk-save-state:empty { display: none; }
+/* Its place is reserved, so the first edit moves nothing. */
+@container work-area (width >= 72rem) { .desk-save-state, .desk-save-state:empty { display: inline; min-width: 19ch; text-align: end; } }
+.work-area-tools > .desk-state-button { height: auto; min-height: 32px; font-weight: 400; }
+.desk-overflow > .desk-menu { max-height: min(560px, calc(100dvh - 140px)); min-width: 232px; }
+.desk-menu > hr { margin: 4px 0; border-top: 1px solid var(--border); }
+.desk-user { padding: 6px 10px; overflow-wrap: anywhere; }
+.desk-menu .desk-danger { color: var(--destructive); }
+
+/* Panes */
+.desk-workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.desk-mobile-tabs { display: none; }
+.desk-pane { container: page / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.desk-source { border-inline-end: 1px solid var(--border); background: var(--card); }
+.desk-pane-header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 44px; padding: 4px var(--page-padding); border-bottom: 1px solid var(--border); }
+.desk-pane-header > h2 { margin-inline-end: auto; }
+.desk-format-errors { flex-basis: 100%; }
+#desk-count { min-width: 12ch; text-align: end; font-variant-numeric: tabular-nums; }
+.desk-preview-status { color: var(--destructive); }
+.desk-source-field, .desk-source-field > .form-row, .desk-source-field .article-image-editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.desk-source-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.desk-source-field .field-errors { order: -1; padding: 8px var(--page-padding); }
+#id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; border-radius: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); tab-size: 4; }
+#id_body:focus-visible { outline-offset: -2px; }
+.desk-preview-content { flex: 1; min-height: 0; padding: 24px var(--page-padding); overflow: auto; background: var(--background); }
+.desk-preview-content:focus-visible { outline-offset: -2px; }
+.desk-preview-content--html > .reading-text { padding: 0; }
+.desk-image-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 49px; padding: 8px var(--page-padding); border-top: 1px solid var(--border); }
+.desk-image-footer:empty { display: none; }
+.desk-image-footer > .article-image-tools { display: contents; }
+.desk-image-footer > .field-help { flex: 1 1 16rem; }
+.article-image-status { flex: 1 0 100%; order: 1; margin: 0; color: var(--muted-foreground); }
+.article-image-status:empty { display: none; }
+.article-image-status.error-text, .share-image-status.error-text { color: var(--destructive); }
+
+/* Details: anchored to the top, so the tabs stay where they are when a tab is higher; the middle part scrolls. */
+.desk-dialog > div { top: 24px; translate: -50% 0; max-width: min(576px, calc(100% - 16px)); max-height: calc(100dvh - 48px); }
+.desk-dialog > div > footer { flex-direction: row; justify-content: flex-end; }
+.desk-dialog-body { container: page / inline-size; flex: 1; display: grid; align-content: start; gap: 16px; min-height: 0; margin-inline: -16px; padding: 2px 16px; overflow-y: auto; }
+.desk-detail-panel[hidden] { display: none; }
+.desk-dialog[data-enhanced] .desk-detail-panel > h3 { display: none; }
+.desk-dialog:not([data-enhanced]) .desk-detail-tabs { display: none; }
+.desk-detail-panel, .desk-detail-fields, .share-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container page (width >= 28rem) {
+  .desk-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .desk-detail-fields > :not(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { grid-column: 1 / -1; }
+}
+.desk-detail-fields > :is(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { align-self: start; }
+.desk-release a { color: var(--link-text); }
+.desk-release[hidden] { display: none; }
+.desk-tool-fields { padding-top: 8px; border-top: 1px solid var(--border); }
+.desk-tool-fields > .desk-detail-fields { margin-top: 8px; }
+/* Share image: the crop that chat apps show (1.91:1), then the link to copy. */
+.share-image { display: grid; justify-items: start; gap: 8px; }
+.share-image-preview { width: min(100%, 360px); aspect-ratio: 1200 / 630; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); }
+.share-image-tools, .share-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.share-image-preview[hidden], .share-image-tools > [hidden], .share-link-row > [hidden] { display: none; }
+.share-link { gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+.share-link-row > input { flex: 1 1 16rem; min-width: 0; font-family: var(--font-mono); }
+.share-image-status, .share-link-status { color: var(--muted-foreground); font-size: 13px; }
+
+/* Without script the details stand in the page, below the text; with it they stay hidden until they open. */
+html.desk-script .desk-dialog:not(:modal) { display: none; }
+html:not(.desk-script) .article-desk .work-area { height: auto; }
+html:not(.desk-script) .desk-source { min-height: 60dvh; }
+html:not(.desk-script) .desk-dialog { position: static; display: block; width: auto; max-width: none; padding: 16px var(--page-padding); }
+html:not(.desk-script) .desk-dialog > div { position: static; translate: none; max-width: 40rem; max-height: none; }
+html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-details]) { display: none; }
+
+@container work-area (width < 56rem) {
+  .work-area-toolbar > .desk-title { flex-basis: 100%; }
+  .work-area-toolbar > .work-area-tools { width: 100%; }
+  .work-area-tools > .desk-save { margin-inline-start: auto; }
+  .desk-title .form-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  #id_title { flex: none; }
+  .desk-mobile-tabs { display: flex; padding: 8px var(--page-padding); }
+  .desk-mobile-tabs > [role="tablist"] { width: 100%; }
+  .desk-workspace { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--border); }
+  .desk-workspace[data-active-pane="source"] > .desk-preview, .desk-workspace[data-active-pane="preview"] > .desk-source { display: none; }
+  .desk-source { border-inline-end: 0; }
+  /* The tab above names the pane; the heading stays for screen readers. */
+  #desk-source-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .desk-format { margin-inline-end: auto; }
+}
+@media (width < 56rem) {
+  .article-desk .work-area { height: auto; min-height: calc(100dvh - var(--top-bar-height)); }
+  .desk-pane { min-height: 60dvh; }
+  .desk-state-button { flex-basis: 100%; justify-content: flex-start; margin-inline-start: -10px; }
+  .desk-dialog > div { top: 8px; max-height: calc(100dvh - 16px); }
+}

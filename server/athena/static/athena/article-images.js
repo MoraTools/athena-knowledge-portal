@@ -12,7 +12,8 @@
     tools.className = 'article-image-tools';
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'button';
+    button.className = 'btn';
+    button.setAttribute('data-variant', 'outline');
     button.textContent = 'Insertar imagen';
     const picker = document.createElement('input');
     picker.type = 'file';
@@ -35,7 +36,7 @@
     const disabled = new Map();
     function message(text, error = false) {
       status.textContent = text;
-      status.classList.toggle('article-image-status--error', error);
+      status.classList.toggle('error-text', error);
     }
     function update() {
       if (pending) {

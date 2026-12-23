@@ -274,8 +274,8 @@ class HtmlArticleTests(TestCase):
     def test_admin_editor_format_switch(self):
         self.client.force_login(self.editor)
         page = self.client.get(f'/admin/athena/article/{self.article.pk}/change/').content.decode()
-        header = re.search(r'<h2 id="desk-source-heading">HTML</h2>.*?<span id="desk-count">', page, re.S)[0]
-        self.assertIn('<fieldset class="desk-format"><legend>Formato</legend>', header)
+        header = re.search(r'<h2 class="section-title" id="desk-source-heading">HTML</h2>.*?<span id="desk-count"', page, re.S)[0]
+        self.assertIn('<fieldset class="desk-format"><legend class="sr-only">Formato</legend>', header)
         self.assertIn('checked', re.search(r'<input[^>]*value="html"[^>]*>', header)[0])
         self.assertIn('data-html-preview-url="/article-html-preview/"', page)
         self.assertIn('data-format="html"', page)

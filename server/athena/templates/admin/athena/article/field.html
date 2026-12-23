@@ -1,22 +1,17 @@
+{# Title and body have their own place in the editor, and a view-only page shows them in controls. The others are normal fields. #}
+{% if field.field.name == 'title' or field.field.name == 'body' %}
 <div class="form-row field-{{ field.field.name }}{% if field.errors %} errors{% endif %}">
-  {{ field.errors }}
-  <div class="flex-container{% if field.is_checkbox %} checkbox-row{% endif %}">
-    {% if field.is_checkbox and not field.is_readonly %}{{ field.field }}{{ field.label_tag }}
-    {% else %}
-      {{ field.label_tag }}
-      {% if field.is_readonly %}
-        {% if field.field.name == 'body' %}<textarea id="id_body" readonly aria-label="Contenido">{{ original.body }}</textarea>
-        {% elif field.field.name == 'title' %}<input id="id_title" readonly aria-label="Título" value="{{ original.title }}">
-        {% else %}<div class="readonly">{{ field.contents }}</div>{% endif %}
-      {% else %}{{ field.field }}{% endif %}
-    {% endif %}
-  </div>
-  {% if field.field.help_text %}<div class="help"{% if field.field.id_for_label %} id="{{ field.field.id_for_label }}_helptext"{% endif %}>{{ field.field.help_text|safe }}</div>{% endif %}
-  {% if field.field.name == 'share_image' and original.share_image_id %}{% url 'article_share' original.slug as share_path %}
-  <div class="share-link">
-    <label for="share-link-url">Enlace para compartir</label>
-    <div class="share-link-row"><input id="share-link-url" type="url" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ share_path }}" aria-describedby="share-link-help"><button class="button" type="button" data-copy-share-link hidden>Copiar enlace</button><span class="share-link-status" role="status" aria-live="polite"></span></div>
-    <div class="help" id="share-link-help">{% if not original.published %}Sin vista previa mientras el artículo sea un borrador: el enlace solo abre el artículo.{% elif original.is_restricted %}Sin vista previa porque el artículo es restringido: el enlace solo abre el artículo.{% else %}Pegue este enlace en WhatsApp, Teams o Slack para mostrar la vista previa guardada.{% endif %}</div>
-  </div>
-  {% endif %}
+  {{ field.label_tag }}
+  {% if not field.is_readonly %}{{ field.field }}
+  {% elif field.field.name == 'body' %}<textarea id="id_body" readonly aria-label="Contenido">{{ original.body }}</textarea>
+  {% else %}<input id="id_title" readonly aria-label="Título" value="{{ original.title }}">{% endif %}
+  {% if field.field.errors %}<div class="field-errors" id="{{ field.field.auto_id }}_error" role="alert">{% for error in field.field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
 </div>
+{% else %}{% include 'admin/includes/field.html' %}{% endif %}
+{% if field.field.name == 'share_image' and original.share_image_id %}{% url 'article_share' original.slug as share_path %}
+<div role="group" class="field share-link">
+  <label for="share-link-url">Enlace para compartir</label>
+  <div class="share-link-row"><input class="input" id="share-link-url" type="url" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ share_path }}" aria-describedby="share-link-help"><button class="btn" data-variant="outline" type="button" data-copy-share-link hidden>Copiar enlace</button><span class="share-link-status" role="status" aria-live="polite"></span></div>
+  <div class="field-help" id="share-link-help">{% if not original.published %}Sin vista previa mientras el artículo sea un borrador: el enlace solo abre el artículo.{% elif original.is_restricted %}Sin vista previa porque el artículo es restringido: el enlace solo abre el artículo.{% else %}Pegue este enlace en WhatsApp, Teams o Slack para mostrar la vista previa guardada.{% endif %}</div>
+</div>
+{% endif %}

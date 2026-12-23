@@ -21,14 +21,16 @@
     tools.className = 'share-image-tools';
     const choose = document.createElement('button');
     choose.type = 'button';
-    choose.className = 'button';
+    choose.className = 'btn';
+    choose.setAttribute('data-variant', 'outline');
     // The field label points at the hidden input; the button is the control it names.
     choose.id = input.id;
     input.removeAttribute('id');
     choose.setAttribute('aria-describedby', `${choose.id}_helptext`);
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'button';
+    remove.className = 'btn';
+    remove.setAttribute('data-variant', 'outline');
     remove.textContent = 'Quitar imagen';
     const picker = document.createElement('input');
     picker.type = 'file';
@@ -44,7 +46,7 @@
 
     function message(text, error = false) {
       status.textContent = text;
-      status.classList.toggle('share-image-status--error', error);
+      status.classList.toggle('error-text', error);
     }
     function show() {
       choose.textContent = input.value ? 'Cambiar imagen' : 'Elegir imagen';

@@ -46,6 +46,14 @@
   }
   window.athenaRenderMarkdown = renderMarkdown;
 
+  const narrow = window.matchMedia?.('(max-width: 1024px)');
+  // The editor uses the compact rail. This script is in <head> of every article page: on the editor pages it sets the rail
+  // before the first paint, so the page does not move, and the class keeps the open dialog of a page without script hidden.
+  if (/\/(add|change)\/$/.test(window.location?.pathname)) {
+    document.documentElement.classList.add('desk-script');
+    if (!narrow.matches) window.athenaRail?.set('compact', false);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('article_form');
     const source = document.getElementById('id_body');
@@ -53,17 +61,10 @@
     const preview = document.getElementById('desk-preview-content');
     const dialog = document.getElementById('article-details');
     if (!form || !source || !title || !preview || !dialog) return;
-    const narrow = matchMedia('(max-width: 1024px)');
-    function compactRail() {
-      if (!narrow.matches) window.athenaRail?.set('compact', false);
-    }
-    compactRail();
-    narrow.addEventListener('change', compactRail);
+    narrow?.addEventListener('change', () => { if (!narrow.matches) window.athenaRail?.set('compact', false); });
     const imageFooter = document.getElementById('desk-image-footer');
     const imageTools = document.querySelector('.article-image-tools');
-    const imageHelp = document.getElementById('id_body_helptext');
-    if (imageTools) imageFooter.append(imageTools);
-    if (imageHelp) imageFooter.append(imageHelp);
+    if (imageTools) imageFooter.prepend(imageTools);
     const overflow = document.querySelector('.desk-overflow');
     let opener = null;
     let dirty = false;
@@ -172,6 +173,7 @@
     const format = () => value('format', form.dataset.format || 'markdown');
     let htmlFrame = null;
     const htmlHead = document.createElement('div');
+    htmlHead.className = 'reading-text';  // The rules of the title need it as a direct child.
     let htmlForm = null;
     let htmlTimer;
     let heightTimer;
@@ -225,7 +227,7 @@
       if (!htmlFrame) {
         htmlFrame = document.createElement('iframe');
         htmlFrame.name = 'desk-html-preview';
-        htmlFrame.className = 'desk-html-frame';
+        htmlFrame.className = 'html-article-frame is-ready';
         htmlFrame.title = 'Vista previa del artículo HTML';
         htmlFrame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
         addEventListener('message', event => {
@@ -274,9 +276,9 @@
     // The same chips as the server (admin.state_chips): a draft is for editors only until it is published.
     function stateChips(published, access) {
       const label = ACCESS_LABELS[access] || ACCESS_LABELS.account;
-      const pill = (tone, text) => `<span class="pill${tone}">${text}</span>`;
-      if (published) return pill('', 'Publicado') + pill(access === 'restricted' ? ' warn' : '', label);
-      return pill(' warn', 'Borrador') + pill(' off', 'Solo editores') + `<span class="state-next"><span>al publicar:</span> <span>${label}</span></span>`;
+      const badge = (text, warning) => `<span class="badge" data-variant="outline"${warning ? ' data-status="warning"' : ''}>${text}</span>`;
+      if (published) return badge('Publicado') + badge(label, access === 'restricted');
+      return badge('Borrador', true) + `<span class="badge" data-variant="secondary">Solo editores</span><span class="state-next"><span>al publicar:</span> <span>${label}</span></span>`;
     }
 
     // Placement tags (models.PLACEMENT_TAGS) place an article on the home; like the reader, the preview shows no chip for them.
@@ -284,20 +286,26 @@
     // The reader's meta line (type · author · Actualizado date, then the topic tags on their own row) from the Detalles fields.
     function metaLine() {
       const meta = document.createElement('p');
-      meta.className = 'article-meta';
+      meta.className = 'article-meta page-facts';
       const span = (text, lang) => Object.assign(document.createElement('span'), { textContent: text }, lang ? { lang } : {});
       meta.append(span(KIND_LABELS[value('kind', form.dataset.articleKind)] || KIND_LABELS.guide));
-      if (value('author').trim()) meta.append('·', span(value('author').trim(), 'es'));
+      if (value('author').trim()) meta.append(span(value('author').trim(), 'es'));
       const day = form.dataset.updated || new Date().toLocaleDateString('sv');  // Unsaved: the date it gets on save.
       const time = document.createElement('time');
       time.dateTime = day;
       time.textContent = new Intl.DateTimeFormat(document.documentElement.lang || 'es', { dateStyle: 'medium' }).format(new Date(day + 'T12:00:00'));
-      meta.append('·', span('Actualizado'), time);
+      const updated = document.createElement('span');
+      updated.append(span('Actualizado'), ' ', time);
+      meta.append(updated);
       const tags = value('tags').split(',').map(tag => tag.trim()).filter(tag => tag && !placementTags.includes(tag.toLowerCase()));
       if (tags.length) {
         const list = span('', 'es');
         list.className = 'article-meta__tags';
-        list.append(...tags.map(tag => span(tag)));
+        list.append(...tags.map(tag => {
+          const badge = Object.assign(span(tag), { className: 'badge' });
+          badge.setAttribute('data-variant', 'outline');
+          return badge;
+        }));
         meta.append(list);
       }
       return meta;
@@ -334,6 +342,14 @@
       }
       preview.innerHTML = renderMarkdown(source.value, { title: title.value, published, pdfName, slug: value('slug', form.dataset.articleSlug) });
       preview.querySelector('h1')?.after(metaLine());
+      // The kit's containers of a table and a code block, as app.js writes them in the reader; the sanitizer removes classes.
+      const wrap = (node, className) => {
+        const container = Object.assign(document.createElement('div'), { className });
+        node.replaceWith(container);
+        container.append(node);
+      };
+      preview.querySelectorAll('table').forEach(table => { table.className = 'table'; wrap(table, 'table-container table-scroll-area'); });
+      preview.querySelectorAll('pre').forEach(pre => { pre.className = 'scrollbar'; wrap(pre, 'code-block'); });
       preview.querySelectorAll('a').forEach(link => {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
