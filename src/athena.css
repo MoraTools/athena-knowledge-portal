@@ -10,6 +10,7 @@
   /* Django styles these elements without a class; the text of their parent is the right one. */
   li, dt, dd, th, td { font-size: inherit; line-height: inherit; }
   li { list-style-type: inherit; }
+  label { color: inherit; }
 }
 * { caret-color: var(--link-text); }
 ::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
@@ -45,6 +46,9 @@ html.suite-translating body { visibility: hidden; }
 .app-navigation > nav { transition-property: translate, width, visibility; }
 html[data-rail="hidden"] .app-navigation > nav { translate: -100%; visibility: hidden; }
 html[data-rail="hidden"] .app-navigation + .app-frame { margin-inline-start: 0; }
+
+/* The kit lays out the items of the nav section; this one is in the footer. */
+.rail-toggle { display: flex; align-items: center; width: 100%; }
 
 /* Compact: icons only; the names stay for screen readers and as the tooltip of rail.js. */
 html[data-rail="compact"], html[data-rail="compact"] .app-navigation { --sidebar-width: 49px; }
@@ -82,6 +86,7 @@ html:not([data-rail]) :is(.rail-reveal, .rail-toggle) { display: none; }
 /* Top bar */
 .top-bar .athena-search { flex: 0 100 420px; min-width: 200px; margin-inline-start: auto; }
 .top-bar .athena-search ~ .top-bar-actions { margin-inline-start: 0; }
+.athena-search ::-webkit-search-cancel-button { display: none; }
 .input-group:has(#search-hint:not([hidden])) .search-shortcut { display: none; }
 .access-label { flex: none; white-space: nowrap; }
 body:not(.home-view) .access-label { display: none; }

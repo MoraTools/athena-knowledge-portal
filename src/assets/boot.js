@@ -33,6 +33,7 @@
     status.dataset.failed = '';
     const reload = root.document.createElement('a');
     reload.href = root.location.href;
+    reload.className = 'text-link';
     reload.textContent = 'Volver a cargar';
     // A same-page link with a hash does not reload by itself.
     reload.addEventListener('click', (event) => { event.preventDefault(); root.location.reload(); });
