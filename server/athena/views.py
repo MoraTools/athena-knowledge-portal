@@ -404,12 +404,6 @@ def article_parts(article):
     return prefix, body, suffix
 
 
-# 24px line icons, the stroke style of the "Copiar página" button (src/config.js).
-EDIT_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4"/></svg>'
-EXPORT_ICON = ('<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5'
-               'M12 11v6m-3-3 3 3 3-3"/></svg>')  # A document, not the Descargas arrow.
-
-
 READ_EVERY = timedelta(hours=1)
 
 
@@ -443,10 +437,11 @@ def article_markdown(request, slug):
     tools = []
     if request.user.has_perm('athena.change_article'):
         edit = reverse('admin:athena_article_change', args=[article.pk])
-        tools.append(f'<a class="copy-page copy-page--ghost" href="{edit}">{EDIT_ICON}<span>Editar artículo</span></a>')
+        # data-icon: src/app.js puts the icon in, because DOMPurify removes <use>.
+        tools.append(f'<a class="btn copy-page" data-variant="outline" data-icon="pencil" href="{edit}"><span>Editar artículo</span></a>')
     if not article.pdf_only and article.format != 'html':
-        tools.append(f'<a class="copy-page copy-page--ghost" href="/content/{article.slug}.pdf" download>'
-                     f'{EXPORT_ICON}<span>Exportar PDF</span></a>')
+        tools.append(f'<a class="btn copy-page" data-variant="outline" data-icon="file-text" href="/content/{article.slug}.pdf" download>'
+                     '<span>Exportar PDF</span></a>')
     if tools:
         # Raw HTML on one line so Docsify leaves the hrefs alone; the reader moves the links next to "Copiar página".
         body += f'\n\n<div class="article-tools">{"".join(tools)}</div>\n'

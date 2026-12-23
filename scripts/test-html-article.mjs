@@ -35,6 +35,7 @@ function fakeElement(tag) {
     querySelector(selector) { for (const child of this.children) { if (child.tagName === selector) return child; const found = child.querySelector?.(selector); if (found) return found; } return null; },
     remove() { if (queries['.page-tree'] === this) delete queries['.page-tree']; },
     focus() { activeElement = this; },
+    insertAdjacentHTML() {},
     showModal() { this.open = true; },
     close() { if (!this.open) return; this.open = false; this.dispatch('close'); },
     getBoundingClientRect: () => element.rect || { top: -300, height: 4000 }
@@ -74,6 +75,7 @@ const context = vm.createContext({
   }
 });
 context.window = context;
+context.athenaIcon = (name) => `<svg ${name}>`;
 context.addEventListener = (type, handler) => { windowHandlers[type] = handler; };
 vm.runInContext(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), context);
 
@@ -272,7 +274,7 @@ outline([
   heading('inf', 'Infinite top', 1, Infinity), heading('texto', 5, 1, 10), heading('vacio', '   ', 1, 10), null, 'x',
   { id: 'html', text: '<img src=x onerror=alert(1)>', level: 1, top: 1000 }
 ]);
-assert.equal(tree().className, 'page-tree');
+assert.equal(tree().className, 'page-tree on-this-page');
 assert.equal(tree().attributes['aria-label'], 'En esta página');
 assert.equal(tree().children[0].tagName, 'details');
 assert.equal(tree().children[0].children[0].tagName, 'summary');

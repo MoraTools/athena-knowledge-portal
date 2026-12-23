@@ -298,10 +298,11 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
 {
   const status = { textContent: '' };
   const label = { textContent: 'Copiar' };
+  const icon = { href: '/ui/1/icons.svg#i-copy', getAttribute() { return this.href; }, setAttribute(_name, value) { this.href = value; } };
   const classes = new Set();
   const attributes = new Map([['aria-label', 'Copiar código']]);
   const button = {
-    isConnected: true, querySelector: () => label,
+    isConnected: true, querySelector: (selector) => (selector === 'use' ? icon : label),
     classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
     getAttribute: (name) => attributes.get(name) ?? null, setAttribute: (name, value) => attributes.set(name, value)
   };
@@ -314,10 +315,12 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
   await context.copyWith(button, async () => 'code text', 'Copiar', 'Código copiado');
   assert.deepEqual([copied, label.textContent, classes.has('copied'), attributes.get('aria-label'), status.textContent],
     [['code text'], 'Copiado', true, 'Código copiado', 'Código copiado']);
+  assert.equal(icon.href, '/ui/1/icons.svg#i-check');
   await context.copyWith(button, async () => 'again', 'Copiar', 'Código copiado');
   assert.equal(copied.length, 1, 'A second press while the button shows Copiado does nothing.');
   timers.forEach((callback) => callback());
   assert.deepEqual([label.textContent, classes.has('copied'), attributes.get('aria-label'), status.textContent], ['Copiar', false, 'Copiar código', '']);
+  assert.equal(icon.href, '/ui/1/icons.svg#i-copy');
   await context.copyWith(button, async () => { throw new Error('denied'); }, 'Copiar', 'Código copiado');
   assert.deepEqual([label.textContent, status.textContent], ['No se pudo copiar', 'No se pudo copiar']);
   context.setTimeout = () => {};
@@ -516,6 +519,14 @@ class Element {
     return this.childNodes.flatMap((child) => child.tagName ? [...(child.tagName === tag ? [child] : []), ...child.querySelectorAll(selector)] : []);
   }
   remove() { this.parentElement.childNodes = this.parentElement.childNodes.filter((node) => node !== this); }
+  replaceWith(node) {
+    const parent = this.parentElement;
+    parent.childNodes[parent.childNodes.indexOf(this)] = node;
+    node.parentElement = parent;
+    this.parentElement = null;
+  }
+  insertAdjacentHTML() {}
+  get classList() { return { add: (name) => { this.className = [this.className, name].filter(Boolean).join(' '); } }; }
   addEventListener(name, handler) { (this.listeners[name] ||= []).push(handler); }
   click() { (this.listeners.click || []).forEach((handler) => handler({ target: this })); }
 }
@@ -635,7 +646,7 @@ assert.equal(viewer.children.length, 1, 'The viewer holds only the frame: no act
 assert.equal(viewer.children[0].src, '/pdf/guide.pdf#zoom=page-width&pagemode=none&view=FitH&navpanes=0', 'The viewer opens at page width.');
 const pdfAction = articleActions.children[0];
 assert.deepEqual([articleActions.children.length, pdfAction.tagName, pdfAction.className, pdfAction.href, pdfAction.target, pdfAction.attributes.has('download'), pdfAction.children.at(-1).textContent],
-  [1, 'A', 'copy-page download-link', '/pdf/guide.pdf?download=1', undefined, true, 'Descargar PDF original'],
+  [1, 'A', 'btn copy-page download-link', '/pdf/guide.pdf?download=1', undefined, true, 'Descargar PDF original'],
   'Round 5 #41: one gold Descargar PDF original, first in the article actions; the viewer already opens the file (no Abrir PDF original).');
 const originalViewer = viewer;
 context.buildPdfViewer();
@@ -670,7 +681,7 @@ for (const [text, expected] of [['', true], ['Texto de la guía', false]]) {
     viewer = null;
     context.buildPdfViewer();
     assert.deepEqual(viewer.children.map((node) => [node.tagName, node.className || '', node.textContent || node.title]),
-      [['H2', '', 'PDF original'], ['P', 'pdf-viewer__meta', 'guia-colas.pdf · 8,8 KB'], ['IFRAME', '', 'guia-colas.pdf']]);
+      [['H2', '', 'PDF original'], ['P', 'pdf-viewer__meta secondary-text', 'guia-colas.pdf · 8,8 KB'], ['IFRAME', '', 'guia-colas.pdf']]);
     ownPdf.dataset = {};
   }
 }
@@ -702,10 +713,10 @@ context.document.querySelectorAll = () => [];
     assert.equal(name, full, full + ': the accessible name is the full label, with no repeated word.');
     assert.ok(full.toLowerCase().includes(word.toLowerCase()), full + ': the visible word is part of the name.');
   }
-  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /^\.copy-page__short\{display:none\}/m, 'Wide readers show the full label only.');
-  assert.match(css, /@container reader \(max-width:600px\)\{[^@]*\.article-actions \.copy-page__short\{display:inline\}/, 'A phone reader shows the short word.');
-  assert.match(css, /@container reader \(max-width:600px\)\{[^@]*\.article-actions \.copy-page>span:not\(\.copy-page__short\)\{position:absolute/, 'A phone reader hides only the full label, which stays in the name.');
+  const css = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
+  assert.match(css, /^\.copy-page__short \{ display: none; \}/m, 'Wide readers show the full label only.');
+  assert.match(css, /@container page \(width < 36rem\) \{[^@]*\.article-actions \.copy-page__short \{ display: inline; \}/, 'A phone reader shows the short word.');
+  assert.match(css, /@container page \(width < 36rem\) \{[^@]*\.article-actions \.copy-page > span:not\(\.copy-page__short\) \{ position: absolute/, 'A phone reader hides only the full label, which stays in the name.');
   context.document.querySelectorAll = () => [];
 }
 
@@ -782,8 +793,14 @@ const proseTable = table(['Method', 'Path', 'Result'], [['GET', '/me/', 'The cur
 const recordsHeading = new Element('h2', 'Claves de API');
 recordsHeading.id = 'claves-de-api';
 records.parentElement.prepend(recordsHeading);
-Object.assign(records, { scrollWidth: 900, clientWidth: 600, scrollLeft: 0 });
-Object.assign(merged, { scrollWidth: 500, clientWidth: 300, scrollLeft: 0 });
+// The container of the kit scrolls, not the table. An own container (of a page template) stays.
+const recordsContainer = new Element('div'), mergedContainer = new Element('div');
+for (const [item, container, size] of [[records, recordsContainer, { scrollWidth: 900, clientWidth: 600 }], [merged, mergedContainer, { scrollWidth: 500, clientWidth: 300 }]]) {
+  Object.assign(container, size, { className: 'table-container' });
+  item.replaceWith(container);
+  container.append(item);
+  item.closest = (selector) => selector === '.table-container' ? container : Element.prototype.closest.call(item, selector);
+}
 // Round 5 #30: a table of three rows or fewer gets no sort buttons (its column floors and header scope stay).
 const shortTable = table(['Nombre', 'Descripción'], [['Clave', 'Una clave de lectura para el equipo de soporte'], ['Otra', 'b'], ['Más', 'c']]);
 let tables = [records, emptyTable, footer, offsetDates, proseTable, shortTable, ...skipped];
@@ -808,11 +825,15 @@ assert.ok([shortTable, emptyTable, proseTable].every((item) => item.tHead.rows[0
   'Three rows or fewer: nothing to sort.');
 assert.deepEqual(shortTable.tHead.rows[0].cells.map((cell) => cell.getAttribute('scope')), ['col', 'col']);
 assert.equal(shortTable.tBodies[0].rows[0].cells[1].dataset.width, 'long', 'A short table keeps its column floors.');
-assert.equal(records.tabIndex, 0, 'A table that scrolls in its own box takes keyboard focus.');
-assert.equal(records.getAttribute('aria-labelledby'), 'claves-de-api', 'The scroll region is named by the heading before it.');
-assert.equal(records.getAttribute('aria-label'), null);
+assert.equal(proseTable.parentElement.className, 'table-container table-scroll-area', 'A table without a container gets one.');
+assert.equal(proseTable.parentElement.children.length, 1);
+assert.equal(recordsContainer.tabIndex, 0, 'A table that scrolls in its own box takes keyboard focus.');
+assert.equal(recordsContainer.getAttribute('aria-labelledby'), 'claves-de-api', 'The scroll region is named by the heading before it.');
+assert.equal(recordsContainer.getAttribute('role'), 'region');
+assert.equal(recordsContainer.getAttribute('aria-label'), null);
 // The right-edge cue is a scroll-shadow background, so no mask clips the focus ring or fades the last column.
 const readerCss = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const articleCss = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
 // Phone tag targets (round 4 #7; round 5: also the .tag-list chip links): at least 24 px tall (WCAG 2.5.8) and no overlap with the chip row above.
 {
   const rule = readerCss.match(/@media\(pointer:coarse\)\{\.article-meta>\.article-meta__tags,\.tag-list:has\(>a\)\{row-gap:var\(--space-1\)\}:is\(\.article-meta__tags,\.tag-list\) a\{min-height:0;padding-block:(\d+)px;margin-block:-(\d+)px\}\}/);
@@ -823,14 +844,15 @@ const readerCss = readFileSync(new URL('../src/styles.css', import.meta.url), 'u
   assert.ok(chip + 2 * padding >= 24, 'A tag target is at least 24 px tall: ' + (chip + 2 * padding) + ' px.');
   assert.ok(2 * padding <= 8, 'Tag targets of two rows do not overlap: ' + 2 * padding + ' px of padding in an 8 px gap.');
 }
-// The article action row starts at the h1 edge on every article type (round 4 #4).
-assert.match(readerCss, /^\.article-actions\{display:flex;flex-wrap:wrap;justify-content:flex-start;/m);
+// The article action row starts at the h1 edge on every article type (round 4 #4): the kit's .page-actions, not moved to the end.
+assert.match(context.window.$docsify.plugins[0].toString(), /class="article-actions page-actions"/);
+assert.doesNotMatch(articleCss, /article-actions \{[^}]*(?:flex-end|justify-content)/);
 // The sort button holds its absolute visually hidden name parts, so they stay in the table scroll box (round 5 check: page overflow).
-assert.match(readerCss, /^\.markdown-section \.table-sort\{position:relative;/m);
-assert.doesNotMatch(readerCss, /article-actions\{[^}]*flex-end/);
+assert.match(articleCss, /^\.table-sort \{ position: relative;/m);
 // Round 4 #3: list rows use the article meta voice: mono 13 px, tabular figures, the same " · " separators.
 assert.match(readerCss, /\.markdown-section \.item-meta\{display:flex;flex-wrap:wrap;align-items:baseline;[^}]*font:13px\/1\.5 var\(--font-mono\);font-variant-numeric:tabular-nums/);
 assert.match(readerCss, /:is\(\.article-meta,\.search-result__meta,\.item-meta\)>\*::before\{content:'·'/);
+assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before \{ content: "·"; content: "·" \/ "";/);
 // Round 4 #31: Herramientas card titles in the Inter row voice; underline on hover and focus only.
 assert.match(readerCss, /\.markdown-section \.library-card h2\{margin:0;font:650 18px\/24px var\(--font-ui\)\}/);
 assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\) :is\(h2,h3\) a\{color:var\(--text\);text-decoration:none\}/);
@@ -876,7 +898,7 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   plain.before = () => {};
   context.document.querySelectorAll = (selector) => (selector === '.markdown-section pre:not(.code-block > pre)' ? [pre, plain] : []);
   context.buildCodeCopy();
-  const names = [pre, plain].map((block) => block.parentElement.children[0].children.at(-1).getAttribute('aria-label'));
+  const names = [pre, plain].map((block) => block.parentElement.children[0].children.at(-1).children[0].getAttribute('aria-label'));
   assert.deepEqual(names, ['Copiar código python', 'Copiar código']);
   Object.assign(context.document, { createElement, querySelectorAll });
 }
@@ -895,29 +917,32 @@ assert.match(readerCss, /\.markdown-section :is\(\.timeline-card,\.library-card\
   delete context.document.documentElement.lang;
   context.document.querySelectorAll = querySelectorAll;
 }
-// Round 4 #40: on a wide reader the actions are the first child of the article, before the h1, so Tab follows the drawn order.
+// Round 4 #40: Tab follows the drawn order. The actions stand after the title and the meta line at every width (UI kit: the
+// title of a page comes first); on a narrow reader the page tree stands between them, on a wide one beside the article.
 {
-  const heading = { tagName: 'H1', parentElement: null };
-  const meta = { matches: (selector) => selector.includes('.article-meta') };
-  heading.nextElementSibling = meta;
-  const actions = {};
-  const article = { firstElementChild: heading, querySelector: (selector) => ({ h1: heading, ':scope > .article-actions': actions })[selector] || null,
-    prepend(node) { this.firstElementChild = node; } };
-  heading.parentElement = article;
-  const main = { clientWidth: 1200 };
+  const article = { children: [], querySelector: (selector) => article.children.find((node) => node.name === selector) || null,
+    before(node) { node.remove(); node.parentElement = null; } };
+  const node = (name) => ({ name, parentElement: article, dataset: {}, matches: (selector) => selector.split(',').includes(name),
+    get nextElementSibling() { return article.children[article.children.indexOf(this) + 1] || null; },
+    remove() { article.children = article.children.filter((other) => other !== this); },
+    after(other) { other.remove(); other.parentElement = article; article.children.splice(article.children.indexOf(this) + 1, 0, other); } });
+  const [heading, meta, actions, tree, text] = ['h1', '.article-meta', ':scope > .article-actions', '.page-tree', 'p'].map(node);
+  article.children = [actions, heading, meta, text];
+  const order = () => article.children.map((item) => item.name).join(' ');
   const querySelector = context.document.querySelector;
-  context.document.querySelector = (selector) => ({ '.markdown-section': article, '#page-content': main })[selector] || null;
-  const getComputedStyle = context.getComputedStyle;
-  context.getComputedStyle = () => ({ paddingLeft: '0px', getPropertyValue: () => '' });
+  let shownTree = null;
+  context.document.querySelector = (selector) => ({ '.markdown-section': article, '.page-tree': shownTree })[selector] || null;
   context.placeArticleHead();
-  assert.equal(article.firstElementChild, actions, 'Wide reader: the actions come before the h1 in the DOM.');
-  let after;
-  meta.after = (node) => { after = node; };
-  meta.nextElementSibling = null;
-  main.clientWidth = 600;
+  assert.equal(order(), 'h1 .article-meta :scope > .article-actions p', 'The actions follow the title and meta line, where they are drawn.');
+  tree.parentElement = null;
+  tree.dataset.layout = 'inline';
+  shownTree = tree;
   context.placeArticleHead();
-  assert.equal(after, actions, 'Narrow reader: the actions follow the title and meta line, where they are drawn.');
-  Object.assign(context, { getComputedStyle });
+  assert.equal(order(), 'h1 .article-meta .page-tree :scope > .article-actions p', 'Narrow reader: title, meta line, page tree, actions.');
+  tree.dataset.layout = 'side';
+  context.placeArticleHead();
+  assert.equal(order(), 'h1 .article-meta :scope > .article-actions p');
+  assert.equal(tree.parentElement, null, 'Wide reader: the tree goes back beside the article.');
   context.document.querySelector = querySelector;
 }
 // Advisor review: the Guías page lists only guides, so its rows drop the kind; the line starts with the author.
@@ -935,8 +960,8 @@ assert.doesNotMatch(readerCss, /(^|[},])\s*\.item-meta__kind\{display:none\}/);
   context.markLongCode?.();
   assert.deepEqual(codes.map((code) => code.classes.has('long')), [false, true, false], 'Only inline code over 24 characters is long.');
   context.document.querySelectorAll = querySelectorAll;
-  assert.match(readerCss, /\.markdown-section :not\(pre\)>code\{white-space:nowrap\}\.markdown-section :not\(pre\)>code\.long\{white-space:normal;overflow-wrap:anywhere\}/);
-  assert.match(readerCss, /\n\.markdown-section code\{margin:0;padding:1px 3px;/, 'A tight inline code box.');
+  assert.match(articleCss, /\.reading-text :not\(pre\) > code \{[^}]*white-space: nowrap; \}\n\.reading-text :not\(pre\) > code\.long \{ white-space: normal; overflow-wrap: anywhere; \}/);
+  assert.doesNotMatch(articleCss, /> code[^{,]* \{[^}]*margin/, 'A tight inline code box: the padding of the kit, no margin.');
 }
 // Round 4 #30: a Markdown figure is a button that opens the image viewer with its caption.
 // Round 5 #15: its name comes from parts (the interface words in the interface language, then the Spanish alt of the image);
@@ -967,7 +992,7 @@ assert.doesNotMatch(readerCss, /(^|[},])\s*\.item-meta__kind\{display:none\}/);
   assert.ok(button && button.tagName === 'BUTTON' && button.type === 'button' && button.className === 'figure-zoom' && button.children[1] === img,
     'The image sits in a button in its place.');
   const [name] = button.children;
-  assert.deepEqual([button.attributes['aria-label'], name.className, name.lang, name.textContent], [undefined, 'visually-hidden', 'es', 'Ampliar imagen: '],
+  assert.deepEqual([button.attributes['aria-label'], name.className, name.lang, name.textContent], [undefined, 'sr-only', 'es', 'Ampliar imagen: '],
     'No aria-label: the name is a hidden part in the interface language, then the image alt.');
   const figure = paragraph.replacedBy;
   assert.ok(figure?.tagName === 'FIGURE' && figure.children[0] === button && figure.children[1]?.tagName === 'FIGCAPTION', 'One figure holds the image and its caption.');
@@ -992,15 +1017,14 @@ assert.doesNotMatch(readerCss, /(^|[},])\s*\.item-meta__kind\{display:none\}/);
   Object.assign(context, { openViewer });
   context.document.createElement = createElement;
   context.document.querySelectorAll = querySelectorAll;
-  assert.match(readerCss, /\.markdown-section figure\{margin:1\.2em 0\}/);
-  assert.match(readerCss, /\.figure-zoom\{[^}]*cursor:zoom-in/);
+  assert.match(articleCss, /\.figure-zoom \{[^}]*cursor: zoom-in/);
 }
 // Round 5 #36: with no h1 item the h2 items start at the tree edge and h3 items take one indent.
-assert.match(readerCss, /\.page-tree__level-3\{padding-left:\.8rem\}/);
-assert.doesNotMatch(readerCss, /\.page-tree__level-2\{padding-left/);
+assert.match(articleCss, /\.page-tree__level-3 > a \{ padding-inline-start: 28px; \}/);
+assert.doesNotMatch(articleCss, /\.page-tree__level-2[^{]*\{[^}]*padding/);
 // DL-0031: the active Guías topic pill uses an accent border and tinted surface, with a native details menu for remaining topics.
 assert.match(readerCss, /\.markdown-section \.guide-topic-pill\[aria-current\]\{border-color:var\(--accent\);background:color-mix\(in oklab,var\(--accent\) 14%,var\(--surface\)\)/);
-assert.doesNotMatch(readerCss, /mask-image/, 'No reader table is masked.');
+assert.doesNotMatch(articleCss, /\.table-container[^{]*\{[^}]*mask/, 'No reader table is masked.');
 // Round 5 #12: the signed-in chip states a fact ("Sesión iniciada"), in the quiet label colour, not gold like a link.
 {
   const indexHtml = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
@@ -1012,9 +1036,9 @@ assert.doesNotMatch(readerCss, /--guide-muted/);
 assert.match(readerCss, /\.markdown-section \.guide-summary\{[^}]*color:var\(--text-muted\)/);
 assert.match(readerCss, /\.markdown-section :is\(\.post-summary,\.library-card>p:not\(\[class\]\)\)\{max-width:75ch;color:var\(--text-muted\)\}/);
 // Round 6 #8: the phone article head is tighter and its title fills the column; the action row keeps its place.
-assert.match(readerCss, /@container reader \(max-width:600px\)\{body\.article-view \.markdown-section h1\{font-size:32px;line-height:38px;text-wrap:pretty;margin-bottom:var\(--space-1\)\}\}/);
+assert.match(articleCss, /@container page \(width < 36rem\) \{ \.reading-text > :is\(h1, \.page-title\) \{ font-size: 32px; line-height: 38px; text-wrap: pretty; \} \}/);
 // Round 6 #26: page tree sections in text colour, weight 500; subsections stay muted under the indent.
-assert.match(readerCss, /\.page-tree \.page-tree__level-2>a\{color:var\(--text\);font-weight:500\}/);
+assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ color: var\(--foreground\); \}/);
 // Round 6 #9: search results are list rows (the Guías row surface, padding and divider).
 assert.match(readerCss, /\.search-result\{padding:var\(--space-1\) var\(--space-2\);border-bottom:1px solid var\(--line\);background:var\(--surface\)\}/);
 // Round 6 #12: the session label keeps its slot on every page, so the search field keeps one x position.
@@ -1108,23 +1132,21 @@ assert.match(readerCss, /\.catalog-item small \.release-notes\{white-space:nowra
   assert.match(downloadsMd, /\{% if key == 'previous' %\}<h3>\{\{ group\.grouper \}\}<\/h3>\{% endif %\}/);
 }
 // Round 5 #13: at 360 px and below the article h1 is 28/34; nothing else in the phone head changes.
-assert.match(readerCss, /@container reader \(max-width:360px\)\{body\.article-view \.markdown-section h1\{font-size:28px;line-height:34px\}\}/);
+assert.match(articleCss, /@container page \(width < 20rem\) \{ \.reading-text > :is\(h1, \.page-title\) \{ font-size: 28px; line-height: 34px; \} \}/);
 // Round 5 #7 (regression of round 4 #22): the right-edge cue is the round 4 width (a 48 px cover, opaque over its right half,
 // so a table that does not scroll shows no cue, #30) with a stronger 24 px shadow; table headers are 12 px.
 {
-  const table = readerCss.match(/\.markdown-section table\{[^}]*\}/)[0];
-  assert.match(table, /linear-gradient\(to left,var\(--surface\) 50%,transparent\) right\/48px 100% no-repeat/, 'The cover hides the whole shadow at the end and on a table that fits.');
-  assert.match(table, /linear-gradient\(to left,color-mix\(in oklab,var\(--text\) 24%,transparent\),transparent\) right\/24px 100% no-repeat/, 'A visible 24 px shadow.');
-  assert.match(readerCss, /\.markdown-section th\{[^}]*font:600 12px\/1\.4 var\(--font-mono\)/, 'Table headers are 12 px.');
+  const container = articleCss.match(/\.reading-text \.table-container \{[^}]*\}/)[0];
+  assert.match(container, /linear-gradient\(to left, var\(--background\) 50%, transparent\) right \/ 48px 100% no-repeat local/, 'The cover hides the whole shadow at the end and on a table that fits; it moves off with the scroll.');
+  assert.match(container, /linear-gradient\(to left, color-mix\(in oklab, var\(--foreground\) 24%, transparent\), transparent\) right \/ 24px 100% no-repeat scroll/, 'A visible 24 px shadow.');
 }
-assert.match(readerCss, /\.markdown-section table\{[^}]*background-attachment:local,scroll/, 'The cue moves off at the end of the scroll.');
-records.clientWidth = 900;
-context.syncTableScroll(records);
-assert.equal(records.tabIndex, undefined, 'A table that fits again is no tab stop.');
-assert.equal(records.listeners.scroll, undefined, 'The cue needs no scroll listener.');
-assert.equal(merged.tabIndex, 0, 'Tables that cannot sort still scroll by keyboard.');
-assert.ok([emptyTable, footer, proseTable].every((item) => item.tabIndex === undefined), 'Tables that fit take no focus.');
-assert.ok(layout.tabIndex === undefined && nestedChild.tabIndex === undefined, 'Layout and nested tables take no focus.');
+recordsContainer.clientWidth = 900;
+context.syncTableScroll(recordsContainer);
+assert.equal(recordsContainer.tabIndex, undefined, 'A table that fits again is no tab stop.');
+assert.equal(recordsContainer.listeners.scroll, undefined, 'The cue needs no scroll listener.');
+assert.equal(mergedContainer.tabIndex, 0, 'Tables that cannot sort still scroll by keyboard.');
+assert.ok([emptyTable, footer, proseTable].every((item) => item.parentElement.tabIndex === undefined), 'Tables that fit take no focus.');
+assert.ok([layout, nestedChild].every((item) => item.parentElement.className === undefined && item.tabIndex === undefined), 'Layout and nested tables take no focus.');
 assert.deepEqual(proseTable.tBodies[0].rows[0].cells.map((cell) => cell.dataset.width), [undefined, undefined, 'long'],
   'A long-text column gets the wide floor; short columns keep their natural width.');
 assert.deepEqual(records.tBodies[0].rows.map((row) => row.cells[2].dataset.width), [undefined, undefined, undefined, undefined]);
@@ -1179,7 +1201,7 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
   const title = new Element('h1', 'Guide');
   const section = new Element('div');
   section.append(title);
-  section.querySelectorAll = (selector) => selector === '.article-meta' ? section.children.filter((node) => node.className === 'article-meta') : [];
+  section.querySelectorAll = (selector) => selector === ':scope > .article-meta' ? section.children.filter((node) => node.className === 'article-meta page-facts') : [];
   context.document.createElement = (tag) => Object.assign(new Element(tag), { remove() { section.childNodes = section.childNodes.filter((node) => node !== this); } });
   title.after = (node) => section.childNodes.splice(section.childNodes.indexOf(title) + 1, 0, node);
   title.isConnected = true;
@@ -1200,7 +1222,7 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
   vm.runInContext('searchIndexPromise = undefined', context);
   await context.buildArticleMeta();
   await context.buildArticleMeta();
-  const metas = section.children.filter((node) => node.className === 'article-meta');
+  const metas = section.children.filter((node) => node.className === 'article-meta page-facts');
   assert.equal(metas.length, 1, 'Repeated syncs keep one meta line.');
   assert.equal(section.children[1], metas[0], 'The meta line follows the article title.');
   // Separators are drawn by CSS, so a wrapped line never starts or ends with one.
@@ -1285,10 +1307,10 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
       await context.buildArticleMeta();
     }
     assert.deepEqual(actionLinks().map((link) => [link.className, link.href, link.textContent]),
-      [['copy-page copy-page--ghost', '#/downloads?id=download-file-plantilla-base-3-2-0', 'Ver en Descargas']]);
+      [['btn copy-page', '#/downloads?id=download-file-plantilla-base-3-2-0', 'Ver en Descargas']]);
     assert.equal(labelled, 1, 'The new action gets its phone word.');
     // Round 6 #30: a place to go gets the arrow-right navigation icon, not the download icon.
-    assert.ok(actionLinks()[0].innerHTML.includes('<path d="M5 12h14m-6-6 6 6-6 6"/>'));
+    assert.equal(actionLinks()[0].innerHTML, context.athenaIcon('arrow-right'));
     context.location.hash = '#/content/tool';
     actions.childNodes = [copy];
     section.childNodes = [title];
@@ -1303,7 +1325,7 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
     const querySelector = context.document.querySelector;
     const querySelectorAll = section.querySelectorAll;
     context.document.querySelector = (selector) => ({ '.markdown-section h1': title, '.markdown-section': section })[selector] || null;
-    section.querySelectorAll = (selector) => section.children.filter((node) => node.className === selector.slice(1));
+    section.querySelectorAll = (selector) => section.children.filter((node) => String(node.className).split(' ').includes(selector.replace(':scope > ', '').slice(1)));
     section.querySelector = () => null;
     const more = () => section.children.filter((node) => node.className === 'guide-more');
     context.location.hash = '#/content/guide';
@@ -1315,11 +1337,11 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
     // Round 6 #25: a complementary region after the body, named by its h2 (the page tree leaves that h2 out).
     assert.deepEqual([more()[0].tagName, more()[0].attributes.get('aria-labelledby')], ['ASIDE', 'guide-more-title']);
     assert.deepEqual([heading.tagName, heading.textContent, heading.children[1].lang, heading.id], ['H2', 'Más en RPA', 'es', 'guide-more-title']);
-    assert.equal(list.className, 'recent-list');
-    assert.deepEqual(list.children.map((row) => [row.className, row.children[0].children[0].href, row.children[0].children[0].textContent, row.children[0].children[1].textContent]),
-      [['guide-topic-row', '#/content/rpa-1', 'RPA uno', 'Resumen uno'], ['guide-topic-row', '#/content/rpa-2', 'RPA dos', 'Resumen dos'], ['guide-topic-row', '#/content/rpa-3', 'RPA tres', 'Resumen tres']]);
-    assert.deepEqual(list.children[0].children[1].children.map((node) => node.textContent), ['Bea', 'Actualizado ' + vm.runInContext("formatDate('2026-02-01')", context)],
-      'The meta line of a Guías row: no kind.');
+    assert.equal(list.className, 'item-group');
+    assert.deepEqual(list.children.map((row) => [row.className, row.children[0].children[0].children[0].href, row.children[0].children[0].textContent, row.children[0].children[1].textContent]),
+      [['item', '#/content/rpa-1', 'RPA uno', 'Resumen uno'], ['item', '#/content/rpa-2', 'RPA dos', 'Resumen dos'], ['item', '#/content/rpa-3', 'RPA tres', 'Resumen tres']]);
+    assert.deepEqual(list.children[0].children[0].children[2].children.map((node) => node.textContent), ['Bea', 'Actualizado ' + vm.runInContext("formatDate('2026-02-01')", context)],
+      'The meta line of a row has no kind.');
     assert.deepEqual([all.className, all.children[0].href, all.children[0].textContent], ['guide-topic-more', '#/guides?id=guide-topic-rpa', 'Ver las 5 guías de RPA']);
     for (const route of ['#/content/solo', '#/content/tool']) {
       context.location.hash = route;
@@ -1798,11 +1820,11 @@ assert.match(shellCss, /--sidebar-width: var\(--rail-drag, 256px\)/);
   const querySelector = context.document.querySelector, athenaIcon = context.athenaIcon;
   const mark = (icon) => ({ dataset: { icon }, html: '', removed: [], insertAdjacentHTML(_place, html) { this.html += html; }, removeAttribute(name) { this.removed.push(name); } });
   const marks = [mark('file-text'), mark('x"/></svg><img src=x>'), mark('')], names = [], states = [];
-  const section = { classList: { toggle(name, on) { states.push([name, on]); } }, querySelector: () => ({ classList: { add(name) { names.push(name); } } }), querySelectorAll: () => marks };
+  const section = { classList: { toggle(name, on) { states.push([name, on]); } }, parentElement: { classList: { toggle(name, on) { states.push([name, on]); } } }, querySelector: () => ({ classList: { add(name) { names.push(name); } } }), querySelectorAll: () => marks };
   context.athenaIcon = (name) => `<svg ${name}>`;
   context.document.querySelector = (selector) => (selector === '.markdown-section' ? section : null);
   context.markKitElements(true);
-  assert.deepEqual([states, names], [[['reading-text', true]], ['page-title']]);
+  assert.deepEqual([states, names], [[['reading-text', true], ['reading-columns', true]], ['page-title']]);
   assert.deepEqual(marks.map((element) => [element.html, element.removed]), [['<svg file-text>', ['data-icon']], ['', ['data-icon']], ['', ['data-icon']]]);
   Object.assign(context, { athenaIcon });
   context.document.querySelector = querySelector;

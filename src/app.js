@@ -98,12 +98,15 @@ function buildPageTree() {
   if (!entries.length) return;
 
   const nav = document.createElement('nav');
-  nav.className = 'page-tree';
+  nav.className = 'page-tree on-this-page';
   nav.setAttribute('aria-label', t('En esta página'));
 
   const details = document.createElement('details');
   const summary = document.createElement('summary');
+  summary.className = 'btn disclosure-button';
+  summary.dataset.variant = 'ghost';
   summary.textContent = t('En esta página');
+  summary.insertAdjacentHTML('beforeend', athenaIcon('chevron-down'));
   const list = document.createElement('ol');
   list.lang = route === '/api' ? 'en' : 'es';
 
@@ -128,25 +131,23 @@ function buildPageTree() {
   updatePageTreeCurrent();
 }
 
-// Below a 900px reader the title and meta line come first, then the page tree box and the article actions.
+// The article head in the order it is drawn: title, meta line, on a narrow reader the page tree, then the actions. A wide
+// reader has the tree beside the text (updatePageTreeLayout reads which). Nothing moves twice, so focus stays.
 function placeArticleHead() {
   const article = document.querySelector('.markdown-section');
   const heading = article?.querySelector('h1');
   const tree = document.querySelector('.page-tree');
   const actions = article?.querySelector(':scope > .article-actions');
-  if (!heading || heading.parentElement !== article || (!tree && !actions)) return;
-  if (document.querySelector('#page-content').clientWidth < 900) {
-    let anchor = heading;
-    while (anchor.nextElementSibling?.matches('.article-meta,.article-access')) anchor = anchor.nextElementSibling;
-    if (tree) {
-      anchor.after(tree);
-      anchor = tree;
-    }
-    if (actions) anchor.after(actions);
-  } else {
-    if (tree?.parentElement === article) article.before(tree);
-    if (actions && actions !== article.firstElementChild) article.prepend(actions);
+  if (!heading || heading.parentElement !== article) return;
+  let anchor = heading;
+  while (anchor.nextElementSibling?.matches('.article-meta,.article-access')) anchor = anchor.nextElementSibling;
+  if (tree?.dataset.layout === 'side') {
+    if (tree.parentElement === article) article.before(tree);
+  } else if (tree) {
+    if (anchor.nextElementSibling !== tree) anchor.after(tree);
+    anchor = tree;
   }
+  if (actions && anchor.nextElementSibling !== actions) anchor.after(actions);
 }
 
 const guideLibraries = new WeakMap();
@@ -437,13 +438,13 @@ function filterLibrary() {
   showFilterActions(empty);
 }
 
-// A table wider than its box is a keyboard stop (styles.css draws its right-edge cue).
-function syncTableScroll(table) {
-  if (table.scrollWidth > table.clientWidth + 1) table.tabIndex = 0;
-  else table.removeAttribute('tabindex');
+// A table wider than its container is a keyboard stop (athena.css draws the right-edge cue).
+function syncTableScroll(container) {
+  if (container.scrollWidth > container.clientWidth + 1) container.tabIndex = 0;
+  else container.removeAttribute('tabindex');
 }
 
-// A Docsify render replaces the tables; a removed one reports its last resize and is dropped.
+// A Docsify render replaces the containers; a removed one reports its last resize and is dropped.
 const tableResize = new ResizeObserver((entries) => entries.forEach(({ target }) => {
   if (target.isConnected) syncTableScroll(target);
   else tableResize.unobserve(target);
@@ -451,21 +452,31 @@ const tableResize = new ResizeObserver((entries) => entries.forEach(({ target })
 
 function buildTableSorting() {
   const collator = new Intl.Collator(currentLang(), { numeric: true, sensitivity: 'base' });
+  const containers = [];
   document.querySelectorAll('.markdown-section table').forEach((table) => {
     // An author tabindex stays as written; layout and nested tables never scroll on their own.
     if (!table.dataset.scrollReady && table.getAttribute('tabindex') === null && table.getAttribute('role') !== 'presentation'
       && !table.parentElement.closest('table')) {
       table.dataset.scrollReady = 'true';
-      // The region takes the name of the nearest heading before it; a caption names the table itself.
+      // The scroll region takes the name of the table's caption, or of the nearest heading before it.
       let heading;
       for (let node = table; node && !heading && !node.matches?.('.markdown-section'); node = node.parentElement) {
         for (let sibling = node.previousElementSibling; sibling && !heading; sibling = sibling.previousElementSibling) {
           if (/^H[1-4]$/.test(sibling.tagName) && sibling.id) heading = sibling;
         }
       }
-      if (!table.caption && heading) table.setAttribute('aria-labelledby', heading.id);
-      tableResize.observe(table);
-      syncTableScroll(table);
+      table.classList.add('table');
+      let container = table.closest('.table-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.className = 'table-container table-scroll-area';
+        table.replaceWith(container);
+        container.append(table);
+      }
+      if (table.caption) container.setAttribute('aria-label', table.caption.textContent.trim());
+      else if (heading) container.setAttribute('aria-labelledby', heading.id);
+      if (table.caption || heading) container.setAttribute('role', 'region');
+      containers.push(container);
     }
     if (table.dataset.sortReady || table.dataset.sortable === 'false' || table.getAttribute('role') === 'presentation'
       || table.parentElement.closest('table') || table.querySelector('table')
@@ -490,16 +501,18 @@ function buildTableSorting() {
       header.setAttribute('aria-sort', 'none');
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'table-sort';
+      button.className = 'btn table-sort';
+      button.dataset.variant = 'ghost';
       const before = document.createElement('span');
       const text = document.createElement('span');
       text.lang = 'es';
       text.append(...header.childNodes);
       const after = document.createElement('span');
-      before.className = after.className = 'visually-hidden';
+      before.className = after.className = 'sr-only';
       const indicator = document.createElement('span');
       indicator.className = 'table-sort-direction';
       indicator.setAttribute('aria-hidden', 'true');
+      indicator.innerHTML = athenaIcon('arrow-up-down');
       button.append(before, text, after, indicator);
       setSortName(button);
       header.append(button);
@@ -522,11 +535,18 @@ function buildTableSorting() {
         headers.forEach((other) => {
           other.setAttribute('aria-sort', 'none');
           setSortName(other.querySelector('button'));
+          other.querySelector('button').children[3].innerHTML = athenaIcon('arrow-up-down');
         });
         header.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
         setSortName(button, !descending);
+        indicator.innerHTML = athenaIcon(descending ? 'arrow-down' : 'arrow-up');
       });
     });
+  });
+  // The width is read once, after all tables have their buttons and column floors.
+  containers.forEach((container) => {
+    tableResize.observe(container);
+    syncTableScroll(container);
   });
 }
 
@@ -1061,14 +1081,14 @@ function buildPdfViewer() {
   if (!link) return;
   const viewer = document.createElement('section');
   viewer.className = 'pdf-viewer';
-  // One PDF action, the view's gold primary, first in the article actions (one place for the actions): the viewer below
+  // One PDF action, the view's gold primary button, first in the article actions (one place for the actions): the viewer below
   // already opens the file (no "Abrir PDF original"), and the original is the PDF to keep, so the export of this guide
   // (Exportar PDF) leaves the actions. The download attribute gives it the phone word "PDF" (labelArticleActions).
   const download = document.createElement('a');
-  download.className = 'copy-page download-link';
+  download.className = 'btn copy-page download-link';
   download.href = src + '?download=1';
   download.setAttribute('download', '');
-  download.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5"/><path d="M4 20h16"/></svg>';
+  download.innerHTML = athenaIcon('download');
   const label = document.createElement('span');
   label.textContent = t('Descargar PDF original');
   download.append(label);
@@ -1093,7 +1113,7 @@ function buildPdfViewer() {
     viewer.append(heading);
     if (name) {
       const meta = document.createElement('p');
-      meta.className = 'pdf-viewer__meta';
+      meta.className = 'pdf-viewer__meta secondary-text';
       meta.textContent = name + (size ? ' · ' + fileSize(Number(size)) : '');
       viewer.append(meta);
     }
@@ -1148,7 +1168,7 @@ async function buildArticleMeta() {
   }
   if (!entry || !heading.isConnected) return;
   const meta = document.createElement('p');
-  meta.className = 'article-meta';
+  meta.className = 'article-meta page-facts';
   meta.append(...metaItems(entry));
   const topicTags = entry.tags.filter(isTopicTag);
   if (topicTags.length) {
@@ -1157,8 +1177,9 @@ async function buildArticleMeta() {
     tags.className = 'article-meta__tags';
     topicTags.forEach((tag) => {
       const link = document.createElement('a');
+      link.className = 'badge';
+      link.dataset.variant = 'outline';
       link.href = chipHref(tag, index);
-      // The link is the touch target; the chip inside it keeps the chip size.
       const chip = document.createElement('span');
       chip.lang = 'es';
       chip.textContent = tag;
@@ -1168,16 +1189,17 @@ async function buildArticleMeta() {
     meta.append(tags);
   }
   // Every sync (route, language) rebuilds the line; only the newest one stays.
-  heading.parentElement.querySelectorAll('.article-meta').forEach((old) => old.remove());
+  heading.parentElement.querySelectorAll(':scope > .article-meta').forEach((old) => old.remove());
   heading.after(meta);
   // Contract 2: a Versión article whose file is in Descargas (signed-in readers) links its file row, beside the other actions.
   const actions = document.querySelector('.markdown-section .article-actions');
   if (entry.download && actions && !actions.querySelector('a[href^="#/downloads"]')) {
     const link = document.createElement('a');
-    link.className = 'copy-page copy-page--ghost';
+    link.className = 'btn copy-page';
+    link.dataset.variant = 'outline';
     link.href = '#/downloads?id=' + entry.download;
     // A place to go, not a file: the arrow-right navigation icon (the download icon stays on real downloads).
-    link.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+    link.innerHTML = athenaIcon('arrow-right');
     const label = document.createElement('span');
     label.textContent = t('Ver en Descargas');
     link.append(label);
@@ -1187,7 +1209,7 @@ async function buildArticleMeta() {
   buildGuideMore(entry, index);
 }
 
-// Contract 5: after a guide body, up to 3 other guides of its first topic tag (index order, the Guías row style), then the
+// Contract 5: after a guide body, up to 3 other guides of its first topic tag (index order, rows of the kit), then the
 // link to all of them. Nothing when no other guide has the tag. The search index is already loaded (no new request).
 function buildGuideMore(entry, index) {
   const article = document.querySelector('.markdown-section');
@@ -1213,31 +1235,32 @@ function buildGuideMore(entry, index) {
   topic.textContent = tag;
   heading.append(words, topic);
   const list = document.createElement('div');
-  list.className = 'recent-list';
+  list.className = 'item-group';
   others.forEach((other) => {
     const row = document.createElement('article');
-    row.className = 'guide-topic-row';
-    const detail = document.createElement('div');
-    detail.className = 'guide-detail';
+    row.className = 'item';
+    row.dataset.variant = 'outline';
+    const detail = document.createElement('section');
     const title = document.createElement('a');
-    title.className = 'guide-title';
     title.href = other.route;
     title.lang = 'es';
     title.textContent = other.title;
+    const name = document.createElement('h3');
+    name.append(title);
     const summary = document.createElement('p');
-    summary.className = 'guide-summary';
     summary.lang = 'es';
     summary.textContent = other.summary || '';
-    detail.append(title, summary);
     const meta = document.createElement('p');
-    meta.className = 'item-meta';
+    meta.className = 'article-meta page-facts';
     meta.append(...metaItems(other).slice(1)); // The kind (Guía) repeats the block, as on Guías.
-    row.append(detail, meta);
+    detail.append(name, summary, meta);
+    row.append(detail);
     list.append(row);
   });
   const all = document.createElement('p');
   all.className = 'guide-topic-more';
   const link = document.createElement('a');
+  link.className = 'text-link';
   link.href = '#/guides?id=' + guideTopicId(key);
   link.textContent = t('Ver las ' + new Intl.NumberFormat(currentLang()).format(guides.length) + ' guías de ' + tag);
   all.append(link);
@@ -1436,26 +1459,27 @@ function buildViewer() {
     if (text) element.textContent = text;
     return element;
   };
-  const icon = (path) => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + path + '"/></svg>';
-  const button = (className, label, path, text) => {
-    const element = node('button', className);
+  const button = (className, label, icon, text) => {
+    const element = node('button', 'btn ' + className);
     element.type = 'button';
+    element.dataset.variant = 'outline';
+    if (!text) element.dataset.size = 'icon';
     if (label) element.setAttribute('aria-label', label);
-    element.innerHTML = icon(path) + (text ? '<span class="image-viewer__label">' + text + '</span>' : '');
+    element.innerHTML = athenaIcon(icon) + (text ? '<span class="image-viewer__label">' + text + '</span>' : '');
     return element;
   };
   // Spanish source strings; AthenaI18n translates them with the rest of the interface.
   const v = {
     dialog: node('dialog', 'image-viewer'),
     counter: node('span', 'image-viewer__counter'),
-    size: button('image-viewer__action image-viewer__size', '', 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7', 'Tamaño real'),
-    original: node('a', 'image-viewer__action image-viewer__original'),
-    close: Object.assign(button('image-viewer__close', 'Cerrar', 'M18 6 6 18M6 6l12 12'), { type: 'submit' }),
+    size: button('image-viewer__size', '', 'maximize', 'Tamaño real'),
+    original: node('a', 'btn image-viewer__original'),
+    close: Object.assign(button('image-viewer__close', 'Cerrar', 'x'), { type: 'submit' }),
     stage: node('div', 'image-viewer__stage'),
     image: node('img', 'image-viewer__image'),
     error: node('p', 'image-viewer__error', 'No se pudo cargar la imagen. Use Abrir imagen original.'),
-    prev: button('image-viewer__step image-viewer__prev', 'Imagen anterior', 'm15 18-6-6 6-6'),
-    next: button('image-viewer__step image-viewer__next', 'Imagen siguiente', 'm9 18 6-6-6-6'),
+    prev: button('image-viewer__step image-viewer__prev', 'Imagen anterior', 'chevron-left'),
+    next: button('image-viewer__step image-viewer__next', 'Imagen siguiente', 'chevron-right'),
     caption: node('p', 'image-viewer__caption'),
     items: [], index: 0, frame: null, real: false, drag: null, swipe: null, tap: 0, touchToggle: 0
   };
@@ -1463,7 +1487,8 @@ function buildViewer() {
   v.size.setAttribute('aria-pressed', 'false');
   v.original.target = '_blank';
   v.original.rel = 'noopener noreferrer';
-  v.original.innerHTML = icon('M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6') + '<span class="image-viewer__label">Abrir imagen original</span>';
+  v.original.dataset.variant = 'outline';
+  v.original.innerHTML = athenaIcon('external-link') + '<span class="image-viewer__label">Abrir imagen original</span>';
   v.image.draggable = false;
   v.image.decoding = 'async';
   v.error.hidden = true;
@@ -1655,7 +1680,7 @@ function placeArticleTools() {
   holder.remove();
 }
 
-// A phone reader shows a short word beside each action icon (styles.css). The full label, which contains the word, is the
+// A phone reader shows a short word beside each action icon (athena.css). The full label, which contains the word, is the
 // accessible name alone, so the word is hidden from it.
 function labelArticleActions() {
   document.querySelectorAll('.markdown-section .article-actions .copy-page').forEach((button) => {
@@ -1669,7 +1694,7 @@ function labelArticleActions() {
   });
 }
 
-// Short inline code stays on one line (styles.css); a value over 24 characters may wrap anywhere. The PDF export
+// Short inline code stays on one line (athena.css); a value over 24 characters may wrap anywhere. The PDF export
 // (views.py article_html) uses the same 24, so a short value stays whole and a long one fits a 320 px reader.
 function markLongCode() {
   document.querySelectorAll('.markdown-section :not(pre) > code').forEach((code) => code.classList.toggle('long', code.textContent.length > 24));
@@ -1688,7 +1713,7 @@ function buildFigureZoom() {
     button.type = 'button';
     button.className = 'figure-zoom';
     const name = document.createElement('span');
-    name.className = 'visually-hidden';
+    name.className = 'sr-only';
     setZoomName(name, img.alt);
     img.replaceWith(button);
     button.append(name, img);
@@ -1748,13 +1773,13 @@ function fileSize(bytes) {
   return value + ' ' + ['B', 'KB', 'MB', 'GB', 'TB'][power];
 }
 
-// Each code block gets a head row with its language and a 'Copiar' button; the block keeps its own scroll.
+// Each code block becomes the kit's element: a head row with its language and a 'Copiar' button above the scrolling code.
 function buildCodeCopy() {
   document.querySelectorAll('.markdown-section pre:not(.code-block > pre)').forEach((pre) => {
     const block = document.createElement('div');
     block.className = 'code-block';
-    const head = document.createElement('div');
-    head.className = 'code-head';
+    const head = document.createElement('header');
+    pre.classList.add('scrollbar');
     if (pre.dataset.lang) {
       const lang = document.createElement('span');
       lang.className = 'code-lang';
@@ -1763,14 +1788,18 @@ function buildCodeCopy() {
     }
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'copy-page code-copy';
+    button.className = 'btn copy-page code-copy';
+    button.dataset.variant = 'ghost';
+    button.dataset.size = 'sm';
     button.dataset.lang = pre.dataset.lang || '';
     button.setAttribute('aria-label', codeCopyName(button));
-    button.innerHTML = COPY_ICONS;
+    button.innerHTML = athenaIcon('copy');
     const label = document.createElement('span');
     label.textContent = t('Copiar');
     button.append(label);
-    head.append(button);
+    const actions = document.createElement('div');
+    actions.append(button);
+    head.append(actions);
     pre.before(block);
     block.append(head, pre);
   });
@@ -1782,6 +1811,7 @@ function markKitElements(article) {
   const section = document.querySelector('.markdown-section');
   if (!section) return;
   section.classList.toggle('reading-text', article);
+  section.parentElement.classList.toggle('reading-columns', article);
   section.querySelector('h1')?.classList.add('page-title');
   section.querySelectorAll('[data-icon]').forEach((element) => {
     if (/^[a-z\d-]+$/.test(element.dataset.icon)) element.insertAdjacentHTML('afterbegin', athenaIcon(element.dataset.icon));
@@ -1812,6 +1842,7 @@ function syncView() {
   placeArticleTools();
   labelArticleActions();
   markLongCode();
+  document.querySelectorAll('.markdown-section .task-list-item input').forEach((box) => box.classList.add('input'));
   buildFigureZoom();
   formatFileSizes();
   buildCodeCopy();
@@ -1995,15 +2026,18 @@ document.addEventListener('click', async (event) => {
   }, 'Copiar página', 'Página copiada');
 });
 
-// One copy flow for page, link and code: the button shows "Copiado" and its check icon for 2 s; #copy-status announces it.
+// One copy flow for page, link and code: the button shows "Copiado" and a check icon for 2 s; #copy-status announces it.
 async function copyWith(button, getText, idle, done) {
   const label = button.querySelector('span:not(.copy-page__short)');
   const status = document.querySelector('#copy-status');
   if (button.classList.contains('copied')) return;
   const name = button.getAttribute('aria-label');
+  const icon = button.querySelector('use');
+  const idleIcon = icon?.getAttribute('href');
   try {
     await navigator.clipboard.writeText(await getText());
     button.classList.add('copied');
+    icon?.setAttribute('href', idleIcon.replace(/#.*/, '#i-check'));
     label.textContent = t('Copiado');
     // The accessible name keeps the visible word in it while the label says "Copiado".
     if (name) button.setAttribute('aria-label', t(done));
@@ -2011,6 +2045,7 @@ async function copyWith(button, getText, idle, done) {
     setTimeout(() => {
       if (!button.isConnected) return;
       button.classList.remove('copied');
+      icon?.setAttribute('href', idleIcon);
       label.textContent = t(idle);
       if (name) button.setAttribute('aria-label', name);
       if (status?.textContent === t(done)) status.textContent = '';
