@@ -165,6 +165,10 @@
   });
 
   narrow.addEventListener('change', () => set(initial(), false));
-  addEventListener('resize', () => setWidth(preferred, false));
+  addEventListener('resize', () => {
+    setWidth(preferred, false);
+    // Docsify removes inert from the page when the window crosses its own width limit, just after this event.
+    if (inert) requestAnimationFrame(() => { if (inert) { inert = false; setInert(true); } });
+  });
   window.athenaRail = { decorate, set, closeDrawer() { if (narrow.matches) set('hidden', false); } };
 })();

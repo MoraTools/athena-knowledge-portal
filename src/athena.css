@@ -43,8 +43,9 @@ html.suite-translating body { visibility: hidden; }
 .app-name { white-space: nowrap; }
 .app-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
 .app-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font: 500 10px/12px var(--font-mono); letter-spacing: .04em; }
-.app-navigation > nav { transition-property: translate, width, visibility; }
-html[data-rail="hidden"] .app-navigation > nav { translate: -100%; visibility: hidden; }
+/* visibility only waits when it hides: an opening drawer takes the focus at once. */
+.app-navigation > nav { transition-property: translate, width; }
+html[data-rail="hidden"] .app-navigation > nav { transition-property: translate, width, visibility; translate: -100%; visibility: hidden; }
 html[data-rail="hidden"] .app-navigation + .app-frame { margin-inline-start: 0; }
 
 /* The kit lays out the items of the nav section; this one is in the footer. */

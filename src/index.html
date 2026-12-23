@@ -8,6 +8,8 @@
 </head>
 <body>
   <a class="btn skip-link" href="#page-content">Saltar al contenido</a>
+  <!-- Docsify marks the current <li> of the first .sidebar and gives it classes: this one, not the navigation. -->
+  <div hidden><div class="sidebar"></div></div>
   {% include 'shell/navigation.html' with element='div' home='#/' %}
   <div class="app-frame">
     <header class="top-bar">
