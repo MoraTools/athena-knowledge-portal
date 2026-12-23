@@ -1,16 +1,16 @@
-{% extends 'admin/base_site.html' %}{% load static ui %}
+{% extends 'admin/base_site.html' %}{% load ui %}
 {% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% url 'admin:athena_apikey_changelist' as list_url %}{% crumb 'Claves de API' list_url %}{% crumb original.name %}{% endblock %}
 {% block content %}
 <div class="key-created">
-  <p class="key-warning">Copie la clave ahora. Athena guarda solo su hash y <strong>no volverá a mostrarla</strong>.</p>
+  <div class="alert">{% icon 'triangle-alert' %}<section><p>Copie la clave ahora. Athena guarda solo su hash y <strong>no volverá a mostrarla</strong>.</p></section></div>
   <dl>
     <dt>Clave de API · {{ original.name }} · {{ original.get_scope_display }} · vence <time datetime="{{ original.expires_at|date:'Y-m-d' }}">{{ original.expires_at|date:'d/m/Y' }}</time></dt>
-    <dd><code class="secret" id="raw-key">{{ raw }}</code></dd>
+    <dd class="code-block"><pre class="scrollbar"><code class="secret" id="raw-key">{{ raw }}</code></pre></dd>
     <dt>Configurar en la terminal</dt>
-    <dd><code class="secret">export ATHENA_API_KEY={{ raw }}</code></dd>
+    <dd class="code-block"><pre class="scrollbar"><code class="secret">export ATHENA_API_KEY={{ raw }}</code></pre></dd>
     <dt>Comprobar acceso</dt>
-    <dd><code class="secret">curl -H "Authorization: Bearer $ATHENA_API_KEY" https://{{ host }}/api/v1/me/</code></dd>
+    <dd class="code-block"><pre class="scrollbar"><code class="secret">curl -H "Authorization: Bearer $ATHENA_API_KEY" https://{{ host }}/api/v1/me/</code></pre></dd>
   </dl>
-  <p class="key-actions"><a class="button default" href="{% url 'admin:athena_apikey_changelist' %}">Ya la copié</a><a class="button" href="/api/docs/">Documentación de la API</a></p>
+  <div class="page-actions"><a class="btn" href="{% url 'admin:athena_apikey_changelist' %}">Ya la copié</a><a class="btn" data-variant="outline" href="/api/docs/">Documentación de la API</a></div>
 </div>
 {% endblock %}

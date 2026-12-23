@@ -1,0 +1,5 @@
+{# Django's clearable_file_input.html with the kit's elements: the file of today, then the control for another one. #}
+{% if widget.is_initial %}<p class="field-help">{{ widget.initial_text }}: <a class="text-link" href="{{ widget.value.url }}">{{ widget.value }}</a></p>
+{% if not widget.required %}<div class="field" data-orientation="horizontal"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}{% if widget.attrs.checked %} checked{% endif %}><label for="{{ widget.checkbox_id }}">{{ widget.clear_checkbox_label }}</label></div>{% endif %}
+<p class="field-help">{{ widget.input_text }}:</p>{% endif %}
+<input type="{{ widget.type }}" name="{{ widget.name }}"{% include 'django/forms/widgets/attrs.html' %}>

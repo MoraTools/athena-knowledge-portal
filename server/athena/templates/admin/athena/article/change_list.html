@@ -1,23 +1,22 @@
-{% extends 'admin/change_list.html' %}
-{# Search and the Estado, Acceso and Tipo filters in one GET form above the table, at every width; they replace the filter panel. #}
+{% extends 'admin/change_list.html' %}{% load ui %}
+{# Search and the Estado, Acceso, Tipo and Etiqueta filters in one GET form above the table; they replace Django's filter links. #}
 {% block search %}
-<div id="toolbar"><form id="changelist-search" class="list-toolbar" method="get" role="search">
-  <div class="list-search">
-    <label class="visually-hidden" for="searchbar">Buscar artículos</label>
+<form id="changelist-search" class="filter-row" method="get" role="search">
+  <div class="input-group filter-search">
+    <span data-align="start" aria-hidden="true">{% icon 'search' %}</span>
+    <label class="sr-only" for="searchbar">Buscar artículos</label>
     <input type="search" name="q" value="{{ cl.query }}" id="searchbar" placeholder="Buscar artículos">
   </div>
-  <div class="list-filters">
-    {% for filter in article_filters %}
-    <label><span>{{ filter.label }}</span>
-      <select name="{{ filter.name }}">
-        <option value="">{{ filter.all|default:"Todos" }}</option>
-        {% for value, text in filter.options %}<option value="{{ value }}"{% if value == filter.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
-      </select>
-    </label>
-    {% endfor %}
-    <input type="submit" value="Filtrar">
-  </div>
+  {% for filter in article_filters %}
+  <label class="filter-field"><span>{{ filter.label }}</span>
+    <select class="select" name="{{ filter.name }}">
+      <option value="">{{ filter.all|default:"Todos" }}</option>
+      {% for value, text in filter.options %}<option value="{{ value }}"{% if value == filter.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <button type="submit" class="btn" data-variant="outline">Filtrar</button>
   {% for name, value in cl.params.items %}{% if name != 'q' and name not in filter_names %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
-</form></div>
+</form>
 {% endblock %}
 {% block filters %}{% endblock %}

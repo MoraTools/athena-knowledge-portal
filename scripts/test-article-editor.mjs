@@ -349,7 +349,7 @@ for (const how of ['escape', 'dismiss', 'cancel', 'apply']) {
   state.fields.access = Object.assign(state.element('id_access', state.panels[1]), { name: 'access', value: 'public' });
   await state.form.fire('change', { target: published });
   const chips = state.nodes.get('desk-state').innerHTML;
-  assert.equal(chips, '<span class="pill">Publicado</span><span class="pill">Público</span>');
+  assert.equal(chips, '<span class="badge" data-variant="outline">Publicado</span><span class="badge" data-variant="outline">Público</span>');
   await state.chipsOpener.fire('click');
   assert.equal(state.detailTabs[1].getAttribute('aria-selected'), 'true');
   assert.equal(state.focused(), published);
@@ -485,7 +485,7 @@ for (const [tags, chips] of [['Primeros-Pasos, RPA', ['RPA']], ['primeros-pasos'
   // The reader's h1 and meta line sit above the frame.
   assert.equal(head.children[0].tagName, 'h1');
   assert.equal(head.children[0].textContent, 'Title');
-  assert.equal(head.children[1].className, 'article-meta');
+  assert.equal(head.children[1].className, 'article-meta page-facts');
   assert.equal(frame.attributes.sandbox, 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
   assert.equal(frame.srcdoc, undefined);
   assert.equal(state.nodes.get('desk-source-heading').textContent, 'HTML');
@@ -513,7 +513,7 @@ for (const [tags, chips] of [['Primeros-Pasos, RPA', ['RPA']], ['primeros-pasos'
 {
   const state = editor();
   const chips = state.nodes.get('desk-state').innerHTML;
-  assert.match(chips, /pill warn">Borrador<.*pill off">Solo editores<.*al publicar:<\/span> <span>Con cuenta</);
+  assert.match(chips, /data-status="warning">Borrador<.*data-variant="secondary">Solo editores<.*al publicar:<\/span> <span>Con cuenta</);
   assert.equal(state.nodes.get('desk-details-state').innerHTML, chips);
   assert.equal(state.nodes.get('desk-save-state').textContent, undefined);
   state.fields.published = { checked: true };
@@ -523,7 +523,7 @@ for (const [tags, chips] of [['Primeros-Pasos, RPA', ['RPA']], ['primeros-pasos'
   assert.equal(state.fields.title.value, 'Two lines');
   assert.equal(state.nodes.get('desk-save-state').textContent, 'Cambios sin guardar');
   await state.form.fire('change', { target: state.fields.kind });
-  assert.equal(state.nodes.get('desk-state').innerHTML, '<span class="pill">Publicado</span><span class="pill">Público</span>');
+  assert.equal(state.nodes.get('desk-state').innerHTML, '<span class="badge" data-variant="outline">Publicado</span><span class="badge" data-variant="outline">Público</span>');
   assert.equal((await state.fields.title.fire('keydown', { key: 'Enter' })).defaultPrevented, true);
 }
 // Tag suggestions complete the last tag and skip the ones already typed.

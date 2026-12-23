@@ -1,0 +1,3 @@
+{# Django's url.html: the input is a direct child of .field, so the kit styles it. #}
+{% if url_valid %}<p class="field-help">{{ current_label }} <a class="text-link" href="{{ widget.href }}">{{ widget.value }}</a><br>{{ change_label }}</p>{% endif %}
+{% include 'django/forms/widgets/input.html' %}

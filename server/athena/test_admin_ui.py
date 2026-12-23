@@ -134,25 +134,25 @@ class AdminEditorTests(TestCase):
         download = Download.objects.create(title='Plantilla base', section='framework', slug='plantilla-base')
         DownloadEvent.objects.create(download=download, username='luis', title='Plantilla base', filename='p.zip', size=1,
                                      path='/downloads/plantilla-base')
-        meta = '<span class="mini quiet"><strong>luis</strong> descargó · ahora</span>'
+        meta = '<p class="secondary-text"><strong>luis</strong> descargó · ahora</p>'
         page = self.client.get('/admin/').content.decode()
-        self.assertIn(f'<li class="downloadlink"><a href="/admin/athena/download/{download.pk}/change/">Plantilla base</a>'
+        self.assertIn(f'<li data-action="download"><a class="text-link" href="/admin/athena/download/{download.pk}/change/">Plantilla base</a>'
                       f' {meta}</li>', page)
         self.assertNotIn('p.zip', page)
         self.viewer.user_permissions.add(*permissions(['athena.view_downloadevent']))
         self.client.force_login(User.objects.get(pk=self.viewer.pk))
-        self.assertIn(f'<li class="downloadlink">Plantilla base {meta}</li>', self.client.get('/admin/').content.decode())
+        self.assertIn(f'<li data-action="download"><span class="download-file">Plantilla base</span> {meta}</li>', self.client.get('/admin/').content.decode())
 
     def test_list_filters_are_selects_with_list_filter_parameters(self):
         page = self.client.get('/admin/athena/article/?access=restricted&o=1').content.decode()
         for name in ['published__exact', 'access', 'kind__exact']:
-            self.assertIn(f'<select name="{name}">', page)
+            self.assertIn(f'<select class="select" name="{name}">', page)
         self.assertIn('<option value="restricted" selected>Restringido</option>', page)
         self.assertIn('<input type="hidden" name="o" value="1">', page)
         self.assertNotIn('<input type="hidden" name="access"', page)
         self.assertNotIn('id="changelist-filter"', page)
         # A select change does not reload the list (keyboard users keep their place); the Filtrar button applies the choices.
-        self.assertRegex(page, r'(?s)<div class="list-filters">.*<input type="submit" value="Filtrar">\s*</div>')
+        self.assertRegex(page, r'(?s)<select class="select" name="tag">.*<button type="submit" [^>]*>Filtrar</button>.*?</form>')
         # One submit for the search field and the filters; Enter in the search field submits the same form.
         toolbar = page.split('<form id="changelist-search"', 1)[1].split('</form>', 1)[0]
         self.assertEqual(toolbar.count('type="submit"'), 1)
@@ -168,7 +168,7 @@ class AdminEditorTests(TestCase):
 
     def test_editor_chips_say_a_draft_is_for_editors_and_a_save_shows_its_time(self):
         page = self.client.get(f'/admin/athena/article/{self.draft.pk}/change/').content.decode()
-        self.assertIn('<span class="pill warn">Borrador</span><span class="pill off">Solo editores</span>'
+        self.assertIn('<span class="badge" data-variant="outline" data-status="warning">Borrador</span><span class="badge" data-variant="secondary">Solo editores</span>'
                       '<span class="state-next"><span>al publicar:</span> <span>Con cuenta</span></span>', page)
         self.assertIn('<textarea name="title"', page)
         self.assertNotIn('Guardado', page)
@@ -176,7 +176,7 @@ class AdminEditorTests(TestCase):
         for url in [f'/admin/athena/article/{self.draft.pk}/change/', '/admin/athena/article/add/']:
             self.assertIn('data-placement-tags="primeros-pasos"', self.client.get(url).content.decode())
         page = self.client.get(f'/admin/athena/article/{self.restricted.pk}/change/').content.decode()
-        self.assertIn('<span class="pill">Publicado</span><span class="pill warn">Restringido</span>', page)
+        self.assertIn('<span class="badge" data-variant="outline">Publicado</span><span class="badge" data-variant="outline" data-status="warning">Restringido</span>', page)
         data = {'title': 'Borrador\r\nde  colas', 'slug': self.draft.slug, 'kind': 'guide', 'summary': 'Resumen', 'author': 'Ana', 'format': 'markdown',
                 'date': self.draft.date.isoformat(), 'tags': '', 'body': 'Texto', 'access': 'account',
                 'loaded_revision': self.draft.updated_at.isoformat(), '_continue': '1'}
@@ -188,12 +188,12 @@ class AdminEditorTests(TestCase):
 
     def test_delete_page_shows_state_and_final_warning(self):
         page = self.client.get(f'/admin/athena/article/{self.public.pk}/delete/').content.decode()
-        self.assertIn('<span class="pill">Publicado</span><span class="pill">Público</span>', page)
+        self.assertIn('<span class="badge" data-variant="outline">Publicado</span><span class="badge" data-variant="outline">Público</span>', page)
         self.assertIn('<p>El enlace para compartir del artículo deja de funcionar.</p>', page)  # No images, no PDF.
         self.assertIn('Esta acción no se puede deshacer.', page)
-        self.assertIn('<input type="submit" value="Eliminar artículo">', page)
+        self.assertIn('</svg>Eliminar artículo</button>', page)
         # Cancelar has a destination without script (Django's cancel.js still goes back when it runs).
-        self.assertIn(f'<a href="/admin/athena/article/{self.public.pk}/change/" class="button cancel-link">Cancelar</a>', page)
+        self.assertIn(f'<a href="/admin/athena/article/{self.public.pk}/change/" class="btn cancel-link" data-variant="outline">Cancelar</a>', page)
         self.assertNotIn('deleted-objects', page)
         self.client.post(f'/admin/athena/article/{self.public.pk}/delete/', {'post': 'yes'})
         self.assertFalse(Article.objects.filter(pk=self.public.pk).exists())
@@ -214,8 +214,8 @@ class AdminEditorTests(TestCase):
     def test_editor_h1_is_the_first_heading(self):
         for url in [f'/admin/athena/article/{self.public.pk}/change/', '/admin/athena/article/add/']:
             with self.subTest(url=url):
-                main = self.client.get(url).content.decode().split('<div id="content-main">', 1)[1]
-                self.assertRegex(main, r'^\s*<h1 class="visually-hidden">')
+                main = self.client.get(url).content.decode().split('<main ', 1)[1]
+                self.assertRegex(main, r'^[^>]*>\s*<h1 class="sr-only">')
 
     def test_one_create_verb_and_ver_for_the_read_only_log(self):
         page = self.client.get('/admin/athena/article/').content.decode()
@@ -223,7 +223,7 @@ class AdminEditorTests(TestCase):
         self.assertNotIn('Añadir artículo', page)
         # The app page (/admin/athena/) still lists the models through the app_list.html copy.
         page = self.client.get('/admin/athena/').content.decode()
-        self.assertRegex(page, r'href="/admin/athena/downloadevent/" class="viewlink"[^>]*>Ver</a>')
+        self.assertRegex(page, r'href="/admin/athena/downloadevent/" aria-describedby[^>]*>Ver</a>')
         self.assertNotIn('>Vista</a>', page)
 
     def test_each_list_create_button_matches_its_add_page_title(self):
@@ -239,44 +239,27 @@ class AdminEditorTests(TestCase):
                 page = self.client.get(reverse(base + '_changelist') + '?o=1').content.decode()
                 add = self.client.get(reverse(base + '_add')).content.decode()
                 title = re.search(r'<title>(.+?) · Athena</title>', add)[1]
-                # One slot: the button in the title row, no Django object tools; the plus icon of Nuevo usuario. Gold: the
+                # One slot: the button in the page header, no Django object tools; the plus icon of Nuevo usuario. Gold: the
                 # list has no other primary (the directory's Nuevo usuario is outline beside the inspector's Guardar).
-                self.assertRegex(page, rf'<div class="page-head"><h1 class="page-title">[^<]+</h1>\s*<a href="{reverse(base + "_add")}'
-                                       rf'\?_changelist_filters=o%3D1" class="button default"><svg viewBox="0 0 24 24" '
-                                       rf'aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg>{title}</a></div>')
+                header = re.search(r'(?s)<header class="page-header">.*?</header>', page)[0]
+                self.assertRegex(header, r'<h1 class="page-title">[^<]+</h1>')
+                self.assertRegex(header, rf'<a class="btn" href="{reverse(base + "_add")}\?_changelist_filters=o%3D1">'
+                                         rf'<svg [^>]*><use href="[^"]+#i-plus"/></svg>{title}</a>')
                 self.assertNotIn('class="object-tools"', page)
                 checked.append(title)
         self.assertEqual(sorted(checked), ['Nueva clave de API', 'Nueva descarga', 'Nuevo artículo'])
 
-    def test_app_list_is_django_s_with_only_the_ver_link_changed(self):
-        # A copy of Django's template: a Django update that changes the original must fail here, so the copy follows it.
+    def test_own_copies_follow_django_s_templates(self):
+        # app_list.html and change_list_results.html write Django's content in the kit's elements. A Django update that
+        # changes an original must fail here: compare the two files, then write the new checksum.
+        from hashlib import sha256
         from pathlib import Path
         import django
-        ours = (settings.BASE_DIR / 'server/athena/templates/admin/app_list.html').read_text().splitlines()
-        theirs = (Path(django.__file__).parent / 'contrib/admin/templates/admin/app_list.html').read_text().splitlines()
-        self.assertTrue(ours[0].startswith('{#') and ours[0].endswith('#}'), ours[0])
-        self.assertEqual(len(ours[1:]), len(theirs))
-        changed = [(a, b) for a, b in zip(ours[1:], theirs) if a != b]
-        self.assertEqual(changed, [(theirs_line.replace("{% translate 'View' %}", 'Ver'), theirs_line)
-                                   for theirs_line in theirs if "{% translate 'View' %}" in theirs_line])
-        self.assertEqual(len(changed), 1)
-
-    def test_change_list_results_is_django_s_with_the_cues_after_the_label(self):
-        # A copy of Django's template: a Django update that changes the original must fail here, so the copy follows it.
-        from pathlib import Path
-        import django
-        ours = (settings.BASE_DIR / 'server/athena/templates/admin/change_list_results.html').read_text().splitlines()
-        theirs = (Path(django.__file__).parent / 'contrib/admin/templates/admin/change_list_results.html').read_text().splitlines()
-        self.assertTrue(ours[0].startswith('{#') and ours[0].endswith('#}'), ours[0])
-        th = '<th scope="col"{{ header.class_attrib }}>'
-        aria = ('<th scope="col"{{ header.class_attrib }}{% if header.sortable %} aria-sort="{% if header.sort_priority == 1 %}'
-                "{{ header.ascending|yesno:'ascending,descending' }}{% else %}none{% endif %}\"{% endif %}>")
-        # The same lines, with the text div moved above the sort options and aria-sort on the th.
-        text = next(line for line in theirs if line.lstrip().startswith('<div class="text">'))
-        start = theirs.index(next(line for line in theirs if '{% if header.sortable and header.sort_priority > 0 %}' in line))
-        expected = [aria if line == th else line for line in theirs if line != text]
-        expected.insert(start, text)
-        self.assertEqual(ours[1:], expected)
+        for name, checksum in [('app_list.html', '1fe91b190f34630d1332a2b6e40838c11561657c7afb269e7390c73b2532f1d4'),
+                               ('change_list_results.html', 'c8ea5bd68f8be58b3d1a2440fe7097a05848cd11035572c1b98cd9935c6bc75c')]:
+            with self.subTest(name=name):
+                original = Path(django.__file__).parent / 'contrib/admin/templates/admin' / name
+                self.assertEqual(sha256(original.read_bytes()).hexdigest(), checksum)
 
     def test_dashboard_has_no_app_table_and_the_rail_reaches_every_model(self):
         from django.contrib import admin
@@ -291,7 +274,7 @@ class AdminEditorTests(TestCase):
 
     def test_directory_create_button_is_in_the_title_row(self):
         page = self.client.get('/admin/auth/user/').content.decode()
-        self.assertRegex(page, r'<div class="page-head"><h1 id="directory-title">Usuarios</h1>\s*<a class="button ghost directory-add"')
+        self.assertRegex(page, r'(?s)<header class="page-header">.*<h1 class="page-title" id="directory-title">Usuarios</h1>.*<a class="btn directory-add" data-variant="outline"')
 
     def test_new_article_fields_have_placeholders(self):
         page = self.client.get('/admin/athena/article/add/').content.decode()
@@ -309,13 +292,13 @@ class AdminEditorTests(TestCase):
 
     def test_lists_mark_the_exceptions_not_the_normal_state(self):
         page = self.client.get('/admin/athena/article/').content.decode()
-        self.assertIn('<td class="field-state"><span class="pill warn">Borrador</span></td>', page)
-        self.assertIn('<td class="field-state"><span class="pill">Publicado</span></td>', page)
-        self.assertIn('<td class="field-access"><span class="pill">Público</span></td>', page)
+        self.assertIn('<td class="field-state"><span class="badge" data-variant="outline" data-status="warning">Borrador</span></td>', page)
+        self.assertIn('<td class="field-state"><span class="badge" data-variant="outline">Publicado</span></td>', page)
+        self.assertIn('<td class="field-access"><span class="badge" data-variant="outline">Público</span></td>', page)
         # A draft is for editors only, with the access it gets on publishing, as in the editor head and the delete page.
-        self.assertIn('<td class="field-access"><span class="pill off">Solo editores</span><span class="state-next">'
+        self.assertIn('<td class="field-access"><span class="badge" data-variant="secondary">Solo editores</span><span class="state-next">'
                       '<span>al publicar:</span> <span>Con cuenta</span></span></td>', page)
-        self.assertIn('<td class="field-access"><span class="pill warn">Restringido (0)</span></td>', page)
+        self.assertIn('<td class="field-access"><span class="badge" data-variant="outline" data-status="warning">Restringido (0)</span></td>', page)
         self.assertNotIn('pill gold', page)
 
     def test_sort_cues_follow_the_label_and_aria_sort_names_the_first_sort(self):
@@ -329,14 +312,14 @@ class AdminEditorTests(TestCase):
         # The priority number and the chevron come right after the label.
         for name in ['title', 'article_date']:
             inner = heads[name][1]
-            self.assertLess(inner.index('class="text"'), inner.index('class="sortoptions"'), name)
+            self.assertLess(inner.index('sort-button'), inner.index('sort-priority'), name)
 
     def test_download_lists_name_what_they_search(self):
         for url, text in [('/admin/athena/download/', 'Buscar archivos de descarga'),
                           ('/admin/athena/downloadevent/', 'Buscar en el registro')]:
             with self.subTest(url=url):
                 page = self.client.get(url + '?q=plan&o=1').content.decode()
-                self.assertIn(f'<label class="visually-hidden" for="searchbar">{text}</label>', page)
+                self.assertIn(f'<label class="sr-only" for="searchbar">{text}</label>', page)
                 self.assertIn(f'<input type="search" name="q" value="plan" id="searchbar" placeholder="{text}">', page)
                 self.assertIn('<input type="hidden" name="o" value="1">', page)
                 self.assertNotIn('<input type="hidden" name="q"', page)
@@ -357,9 +340,9 @@ class AdminEditorTests(TestCase):
                 self.assertIn(f'">{role}</span></td>', row)
         # The inspector shows the selected account's role; its access choice names editors, as the roster does.
         # Its meta line is in sentence case, as the reader's list meta.
-        self.assertIn('<p class="mono"><span class="pill">Editor</span> Alta <time', page)
+        self.assertIn('<p class="directory-facts"><span class="badge" data-variant="outline">Editor</span> Alta <time', page)
         self.assertIn('· Sesión Nunca</p>', page)
-        self.assertRegex(page, r'<label class="directory-choice"><input[^>]*value="admin"[^>]*>Editor</label>')
+        self.assertRegex(page, r'<input[^>]*value="admin"[^>]*id="(\w+)"[^>]*><label for="\1">Editor</label>')
         users = self.client.get('/admin/auth/user/?sort=role').context['users']
         self.assertEqual([row[2] for row in users], ['Administrador', 'Editor', 'Editor', 'Lector'])
 
@@ -374,7 +357,7 @@ class AdminEditorTests(TestCase):
 
     def test_the_one_save_button_shows_the_new_key_once(self):
         page = self.client.get('/admin/athena/apikey/add/').content.decode()
-        self.assertEqual(re.findall(r'<input type="submit"[^>]*>', page), ['<input type="submit" value="Guardar" class="default" name="_save">'])
+        self.assertEqual(re.findall(r'<button type="submit"[^>]*>[^<]*', page), ['<button type="submit" class="btn" name="_save">Guardar'])
         response = self.client.post('/admin/athena/apikey/add/', {
             'name': 'agente', 'user': self.root.pk, 'scope': 'read', 'expires_at': '2099-01-01T00:00', '_save': '1'})
         self.assertEqual(response.status_code, 200)
@@ -389,8 +372,8 @@ class AdminEditorTests(TestCase):
             key.issue()
             key.save()
         page = self.client.get('/admin/athena/apikey/').content.decode()
-        for name, chip in [('vieja', '<span class="pill warn">Vencida</span>'), ('pronto', '<span class="pill warn">Vence pronto</span>'),
-                           ('larga', '<span class="pill">Activa</span>')]:
+        for name, chip in [('vieja', '<span class="badge" data-variant="outline" data-status="warning">Vencida</span>'), ('pronto', '<span class="badge" data-variant="outline" data-status="warning">Vence pronto</span>'),
+                           ('larga', '<span class="badge" data-variant="outline">Activa</span>')]:
             with self.subTest(name=name):
                 row = re.search(rf'<tr>.*?>{name}</a>.*?</tr>', page, re.S).group()
                 self.assertIn(f'<td class="field-status">{chip}</td>', row)
@@ -489,9 +472,9 @@ class TagTests(TestCase):
     def test_article_list_filters_by_a_readable_tag(self):
         self.client.force_login(self.editor)
         page = self.client.get('/admin/athena/article/?tag=excel').content.decode()
-        titles = re.findall(r'class="field-title"><a href="[^"]+">([^<]+)</a>', page)
+        titles = re.findall(r'class="field-title wrapping-cell"><a class="text-link" href="[^"]+">([^<]+)</a>', page)
         self.assertEqual(sorted(titles), ['Dos', 'Uno'])  # Whole tags in any case; "excel tips" is another tag.
-        select = re.search(r'(?s)<select name="tag">(.*?)</select>', page)[1]
+        select = re.search(r'(?s)<select class="select" name="tag">(.*?)</select>', page)[1]
         self.assertEqual(re.findall(r'<option value="([^"]*)"', select), ['', 'Demos', 'Excel', 'excel tips', 'Plantilla base'])
         self.assertIn('<option value="">Todas</option>', select)
         self.assertIn('<option value="Excel" selected>Excel</option>', select)  # The spelling in use, whatever case was sent.
@@ -536,7 +519,7 @@ const form = el({
   querySelectorAll: () => boxes });
 vm.runInNewContext(readFileSync('server/athena/static/athena/admin-list.js', 'utf8'), {
   document: { getElementById: () => form, createElement: () => bar, documentElement: html },
-  window: { addEventListener() {} }, Event: class {},
+  window: { addEventListener() {} }, Event: class {}, athenaIcon: () => '',
   ResizeObserver: class { constructor(fn) { this.fn = fn; } observe(node) { observed.push(node); } } });
 const states = [html.style.scrollPaddingBottom || ''];
 boxes[0].checked = true; handlers.change(); states.push(html.style.scrollPaddingBottom);

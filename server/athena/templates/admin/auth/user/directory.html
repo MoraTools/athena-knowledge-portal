@@ -2,94 +2,99 @@
 {% block extrahead %}{{ block.super }}<script src="{% static 'athena/admin-directory.js' %}" defer></script>{% endblock %}
 {% block bodyclass %}{{ block.super }} directory-page{% endblock %}
 {% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% crumb 'Usuarios' %}{% endblock %}
-{% block content_title %}{% endblock %}
+{% block content_title %}<h1 class="page-title" id="directory-title">Usuarios</h1>{% endblock %}
+{% block page_actions %}<div class="page-actions"><a class="btn directory-add" data-variant="outline" href="?new=1{% if roster_query %}&amp;{{ roster_query }}{% endif %}#user-inspector"{% if not selected %} aria-current="page"{% endif %}>{% icon 'plus' %}Nuevo usuario</a></div>{% endblock %}
 {% block content %}
-<div class="directory">
+<div class="main-and-side-columns directory">
   <section class="directory-list" aria-labelledby="directory-title">
-    <div class="page-head"><h1 id="directory-title">Usuarios</h1>
-      <a class="button ghost directory-add" href="?new=1{% if roster_query %}&amp;{{ roster_query }}{% endif %}#user-inspector"{% if not selected %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg>Nuevo usuario</a>
-    </div>
-    <div class="directory-toolbar">
-      <form class="directory-search" method="get" action="{{ request.path }}" role="search">
-        {% if selected %}<input type="hidden" name="user" value="{{ selected.pk }}">{% else %}<input type="hidden" name="new" value="1">{% endif %}
-        <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="direction" value="{{ direction }}">
-        <label class="visually-hidden" for="directory-q">Buscar usuario</label>
+    <form class="filter-row" method="get" action="{{ request.path }}" role="search">
+      {% if selected %}<input type="hidden" name="user" value="{{ selected.pk }}">{% else %}<input type="hidden" name="new" value="1">{% endif %}
+      <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="direction" value="{{ direction }}">
+      <div class="input-group filter-search">
+        <label class="sr-only" for="directory-q">Buscar usuario</label>
         <input id="directory-q" name="q" type="search" value="{{ query }}" placeholder="Buscar usuario…" autocomplete="off" aria-controls="directory-table" aria-describedby="directory-search-help">
-        <button type="submit" aria-label="Buscar usuario"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
-        <span class="visually-hidden" id="directory-search-help">Buscar por nombre de usuario, nombre o correo electrónico.</span>
-      </form>
+        <button type="submit" class="btn" data-variant="ghost" data-size="icon-sm" data-align="start" aria-label="Buscar usuario">{% icon 'search' %}</button>
+      </div>
+      <span class="sr-only" id="directory-search-help">Buscar por nombre de usuario, nombre o correo electrónico.</span>
+    </form>
+    <p class="directory-scroll-hint secondary-text"><span>Desplace la tabla para ver Estado y Sesión.</span>{% icon 'arrow-right' %}</p>
+    <div class="card table-panel">
+      <div class="table-container table-scroll-area" tabindex="0" role="region" aria-label="Directorio de usuarios">
+        <table class="table directory-table" id="directory-table">
+          <caption class="sr-only">Seleccione un usuario para editar su perfil y acceso.</caption>
+          <thead><tr>{% for header in headers %}<th scope="col" aria-sort="{{ header.aria_sort }}"><a class="btn sort-button directory-sort" data-variant="ghost" href="{{ header.url }}" aria-label="Ordenar {{ header.label }} en orden {{ header.next_label }}">{{ header.label }}{% if header.aria_sort == 'ascending' %}{% icon 'arrow-up' %}{% elif header.aria_sort == 'descending' %}{% icon 'arrow-down' %}{% else %}{% icon 'arrow-up-down' %}{% endif %}</a></th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for user, seen, role, matches in users %}
+            <tr data-search="{{ user.username }} {{ user.get_full_name }} {{ user.email }}"{% if user.pk == selected.pk %} class="is-selected" data-state="selected"{% endif %}{% if not matches %} hidden{% endif %}>
+              <th scope="row"><a class="text-link" href="?user={{ user.pk }}{% if roster_query %}&amp;{{ roster_query }}{% endif %}#user-inspector"{% if user.pk == selected.pk %} aria-current="true"{% endif %}{% if user.get_full_name %} title="{{ user.get_full_name }}"{% endif %}>{{ user.username }}</a></th>
+              <td><span class="badge" data-variant="outline">{{ role }}</span></td>
+              <td>{% if user.is_active %}<span class="badge" data-variant="outline" data-status="ok">Activa</span>{% else %}<span class="badge" data-variant="secondary">Inactiva</span>{% endif %}</td>
+              <td class="directory-session">{% if user.last_login %}<time datetime="{{ user.last_login|date:'c' }}" title="{{ seen }}">{{ user.last_login|date:'d/m/Y H:i' }}</time>{% else %}nunca{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="directory-empty secondary-text" role="status"{% if has_matches %} hidden{% endif %}>No hay usuarios que coincidan con la búsqueda. Pruebe otro nombre.</p>
     </div>
-    <p class="directory-scroll-hint"><span>Desplace la tabla para ver Estado y Sesión.</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16m-4-4 4 4-4 4"/></svg></p>
-    <div class="directory-results" tabindex="0" role="region" aria-label="Directorio de usuarios">
-      <table class="directory-table" id="directory-table">
-        <caption class="visually-hidden">Seleccione un usuario para editar su perfil y acceso.</caption>
-        <colgroup><col class="directory-user-column"><col class="directory-role-column"><col class="directory-status-column"><col class="directory-session-column"></colgroup>
-        <thead><tr>{% for header in headers %}<th scope="col" aria-sort="{{ header.aria_sort }}"><a class="directory-sort" href="{{ header.url }}" aria-label="Ordenar {{ header.label }} en orden {{ header.next_label }}">{{ header.label }}<span class="table-sort-direction" aria-hidden="true"></span></a></th>{% endfor %}</tr></thead>
-        <tbody>
-          {% for user, seen, role, matches in users %}
-          <tr data-search="{{ user.username }} {{ user.get_full_name }} {{ user.email }}"{% if user.pk == selected.pk %} class="is-selected"{% endif %}{% if not matches %} hidden{% endif %}>
-            <th scope="row"><a href="?user={{ user.pk }}{% if roster_query %}&amp;{{ roster_query }}{% endif %}#user-inspector"{% if user.pk == selected.pk %} aria-current="true"{% endif %}{% if user.get_full_name %} title="{{ user.get_full_name }}"{% endif %}>{{ user.username }}</a></th>
-            <td><span class="pill">{{ role }}</span></td>
-            <td><span class="directory-status{% if not user.is_active %} off{% endif %}">{% if user.is_active %}Activa{% else %}Inactiva{% endif %}</span></td>
-            <td class="directory-session">{% if user.last_login %}<time datetime="{{ user.last_login|date:'c' }}" title="{{ seen }}">{{ user.last_login|date:'d/m/Y H:i' }}</time>{% else %}nunca{% endif %}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <p class="directory-empty" role="status"{% if has_matches %} hidden{% endif %}>No hay usuarios que coincidan con la búsqueda. Pruebe otro nombre.</p>
   </section>
-  <form class="directory-panel" id="user-inspector" aria-labelledby="inspector-title" method="post" action="{% if selected %}?user={{ selected.pk }}{% else %}?new=1{% endif %}{% if roster_query %}&amp;{{ roster_query }}{% endif %}" novalidate>{% csrf_token %}
+  <form class="card directory-panel" id="user-inspector" aria-labelledby="inspector-title" method="post" action="{% if selected %}?user={{ selected.pk }}{% else %}?new=1{% endif %}{% if roster_query %}&amp;{{ roster_query }}{% endif %}" novalidate>{% csrf_token %}
     <header>
       {% if selected %}
       <h2 id="inspector-title">{% if selected.get_full_name %}{{ selected.get_full_name }}{% else %}{{ selected.username }}{% endif %}</h2>
-      <p class="mono"><span class="pill">{{ selected_role }}</span> Alta <time datetime="{{ selected.date_joined|date:'Y-m-d' }}">{{ selected.date_joined|date:'d/m/Y' }}</time> · Sesión {% if selected.last_login %}<time datetime="{{ selected.last_login|date:'c' }}">{{ selected.last_login|date:'d/m/Y H:i' }}</time>{% else %}Nunca{% endif %}</p>
+      <p class="directory-facts"><span class="badge" data-variant="outline">{{ selected_role }}</span> Alta <time datetime="{{ selected.date_joined|date:'Y-m-d' }}">{{ selected.date_joined|date:'d/m/Y' }}</time> · Sesión {% if selected.last_login %}<time datetime="{{ selected.last_login|date:'c' }}">{{ selected.last_login|date:'d/m/Y H:i' }}</time>{% else %}Nunca{% endif %}</p>
       {% else %}
       <h2 id="inspector-title">Nuevo usuario</h2>
       {% endif %}
     </header>
-    {{ form.non_field_errors }}
-    <div class="compact">
-      <div class="full"><label class="label" for="{{ form.username.id_for_label }}">Nombre de usuario</label>{{ form.username }}{{ form.username.errors }}</div>
-      {% if not selected %}
-      <div class="full"><label class="label" for="{{ form.password1.id_for_label }}">Contraseña</label>{{ form.password1 }}{{ form.password1.errors }}<div class="help" id="{{ form.password1.auto_id }}_helptext">{{ form.password1.help_text|safe }}</div></div>
-      <div class="full"><label class="label" for="{{ form.password2.id_for_label }}">Confirmar contraseña</label>{{ form.password2 }}{{ form.password2.errors }}<div class="help" id="{{ form.password2.auto_id }}_helptext">{{ form.password2.help_text|safe }}</div></div>
-      {% endif %}
-      <div><label class="label" for="{{ form.first_name.id_for_label }}">Nombre</label>{{ form.first_name }}{{ form.first_name.errors }}</div>
-      <div><label class="label" for="{{ form.last_name.id_for_label }}">Apellidos</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
-      <div class="full"><label class="label" for="{{ form.email.id_for_label }}">Correo electrónico</label>{{ form.email }}{{ form.email.errors }}<p class="help">Servicio de correo no configurado.</p><p class="visually-hidden" id="{{ form.email.auto_id }}_helptext">{{ form.email.help_text }}</p></div>
-      <fieldset class="full directory-access">
-        <legend class="label">Acceso</legend>
-        <div class="directory-choices">
-          {% for radio in form.role %}<label class="directory-choice">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
-        </div>
-        {{ form.role.errors }}
-        <label class="directory-choice directory-active">{{ form.is_active }}Usuario activo</label>
-        {{ form.is_active.errors }}
-      </fieldset>
-      <div class="full directory-edit-area">
-        {{ form.edits.errors }}
-        <fieldset class="directory-edits">
-          <legend class="label">Permisos de edición</legend>
-          {% for box in form.edits %}<label class="directory-choice">{{ box.tag }}{{ box.choice_label }}</label>{% endfor %}
-          <p class="help">Sin marcar, el editor solo consulta. Con todos marcados, la cuenta es Administrador.</p>
-        </fieldset>
-      </div>
-    </div>
-    <div class="bar">
-      {% if can_edit %}<button class="button default" type="submit">Guardar</button>{% else %}<p class="help">Solo un administrador con todos los permisos puede editar esta cuenta.</p>{% endif %}
-      {% if selected and can_edit %}
-      <div class="directory-actions">
-        {% if can_reset_password %}<a class="link" href="{% url 'admin:auth_user_password_change' selected.pk %}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/></svg>Restablecer contraseña</a>{% endif %}
-        <a class="link" href="{% url 'admin:athena_apikey_changelist' %}?user__id__exact={{ selected.pk }}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>{{ api_keys }} clave{{ api_keys|pluralize:'s' }} de API</a>
-        {% if selected.pk == request.user.pk %}
-        <span class="link danger" aria-disabled="true" title="No puedes eliminar tu propia cuenta"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar</span>
-        {% else %}
-        <a class="link danger" href="{% url 'admin:auth_user_delete' selected.pk %}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar</a>
+    <section>
+      {% if form.non_field_errors %}<div class="alert" data-variant="destructive" role="alert">{% icon 'circle-alert' %}<section>{{ form.non_field_errors }}</section></div>{% endif %}
+      <div class="form-fields">
+        {% include 'shell/field.html' with field=form.username label='Nombre de usuario' %}
+        {% if not selected %}
+        {% include 'shell/field.html' with field=form.password1 label='Contraseña' %}
+        {% include 'shell/field.html' with field=form.password2 label='Confirmar contraseña' %}
         {% endif %}
+        {% include 'shell/field.html' with field=form.first_name label='Nombre' %}
+        {% include 'shell/field.html' with field=form.last_name label='Apellidos' %}
+        <div role="group" class="field full-width-field">
+          <label for="{{ form.email.id_for_label }}">Correo electrónico</label>
+          {{ form.email }}
+          <p>Servicio de correo no configurado.</p>
+          <p class="sr-only" id="{{ form.email.auto_id }}_helptext">{{ form.email.help_text }}</p>
+          {% if form.email.errors %}<div class="field-errors" role="alert">{{ form.email.errors }}</div>{% endif %}
+        </div>
+        <fieldset class="fieldset full-width-field directory-access">
+          <legend data-variant="label">Acceso</legend>
+          <div class="directory-choices">
+            {% for radio in form.role %}<div role="group" class="field" data-orientation="horizontal">{{ radio.tag }}<label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
+          </div>
+          {% if form.role.errors %}<div class="field-errors" role="alert">{{ form.role.errors }}</div>{% endif %}
+          <div role="group" class="field" data-orientation="horizontal">{{ form.is_active }}<label for="{{ form.is_active.id_for_label }}">Usuario activo</label></div>
+          {% if form.is_active.errors %}<div class="field-errors" role="alert">{{ form.is_active.errors }}</div>{% endif %}
+        </fieldset>
+        <div class="full-width-field directory-edit-area">
+          {% if form.edits.errors %}<div class="field-errors" role="alert">{{ form.edits.errors }}</div>{% endif %}
+          <fieldset class="fieldset directory-edits">
+            <legend data-variant="label">Permisos de edición</legend>
+            {% for box in form.edits %}<div role="group" class="field" data-orientation="horizontal">{{ box.tag }}<label for="{{ box.id_for_label }}">{{ box.choice_label }}</label></div>{% endfor %}
+            <p class="field-help">Sin marcar, el editor solo consulta. Con todos marcados, la cuenta es Administrador.</p>
+          </fieldset>
+        </div>
       </div>
+      {% if can_edit %}<button class="btn full-width" type="submit">Guardar</button>{% else %}<p class="secondary-text">Solo un administrador con todos los permisos puede editar esta cuenta.</p>{% endif %}
+    </section>
+    {% if selected and can_edit %}
+    <footer class="directory-actions">
+      {% if can_reset_password %}<a class="btn" data-variant="ghost" href="{% url 'admin:auth_user_password_change' selected.pk %}">{% icon 'key-round' %}Restablecer contraseña</a>{% endif %}
+      <a class="btn" data-variant="ghost" href="{% url 'admin:athena_apikey_changelist' %}?user__id__exact={{ selected.pk }}">{% icon 'code' %}{{ api_keys }} clave{{ api_keys|pluralize:'s' }} de API</a>
+      {% if selected.pk == request.user.pk %}
+      <span class="btn" data-variant="ghost" aria-disabled="true" title="No puedes eliminar tu propia cuenta">{% icon 'trash-2' %}Eliminar</span>
+      {% else %}
+      <a class="btn directory-delete" data-variant="ghost" href="{% url 'admin:auth_user_delete' selected.pk %}">{% icon 'trash-2' %}Eliminar</a>
       {% endif %}
-    </div>
+    </footer>
+    {% endif %}
   </form>
 </div>
 {% endblock %}

@@ -5,13 +5,13 @@ const action = form?.querySelector('.bulk-source select[name=action]');
 const boxes = form ? [...form.querySelectorAll('input.action-select')] : [];
 if (action && boxes.length && [...action.options].some((option) => option.value === 'delete_selected')) {
   const bar = document.createElement('div');
-  bar.className = 'bulk-bar';
+  bar.className = 'bulk-action-bar';
   bar.hidden = true;
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Selección');
-  bar.innerHTML = '<span class="bulk-count" aria-live="polite"></span>'
-    + '<button type="button" class="button danger" data-bulk="delete">Eliminar seleccionados</button>'
-    + '<button type="button" class="button" data-bulk="cancel">Cancelar</button>';
+  bar.innerHTML = '<output class="bulk-count" aria-live="polite"></output>'
+    + `<button type="button" class="btn" data-variant="destructive" data-size="sm" data-bulk="delete">${athenaIcon('trash-2')}Eliminar seleccionados</button>`
+    + '<button type="button" class="btn" data-variant="ghost" data-size="sm" data-bulk="cancel">Cancelar</button>';
   form.querySelector('.results').after(bar);
   const count = bar.querySelector('.bulk-count');
 

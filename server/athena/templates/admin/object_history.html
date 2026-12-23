@@ -1,3 +1,37 @@
 {% extends 'admin/object_history.html' %}{% load i18n admin_urls ui %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio; no Django app level. #}
 {% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% url opts|admin_urlname:'changelist' as list_url %}{% crumb module_name list_url %}{% url opts|admin_urlname:'change' object.pk|admin_urlquote as change_url %}{% crumb object|truncatewords:'18' change_url %}{% crumb _('History') %}{% endblock %}
+{% block content %}
+{% if action_list %}
+<section class="card table-panel" id="change-history" aria-label="{% translate 'History' %}">
+  <div class="table-container table-scroll-area">
+    <table class="table">
+      <thead><tr><th scope="col">{% translate 'Date/time' %}</th><th scope="col">{% translate 'User' %}</th><th scope="col">{% translate 'Action' %}</th></tr></thead>
+      <tbody>{% for action in action_list %}
+        <tr>
+          <td>{{ action.action_time|date:'DATETIME_FORMAT' }}</td>
+          <td>{{ action.user.get_username }}{% if action.user.get_full_name %} ({{ action.user.get_full_name }}){% endif %}</td>
+          <td class="wrapping-cell">{{ action.get_change_message }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <footer class="table-footer">
+    <p class="secondary-text">{{ action_list.paginator.count }} {% blocktranslate count counter=action_list.paginator.count %}entry{% plural %}entries{% endblocktranslate %}</p>
+    {% if pagination_required %}
+    <nav class="pagination" aria-label="Páginas">
+      <ul>
+        <li><a class="btn" data-variant="ghost" data-size="icon"{% if action_list.has_previous %} href="?{{ page_var }}={{ action_list.previous_page_number }}"{% else %} aria-disabled="true"{% endif %} aria-label="Página anterior">{% icon 'chevron-left' %}</a></li>
+        {% for page in page_range %}{% if page == action_list.paginator.ELLIPSIS %}<li aria-hidden="true">{% icon 'ellipsis' %}</li>
+        {% else %}<li><a class="btn" data-variant="{% if page == action_list.number %}outline{% else %}ghost{% endif %}" data-size="icon" href="?{{ page_var }}={{ page }}" aria-label="Página {{ page }}"{% if page == action_list.number %} aria-current="page"{% endif %}>{{ page }}</a></li>
+        {% endif %}{% endfor %}
+        <li><a class="btn" data-variant="ghost" data-size="icon"{% if action_list.has_next %} href="?{{ page_var }}={{ action_list.next_page_number }}"{% else %} aria-disabled="true"{% endif %} aria-label="Página siguiente">{% icon 'chevron-right' %}</a></li>
+      </ul>
+    </nav>
+    {% endif %}
+  </footer>
+</section>
+{% else %}
+<div class="empty"><header><figure>{% icon 'history' %}</figure><p>{% translate 'This object doesn’t have a change history. It probably wasn’t added via this admin site.' %}</p></header></div>
+{% endif %}
+{% endblock %}

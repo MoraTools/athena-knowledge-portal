@@ -316,7 +316,7 @@ try {
       for (const element of document.querySelectorAll('body *')) {
         if (!element.checkVisibility({ visibilityProperty: true }) || ![...element.childNodes].some((node) => node.nodeType === 3 && node.nodeValue.trim())) continue;
         const box = element.getBoundingClientRect();
-        if (box.width < 2 || box.height < 2 || element.closest('.visually-hidden,[aria-hidden=true],:disabled,[aria-disabled=true]') || !opaque(element)) continue;
+        if (box.width < 2 || box.height < 2 || element.closest('.sr-only,[aria-hidden=true],:disabled,[aria-disabled=true]') || !opaque(element)) continue;
         const style = getComputedStyle(element);
         const ground = background(element);
         if (!ground) continue;

@@ -26,7 +26,7 @@ class ArticleEditorTests(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'name="title"', count=1)
             self.assertContains(response, 'name="body"', count=1)
-            self.assertContains(response, 'class="button default desk-save"', count=1)
+            self.assertContains(response, 'class="btn desk-save"', count=1)
             for name in ['slug', 'kind', 'summary', 'author', 'tags', 'date', 'published', 'access',
                          'pdf_file', 'remove_pdf', 'pdf_only', 'status', 'url', 'download_file', 'markdown_file']:
                 self.assertContains(response, f'name="{name}"', count=1)
@@ -48,24 +48,25 @@ class ArticleEditorTests(TestCase):
                     self.assertIn(f'name="{name}"', panels[index - 1])
                 self.assertNotIn(' hidden', panels[index - 1])  # Without JavaScript all groups stay reachable.
             # The dialog applies or cancels (also the header ×); the bar's Guardar is the one save.
-            self.assertContains(response, '<button class="button" type="button" data-cancel-details>Cancelar</button>'
-                                          '<button class="button default" type="button" data-close-details>Aplicar</button>')
-            self.assertContains(response, '<button class="icon-button" type="button" aria-label="Cerrar" data-cancel-details>')
+            self.assertContains(response, '<button class="btn" data-variant="outline" type="button" data-cancel-details>Cancelar</button>'
+                                          '<button class="btn" type="button" data-close-details>Aplicar</button>')
+            self.assertContains(response, '<button type="button" aria-label="Cerrar" data-cancel-details>')
             self.assertNotContains(response, 'Guardar cambios')
             self.assertNotContains(response, 'Cerrar conserva')
             self.assertContains(response, 'name="loaded_revision"', count=1)
-        self.assertContains(self.client.get(self.path), '<span class="pill">Publicado</span><span class="pill">Con cuenta</span>')
+        self.assertContains(self.client.get(self.path), '<span class="badge" data-variant="outline">Publicado</span>'
+                                                           '<span class="badge" data-variant="outline">Con cuenta</span>')
 
     def test_bar_state_chips_open_publication_details(self):
         # #42: the bar chips are one button that opens Detalles on Publicación with focus on Publicado; Guardar stays
         # the one primary of the bar.
         page = self.client.get(self.path).content.decode()
-        bar = re.search(r'<header class="desk-header">.*?</header>', page, re.S)[0]
-        self.assertIn('<button type="button" class="desk-state-button" data-open-details data-detail-focus="id_published">'
-                      '<span class="visually-hidden">Estado y acceso: </span><span id="desk-state" class="desk-state">'
-                      '<span class="pill">Publicado</span><span class="pill">Con cuenta</span></span></button>', bar)
-        self.assertEqual(bar.count('button default'), 1)
-        self.assertIn('class="button default desk-save"', bar)
+        bar = re.search(r'<header class="work-area-toolbar">.*?</header>', page, re.S)[0]
+        self.assertIn('<button type="button" class="btn desk-state-button" data-variant="ghost" data-open-details data-detail-focus="id_published">'
+                      '<span class="sr-only">Estado y acceso: </span><span id="desk-state" class="state-chips">'
+                      '<span class="badge" data-variant="outline">Publicado</span><span class="badge" data-variant="outline">Con cuenta</span></span></button>', bar)
+        self.assertEqual(re.findall(r'<\w+ class="btn([^"]*)" type', bar), [' desk-save'])  # Without data-variant: the primary.
+        self.assertIn('class="btn desk-save" type="submit" name="_save"', bar)
 
     def test_release_details_name_the_file_the_reader_links(self):
         # #41: one match rule, the reader's (views.release_rows): published files only, the newest of one title,
@@ -73,7 +74,7 @@ class ArticleEditorTests(TestCase):
         def line():
             page = self.client.get(self.path).content.decode()
             self.assertNotIn('{#', page)  # A Django comment shows as text when it spans two lines.
-            return re.search(r'<p class="desk-release help" id="desk-release" data-title="([^"]*)">(.*?)</p>', page, re.S)
+            return re.search(r'<p class="desk-release field-help" id="desk-release" data-title="([^"]*)">(.*?)</p>', page, re.S)
         self.article.kind = 'release'
         self.article.title = 'Plantilla base 3.1.0'
         self.article.save()

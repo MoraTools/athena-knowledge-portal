@@ -36,7 +36,7 @@ class AccountPasswordForm(PasswordChangeForm):
 def disable_email_field(field):
     field.disabled = True
     field.help_text = EMAIL_UNAVAILABLE
-    field.widget.attrs['title'] = EMAIL_UNAVAILABLE
+    field.widget.attrs.update({'title': EMAIL_UNAVAILABLE, 'class': 'input'})
     field.widget.template_name = 'admin/auth/user/disabled_email.html'
 
 

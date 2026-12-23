@@ -1,52 +1,22 @@
-{# Django's app_list.html with one change: the read-only link says Ver, the verb of the row controls. #}
+{# Django's app_list.html as the kit's table. The read-only link says Ver, the verb of the row controls. #}
+{# test_admin_ui.py holds the checksum of Django's file: compare the two when a Django update changes it. #}
 {% load i18n %}
-
-{% if app_list %}
-  {% for app in app_list %}
-    <div class="app-{{ app.app_label }} module{% if app.app_url in request.path|urlencode %} current-app{% endif %}">
-      <table>
-        <caption>
-          <a href="{{ app.app_url }}" class="section" title="{% blocktranslate with name=app.name %}Models in the {{ name }} application{% endblocktranslate %}">{{ app.name }}</a>
-        </caption>
-        <thead class="visually-hidden">
-          <tr>
-            <th scope="col">{% translate 'Model name' %}</th>
-            <th scope="col">{% translate 'Add link' %}</th>
-            <th scope="col">{% translate 'Change or view list link' %}</th>
-          </tr>
-        </thead>
-        {% for model in app.models %}
-          {% with model_name=model.object_name|lower %}
-            <tr class="model-{{ model_name }}{% if model.admin_url in request.path|urlencode %} current-model{% endif %}">
-              <th scope="row" id="{{ app.app_label }}-{{ model_name }}">
-                {% if model.admin_url %}
-                  <a href="{{ model.admin_url }}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>{{ model.name }}</a>
-                {% else %}
-                  {{ model.name }}
-                {% endif %}
-              </th>
-
-              {% if model.add_url %}
-                <td><a href="{{ model.add_url }}" class="addlink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate 'Add' %}</a></td>
-              {% else %}
-                <td></td>
-              {% endif %}
-
-              {% if model.admin_url and show_changelinks %}
-                {% if model.view_only %}
-                  <td><a href="{{ model.admin_url }}" class="viewlink" aria-describedby="{{ app.app_label }}-{{ model_name }}">Ver</a></td>
-                {% else %}
-                  <td><a href="{{ model.admin_url }}" class="changelink" aria-describedby="{{ app.app_label }}-{{ model_name }}">{% translate 'Change' %}</a></td>
-                {% endif %}
-              {% elif show_changelinks %}
-                <td></td>
-              {% endif %}
-            </tr>
-          {% endwith %}
-        {% endfor %}
-      </table>
-    </div>
-  {% endfor %}
-{% else %}
-  <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
-{% endif %}
+{% for app in app_list %}
+<section class="card table-panel app-list">
+  <header><h2><a class="text-link" href="{{ app.app_url }}" title="{% blocktranslate with name=app.name %}Models in the {{ name }} application{% endblocktranslate %}">{{ app.name }}</a></h2></header>
+  <div class="table-container table-scroll-area">
+    <table class="table">
+      <thead class="sr-only"><tr><th scope="col">{% translate 'Model name' %}</th><th scope="col">{% translate 'Add link' %}</th><th scope="col">{% translate 'Change or view list link' %}</th></tr></thead>
+      <tbody>{% for model in app.models %}{% with model_id=model.object_name|lower %}
+        <tr>
+          <th scope="row" class="wrapping-cell" id="{{ app.app_label }}-{{ model_id }}">{% if model.admin_url %}<a class="text-link" href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}</th>
+          <td class="action-cell">{% if model.add_url %}<a class="text-link" href="{{ model.add_url }}" aria-describedby="{{ app.app_label }}-{{ model_id }}">{% translate 'Add' %}</a>{% endif %}</td>
+          {% if show_changelinks %}<td class="action-cell">{% if model.admin_url %}<a class="text-link" href="{{ model.admin_url }}" aria-describedby="{{ app.app_label }}-{{ model_id }}">{% if model.view_only %}Ver{% else %}{% translate 'Change' %}{% endif %}</a>{% endif %}</td>{% endif %}
+        </tr>{% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% empty %}
+<p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
+{% endfor %}

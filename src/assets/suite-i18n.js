@@ -105,6 +105,7 @@
     'Nueva descarga': 'New download', 'Editar descarga': 'Edit download', 'Nueva clave de API': 'New API key', 'Editar clave de API': 'Edit API key', 'Clave creada': 'Key created',
     'Administrar artículos': 'Manage articles', 'Administrar usuarios y artículos': 'Manage users and articles',
     'Documentación:': 'Documentation:', '· Verifique una clave con': '· Check a key with',
+    'Páginas': 'Pages', 'Lecturas': 'Views', 'Página anterior': 'Previous page', 'Página siguiente': 'Next page',
     'Selección': 'Selection', 'Eliminar seleccionados': 'Delete selected', 'Cancelar': 'Cancel',
     'Detalles': 'Details', 'Más opciones': 'More options', 'Guardar y continuar editando': 'Save and continue editing', 'Guardar y añadir otro': 'Save and add another',
     'Guardar como nuevo': 'Save as new', 'Historial': 'History', 'Ver artículo': 'View article', 'Eliminar artículo': 'Delete article', 'Importar Markdown': 'Import Markdown',
@@ -208,7 +209,7 @@
   const patterns = [[/^Mostrar (\d+) archivos?$/, (n) => `Show ${plural(n, 'file')}`], [/^(\d+) resultados?$/, (n) => plural(n, 'result')],
     [/^(\d+) temas? más$/, (n) => `${n} more ${n === '1' ? 'topic' : 'topics'}`],
     [/^(\d+) (artículos?|claves? de API|descargas?|usuarios?|palabras?)$/, (n, noun) => plural(n, nouns[noun.replace(/s$/, '')] || nouns[noun])],
-    [/^(\d+) descargas? registradas?$/, (n) => plural(n, 'logged download')],
+    [/^(\d+) descargas? registradas?$/, (n) => plural(n, 'logged download')], [/^(\d+) archivos? de descarga$/, (n) => plural(n, 'download file')],
     [/^Artículos publicados con primeros-pasos: (\d+)\. El inicio muestra los 5 de fecha más antigua\.$/, (n) => `Published articles with primeros-pasos: ${n}. The home page shows the 5 with the oldest date.`],
     [/^(\d+) seleccionados?$/, (n) => `${n} selected`], [/^Restringido \((\d+)\)$/, (n) => `Restricted (${n})`],
     [/^Acceso restringido: (\d+) usuarios?\.$/, (n) => `Restricted access: ${plural(n, 'user')}.`], [/^hace (\d+) (min|h)$/, (n, unit) => `${n} ${unit} ago`], [/^hace (\d+) días$/, (n) => `${n} days ago`],
@@ -216,6 +217,7 @@
     [/^Editar artículo: (.+)$/s, (title) => `Edit article: ${title}`], [/^Eliminar «(.+)»$/s, (title) => `Delete «${title}»`],
     [/^(Ver|Editar|Eliminar|Descargar): (.+)$/s, (verb, name) => `${english(verb)}: ${name}`],
     [/^(creó|editó|eliminó) (.+?) · (.+)$/, (verb, noun, when) => `${english(verb)} ${english(noun)} · ${english(when)}`],
+    [/^Página (\d+)$/, (n) => `Page ${n}`],
     [/^Ordenar (.+) en orden (ascendente|descendente)$/, (label, order) => `Sort ${english(label)} in ${english(order)}`],
     [/^Clave de API · (.+) · (.+) · vence$/s, (name, scope) => `API key · ${name} · ${english(scope)} · expires`],
     [/^Ver las (\S+) guías de (.+)$/s, (n, topic) => `See all ${n} guides on ${topic}`],
@@ -305,7 +307,7 @@
     } finally {
       document.documentElement.classList.remove('suite-translating');
       // Observe the shell and current interface only, never authored article prose.
-      const selectors = '.app-navigation,.top-bar,main.page-content,.sign-in-page,.rail-tip,' +
+      const selectors = '.app-navigation,.top-bar,main:is(.page-content,.work-area),.sign-in-page,.rail-tip,' +
         (articleRoute() ? articleUI : '.markdown-section');
       document.querySelectorAll(selectors).forEach((element) => observer.observe(element, {
         childList: true, subtree: true, characterData: true, attributes: true,

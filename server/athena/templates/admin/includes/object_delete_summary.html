@@ -1,0 +1,4 @@
+{% load i18n %}<section class="object-list">
+  <h2 class="section-title">{% translate 'Summary' %}</h2>
+  <ul>{% for model_name, object_count in model_count %}<li>{{ model_name|capfirst }}: {{ object_count }}</li>{% endfor %}</ul>
+</section>

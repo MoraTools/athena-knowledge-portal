@@ -11,8 +11,9 @@ ALLOWED_HOSTS = os.environ.get('ATHENA_HOSTS', 'localhost,127.0.0.1').split(',')
 PUBLIC_ORIGIN = os.environ.get('ATHENA_PUBLIC_ORIGIN', 'https://athena.moratechnology.com').rstrip('/')
 CSRF_TRUSTED_ORIGINS = [f'https://{host}' for host in ALLOWED_HOSTS]
 INSTALLED_APPS = [
+    'athena',  # First: form widgets look for templates only in the apps, and athena/templates/admin/widgets/ replaces Django's.
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
-    'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles', 'athena',
+    'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

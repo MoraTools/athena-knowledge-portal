@@ -278,8 +278,8 @@ class PortalTests(TestCase):
 
         self.client.force_login(self.admin)
         response = self.client.get(url)
-        self.assertContains(response, '<span class="pill">Administrador</span>')
-        self.assertContains(response, '<span class="pill">Lector</span>')
+        self.assertContains(response, '<span class="badge" data-variant="outline">Administrador</span>')
+        self.assertContains(response, '<span class="badge" data-variant="outline">Lector</span>')
         self.assertContains(response, 'title="No puedes eliminar tu propia cuenta"')
         self.assertNotContains(response, f'/admin/auth/user/{self.admin.pk}/delete/')
         self.assertRedirects(self.client.get(f'/admin/auth/user/{self.reader.pk}/change/'), f'{url}?user={self.reader.pk}')
@@ -326,15 +326,15 @@ class PortalTests(TestCase):
         never = User.objects.create_user('long-' + 'u' * 145, first_name='Nombre largo', last_name='Apellido largo')
         self.client.force_login(self.admin)
         response = self.client.get(f'/admin/auth/user/?user={inactive.pk}')
-        table = re.search(r'<table class="directory-table".*?</table>', response.content.decode(), re.S).group()
+        table = re.search(r'<table class="table directory-table".*?</table>', response.content.decode(), re.S).group()
         for heading in ['Usuario', 'Acceso', 'Estado', 'Sesión']:
-            self.assertRegex(table, rf'<th scope="col" aria-sort="(?:none|ascending)"><a class="directory-sort"[^>]+>{heading}<span')
+            self.assertRegex(table, rf'<th scope="col" aria-sort="(?:none|ascending)"><a class="btn sort-button directory-sort"[^>]+>{heading}<svg')
         row = re.search(r'<tr[^>]*data-search="inactive-admin.*?</tr>', table, re.S).group()
         self.assertIn('class="is-selected"', row)
         self.assertIn(f'href="?user={inactive.pk}#user-inspector" aria-current="true"', row)
         self.assertIn('title="María Salas"', row)
-        self.assertIn('<span class="pill">Editor</span>', row)  # Staff without superuser is an editor.
-        self.assertIn('<span class="directory-status off">Inactiva</span>', row)
+        self.assertIn('<span class="badge" data-variant="outline">Editor</span>', row)  # Staff without superuser is an editor.
+        self.assertIn('<span class="badge" data-variant="secondary">Inactiva</span>', row)
         self.assertIn('<td class="directory-session">nunca</td>', row)
         self.assertNotIn('Lector', row)
         self.assertIn(never.username, table)
@@ -351,10 +351,10 @@ class PortalTests(TestCase):
         matches = {user.pk: match for user, _, _, match in response.context['users']}
         self.assertEqual(matches, {self.admin.pk: False, self.reader.pk: True})
         self.assertContains(response, 'name="q" type="search" value="MARIA salas"')
-        self.assertContains(response, '<p class="directory-empty" role="status" hidden>')
+        self.assertContains(response, '<p class="directory-empty secondary-text" role="status" hidden>')
         response = self.client.get(url, {'q': 'Sin coincidencias', 'user': self.reader.pk})
         self.assertFalse(response.context['has_matches'])
-        self.assertContains(response, '<p class="directory-empty" role="status">')
+        self.assertContains(response, '<p class="directory-empty secondary-text" role="status">')
         self.assertTrue(all(not row[3] for row in response.context['users']))
 
     def test_directory_sorting_and_native_query_links(self):
@@ -420,8 +420,8 @@ class PortalTests(TestCase):
         self.assertRegex(response.content.decode(), r'<input[^>]*name="email"[^>]*disabled')
         self.assertContains(response, f'title="{EMAIL_UNAVAILABLE}"')
         self.assertContains(response, 'placeholder="No disponible"')
-        self.assertContains(response, '<p class="help">Servicio de correo no configurado.</p>')
-        self.assertContains(response, f'<p class="visually-hidden" id="id_email_helptext">{EMAIL_UNAVAILABLE}</p>')
+        self.assertContains(response, '<p>Servicio de correo no configurado.</p>')
+        self.assertContains(response, f'<p class="sr-only" id="id_email_helptext">{EMAIL_UNAVAILABLE}</p>')
         self.assertContains(response, 'tabindex="0" role="group" aria-label="Correo electrónico no disponible" aria-describedby="id_email_helptext"')
         self.assertContains(response, 'id="id_email_helptext"')
         for posted in [{'email': 'malicious@example.com'}, {}]:
@@ -499,7 +499,7 @@ class PortalTests(TestCase):
     def test_partial_admin_creates_reader_with_stale_edits(self):
         self.client.force_login(self.directory_admin('manager', ['users']))
         url = '/admin/auth/user/?new=1'
-        panel = re.search(r'<form class="directory-panel".*?</form>', self.client.get(url).content.decode(), re.S).group()
+        panel = re.search(r'<form class="card directory-panel".*?</form>', self.client.get(url).content.decode(), re.S).group()
         for name in ['password1', 'password2']:
             self.assertRegex(panel, rf'<input[^>]*type="password"[^>]*name="{name}"[^>]*autocomplete="new-password"[^>]*required')
         password = 'Fresh-Reader-Pass-8824!'
@@ -568,7 +568,7 @@ class PortalTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context['form'].errors.as_data()['edits'][0].code, 'invalid_choice')
                 self.assertRegex(response.content.decode(),
-                                 r'<div class="full directory-edit-area">\s*<ul class="errorlist"[^>]*>')
+                                 r'<div class="full-width-field directory-edit-area">\s*<div class="field-errors" role="alert"><ul class="errorlist"[^>]*>')
                 self.assertEqual(User.objects.count(), count)
                 self.assertFalse(User.objects.filter(username='invalid-reader').exists())
         self.reader.refresh_from_db()
@@ -1147,8 +1147,8 @@ class PortalTests(TestCase):
         Article.objects.create(title='Draft', slug='draft', summary='Draft', author='Author')
         self.client.force_login(self.admin)
         response = self.client.get('/admin/athena/article/')
-        self.assertContains(response, '<span class="pill">Publicado</span>')
-        self.assertContains(response, '<span class="pill warn">Borrador</span>')
+        self.assertContains(response, '<span class="badge" data-variant="outline">Publicado</span>')
+        self.assertContains(response, '<span class="badge" data-variant="outline" data-status="warning">Borrador</span>')
         self.assertNotContains(response, 'icon-yes.svg')
         self.assertNotContains(response, 'icon-no.svg')
         self.assertContains(response, '<title>Artículos · Athena</title>')
@@ -1261,7 +1261,7 @@ class PortalTests(TestCase):
             hidden = page.index('<div class="bulk-source" hidden>')
             self.assertEqual(page.count('<select name="action"'), 1)
             self.assertLess(hidden, page.index('<select name="action"'))
-            self.assertLess(page.index('<select name="action"'), page.index('<table id="result_list">'))
+            self.assertLess(page.index('<select name="action"'), page.index('<table class="table" id="result_list">'))
         self.assertNotContains(self.client.get(f'/admin/athena/article/{self.article.pk}/change/'), 'admin-list.js')
         response = self.client.get('/admin/athena/article/')
         self.assertNotContains(response, '<a class="site-brand" href="/">ATHENA</a>')
@@ -1302,8 +1302,8 @@ class PortalTests(TestCase):
         delete = self.client.get(f'/admin/athena/article/{self.article.pk}/delete/')
         self.assertContains(delete, '<h1 class="page-title">Eliminar «First guide»</h1>', html=True)
         edit = self.client.get(f'/admin/athena/article/{self.article.pk}/change/')
-        self.assertContains(edit, '<h1 class="visually-hidden">Editar artículo: First guide</h1>', html=True)
-        self.assertContains(self.client.get('/admin/athena/article/add/'), '<h1 class="visually-hidden">Nuevo artículo</h1>', html=True)
+        self.assertContains(edit, '<h1 class="sr-only">Editar artículo: First guide</h1>', html=True)
+        self.assertContains(self.client.get('/admin/athena/article/add/'), '<h1 class="sr-only">Nuevo artículo</h1>', html=True)
         self.assertNotContains(edit, '<script>')  # The admin CSP allows no inline script.
         self.assertContains(edit, 'data-pane="source">Editar</button>')
 
@@ -1437,7 +1437,7 @@ class DownloadTests(TestCase):
     def test_download_admin_pages(self):
         self.client.force_login(self.admin)
         response = self.client.get('/admin/athena/download/')
-        self.assertContains(response, '<span class="pill">Framework</span>')
+        self.assertContains(response, '<span class="badge" data-variant="outline">Framework</span>')
         self.assertContains(response, f'href="/downloads/{self.item.slug}" title="Descargar"')
         self.assertContains(response, f'href="/admin/athena/download/{self.item.pk}/delete/" title="Eliminar"')
         self.item.published = False
