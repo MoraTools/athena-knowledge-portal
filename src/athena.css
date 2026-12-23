@@ -74,7 +74,8 @@ html[data-rail="compact"] .rail-toggle > .icon { rotate: 180deg; }
 /* The handle on the right edge of the expanded navigation */
 .rail-resize { position: fixed; inset: 0 auto 0 calc(var(--sidebar-width) - 4px); z-index: 51; display: none; width: 8px; cursor: col-resize; touch-action: none; }
 .rail-resize::after { content: ""; position: absolute; inset: 0 3px; border-inline-start: 2px solid transparent; background: var(--primary-edge); opacity: 0; transition: opacity 150ms; }
-.rail-resize:hover::after, html.rail-resizing .rail-resize::after { opacity: 1; }
+html.rail-resizing .rail-resize::after { opacity: 1; }
+@media (hover: hover) { .rail-resize:hover::after { opacity: 1; } }
 .rail-resize:focus-visible { outline: 0; }
 .rail-resize:focus-visible::after { background: var(--ring); opacity: 1; }
 @media (min-width: 1025px) { html[data-rail="expanded"] .rail-resize { display: block; } }
@@ -377,7 +378,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* "Más en": other guides of the same topic */
 .reading-text > .guide-more { margin-top: 48px; }
 .guide-more > * + * { margin-top: 16px; }
-.guide-more .item a:hover { text-decoration: underline; }
+@media (hover: hover) { .guide-more .item a:hover { text-decoration: underline; } }
 .guide-more .article-meta { -webkit-line-clamp: none; }
 
 /* ---------- Viewers ---------- */
@@ -450,7 +451,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
 .list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); box-shadow: inset 1px 0 var(--border); }
-.list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); }
+@media (hover: hover) { .list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); } }
 .list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
 .list-panel .wrapping-cell { min-width: 10rem; }
 .row-controls { display: flex; justify-content: flex-end; }
