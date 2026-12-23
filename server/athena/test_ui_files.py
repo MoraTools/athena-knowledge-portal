@@ -134,3 +134,8 @@ class UiFileTests(TestCase):
                 bar = page.split('<header class="top-bar">', 1)[1].split('</header>', 1)[0]
                 self.assertLess(bar.index('rail-reveal'), bar.index('<nav class="breadcrumb'))
                 self.assertTrue(bar.rstrip().endswith('</div>') and bar.count('data-suite-toggle=') == 2)
+
+    def test_docsify_finds_an_empty_sidebar_before_the_navigation(self):
+        self.client.force_login(self.root)
+        page = self.client.get('/').content.decode()
+        self.assertLess(page.index('<div class="sidebar"></div>'), page.index('id="rail"'))
