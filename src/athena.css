@@ -198,5 +198,34 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .key-created pre:has(#raw-key) { font-size: 16px; }
 
 /* ---------- Users ---------- */
+/* The kit's two columns with a wider side, which holds the form. A chosen user is in the address (#user-inspector): on a
+   wide page the form is in view already, so the page does not move for it. */
+.directory > .card { display: flex; }
+.directory-panel > section { display: grid; gap: 16px; }
+.directory-panel > header > h2 { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.directory-facts { color: var(--muted-foreground); }
+.directory-panel .form-fields > .field:has(#id_username, #id_password1, #id_password2) { grid-column: 1 / -1; }
+.directory-table tbody th { font-weight: 500; }
+/* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
+.directory-table tr.is-selected { box-shadow: inset 3px 0 var(--primary-edge); }
+.directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.directory-empty { padding: 24px 12px; }
+.directory-scroll-hint { display: none; }
+.directory-choices { display: flex; gap: 24px; }
+.directory-choices > .field { width: auto; }
+.directory-edit-area { padding-top: 16px; border-top: 1px solid var(--border); }
+/* Hiding edit areas does not change checked values; the native form validates the submitted role. */
+.directory-panel:not(:has(input[name="role"][value="admin"]:checked)) :is(.directory-edits, .directory-edit-area:not(:has(.field-errors))) { display: none; }
+.card > .directory-actions { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px; }
+.directory-actions > .directory-delete { color: var(--destructive); }
+.email-unavailable, .email-unavailable > input { width: 100%; }
+@container page (width >= 60rem) {
+  .directory { grid-template-columns: minmax(0, 1fr) 360px; }
+  .directory-panel { scroll-margin-top: 100dvh; }
+}
+@container page (width < 36rem) {
+  .directory-scroll-hint { display: flex; align-items: center; justify-content: space-between; }
+}
+
 
 /* ---------- Editor ---------- */
