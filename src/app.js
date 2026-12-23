@@ -413,9 +413,9 @@ function filterDownloads() {
 function filterLibrary() {
   const list = document.querySelector('.markdown-section .library-grid, .markdown-section .timeline');
   const cards = list ? [...list.querySelectorAll('.library-card')] : [];
-  if (!cards.length) return;
-  const updates = list.matches('.timeline');
   const count = document.querySelector('#library-count');
+  if (!cards.length || !count) return;
+  const updates = list.matches('.timeline');
   const query = normalize(searchScope === 'tool' || searchScope === 'update' ? document.querySelector('#athena-search-input')?.value || '' : '');
   let visible = 0;
   cards.forEach((card) => {
