@@ -901,7 +901,6 @@ function createSearchResult(entry, terms, index) {
   }
   if (snippet.source) {
     const source = document.createElement('p');
-    source.className = 'search-result__match';
     source.textContent = snippet.source;
     body.append(source);
   }
@@ -1831,7 +1830,6 @@ function syncView() {
   // API para agentes reads like a guide: the article measure and page tree.
   const article = path.startsWith('/content/') || path === '/api';
   document.body.classList.toggle('home-view', path === '/');
-  document.body.classList.toggle('article-view', article);
   markKitElements(article && !document.querySelector('.unavailable-page')); // Not a text to read: a page of the kit.
   // Before the first function that reads a size, so no layout of a long table is thrown away.
   buildTableSorting();

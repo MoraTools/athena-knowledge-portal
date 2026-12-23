@@ -6,7 +6,7 @@
 {% block page_actions %}<div class="page-actions"><a class="btn directory-add" data-variant="outline" href="?new=1{% if roster_query %}&amp;{{ roster_query }}{% endif %}#user-inspector"{% if not selected %} aria-current="page"{% endif %}>{% icon 'plus' %}Nuevo usuario</a></div>{% endblock %}
 {% block content %}
 <div class="main-and-side-columns directory">
-  <section class="directory-list" aria-labelledby="directory-title">
+  <section aria-labelledby="directory-title">
     <form class="filter-row" method="get" action="{{ request.path }}" role="search">
       {% if selected %}<input type="hidden" name="user" value="{{ selected.pk }}">{% else %}<input type="hidden" name="new" value="1">{% endif %}
       <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="direction" value="{{ direction }}">
@@ -64,7 +64,7 @@
           <p class="sr-only" id="{{ form.email.auto_id }}_helptext">{{ form.email.help_text }}</p>
           {% if form.email.errors %}<div class="field-errors" role="alert">{{ form.email.errors }}</div>{% endif %}
         </div>
-        <fieldset class="fieldset full-width-field directory-access">
+        <fieldset class="fieldset full-width-field">
           <legend data-variant="label">Acceso</legend>
           <div class="directory-choices">
             {% for radio in form.role %}<div role="group" class="field" data-orientation="horizontal">{{ radio.tag }}<label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
