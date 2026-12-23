@@ -1160,11 +1160,15 @@ async function buildArticleMeta() {
   if (!route.startsWith('/content/') || !heading || document.querySelector('.unavailable-page')) return;
   let entry;
   let index;
+  // athena.css keeps the place of the line until the index is here, so that the text under it does not move.
+  heading.dataset.meta = 'pending';
   try {
     index = await loadSearchIndex();
     entry = index.find((item) => item.route === '#' + route);
   } catch {
     return;
+  } finally {
+    delete heading.dataset.meta;
   }
   if (!entry || !heading.isConnected) return;
   const meta = document.createElement('p');
@@ -1780,6 +1784,9 @@ function buildCodeCopy() {
     block.className = 'code-block';
     const head = document.createElement('header');
     pre.classList.add('scrollbar');
+    // The scrolling box is the keyboard stop, as in the kit; Docsify puts it on the code inside.
+    pre.tabIndex = 0;
+    pre.querySelector('code')?.removeAttribute('tabindex');
     if (pre.dataset.lang) {
       const lang = document.createElement('span');
       lang.className = 'code-lang';
