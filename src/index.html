@@ -15,8 +15,8 @@
     <header class="top-bar">
       {% include 'shell/navigation_button.html' %}
       <nav class="breadcrumb reader-breadcrumb" aria-label="Ruta de navegación"><ol></ol></nav>
-      {% include 'shell/search.html' with reader=True %}
       <span class="access-label secondary-text">{% if user.is_authenticated %}Sesión iniciada{% else %}Biblioteca pública{% endif %}</span>
+      {% include 'shell/search.html' with reader=True %}
       {% include 'shell/top_bar_actions.html' %}
     </header>
     <!-- Copy buttons (page, link, code) announce their result here; Docsify does not re-render it. -->

@@ -97,8 +97,10 @@ html:not([data-rail]) :is(.rail-reveal, .rail-toggle) { display: none; }
 .top-bar .athena-search ~ .top-bar-actions { margin-inline-start: 0; }
 .athena-search ::-webkit-search-cancel-button { display: none; }
 .input-group:has(#search-hint:not([hidden])) .search-shortcut { display: none; }
-.access-label { flex: none; white-space: nowrap; }
+/* On the home only, before the search, so the search has the same place on every page. */
+.access-label { flex: none; margin-inline-start: auto; white-space: nowrap; }
 body:not(.home-view) .access-label { display: none; }
+.home-view .top-bar .athena-search { margin-inline-start: 0; }
 /* When the levels do not fit, a menu holds the middle ones (fitCommand in app.js). */
 .top-bar .breadcrumb ol:not(.is-collapsed) > .crumb-collapse, .top-bar .is-collapsed > .crumb-middle { display: none; }
 .crumb-collapse > details { position: relative; }
