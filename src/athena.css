@@ -211,7 +211,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .calendarbox, .clockbox { background: var(--card); }
 .calendar table, .calendar :is(th, td.nonday) { background: none; }
 .calendar caption, :is(.calendarbox, .clockbox) h2 { background: var(--muted); color: var(--foreground); }
-@media (width < 48rem) {
+@media (width < 48rem), (pointer: coarse) {
   .selector ul.selector-chooser { width: auto; height: auto; background: none; }
   /* A transparent border around the icon: 44 px to touch. */
   :is(.selector-add, .selector-remove) { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
@@ -365,10 +365,10 @@ html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-detai
   #desk-source-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .desk-format { margin-inline-end: auto; }
 }
+@media (width < 56rem), (pointer: coarse) { .desk-title #id_title, .work-area-tools > .desk-state-button { min-height: 44px; } }
 @media (width < 56rem) {
   .article-desk .work-area { height: auto; min-height: calc(100dvh - var(--top-bar-height)); }
   .desk-pane { min-height: 60dvh; }
-  .desk-title #id_title, .work-area-tools > .desk-state-button { min-height: 44px; }
   .desk-state-button { flex-basis: 100%; justify-content: flex-start; margin-inline-start: -10px; }
   .desk-dialog > div { top: 8px; max-height: calc(100dvh - 16px); }
 }

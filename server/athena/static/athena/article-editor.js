@@ -253,6 +253,7 @@
       // The reader shows the title and the meta line above an HTML article's frame.
       const heading = document.createElement('h1');
       heading.setAttribute('aria-level', '2');  // As the Markdown preview: the editor page has its own h1.
+      heading.className = 'page-title';
       heading.textContent = title.value;
       htmlHead.replaceChildren(heading, metaLine());
       if (fresh) {
@@ -341,8 +342,11 @@
         return;
       }
       preview.innerHTML = renderMarkdown(source.value, { title: title.value, published, pdfName, slug: value('slug', form.dataset.articleSlug) });
-      preview.querySelector('h1')?.after(metaLine());
-      // The kit's containers of a table and a code block, as app.js writes them in the reader; the sanitizer removes classes.
+      // The kit's classes and containers, as app.js writes them in the reader; the sanitizer removes classes.
+      const heading = preview.querySelector('h1');
+      heading?.classList.add('page-title');
+      heading?.after(metaLine());
+      preview.querySelectorAll(':not(pre) > code').forEach(code => code.classList.toggle('long', code.textContent.length > 24));
       const wrap = (node, className) => {
         const container = Object.assign(document.createElement('div'), { className });
         node.replaceWith(container);
