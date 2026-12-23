@@ -1,35 +1,26 @@
-{# Django's change_list_results.html with two changes: the sort cues follow the label, and aria-sort names the first sort. #}
-{% load i18n %}
-{% if result_hidden_fields %}
-<div class="hiddenfields">{# DIV for HTML validation #}
-{% for item in result_hidden_fields %}{{ item }}{% endfor %}
-</div>
-{% endif %}
+{# Django's change_list_results.html as the kit's table. The sort controls follow the label, and aria-sort names the first sort. #}
+{# test_admin_ui.py holds the checksum of Django's file: compare the two when a Django update changes it. #}
+{% load i18n admin_ui ui %}
 {% if results %}
-<div class="results">
-<table id="result_list">
+<div class="table-container table-scroll-area results">
+<table class="table" id="result_list">
 <thead>
 <tr>
 {% for header in result_headers %}
-<th scope="col"{{ header.class_attrib }}{% if header.sortable %} aria-sort="{% if header.sort_priority == 1 %}{{ header.ascending|yesno:'ascending,descending' }}{% else %}none{% endif %}"{% endif %}>
-   <div class="text">{% if header.sortable %}<a href="{{ header.url_primary }}">{{ header.text|capfirst }}</a>{% else %}<span>{{ header.text|capfirst }}</span>{% endif %}</div>
-   {% if header.sortable and header.sort_priority > 0 %}
-       <div class="sortoptions">
-         <a class="sortremove" href="{{ header.url_remove }}" title="{% translate "Remove from sorting" %}"></a>
-         {% if num_sorted_fields > 1 %}<span class="sortpriority" title="{% blocktranslate with priority_number=header.sort_priority %}Sorting priority: {{ priority_number }}{% endblocktranslate %}">{{ header.sort_priority }}</span>{% endif %}
-         <a href="{{ header.url_toggle }}" class="toggle {{ header.ascending|yesno:'ascending,descending' }}" title="{% translate "Toggle sorting" %}"></a>
-       </div>
-   {% endif %}
-   <div class="clear"></div>
+<th scope="col"{{ header.class_attrib|kit_cell }}{% if header.sortable %} aria-sort="{% if header.sort_priority == 1 %}{{ header.ascending|yesno:'ascending,descending' }}{% else %}none{% endif %}"{% endif %}>
+  {% if not header.sortable %}{{ header.text|capfirst|kit_cell }}
+  {% elif not header.sort_priority %}<a class="btn sort-button" data-variant="ghost" href="{{ header.url_primary }}">{{ header.text|capfirst }}{% icon 'arrow-up-down' %}</a>
+  {% else %}<div class="sort-controls"><a class="btn sort-button" data-variant="ghost" href="{{ header.url_primary }}">{{ header.text|capfirst }}</a>
+    {% if num_sorted_fields > 1 %}<span class="sort-priority" title="{% blocktranslate with priority_number=header.sort_priority %}Sorting priority: {{ priority_number }}{% endblocktranslate %}">{{ header.sort_priority }}</span>{% endif %}
+    {% translate 'Toggle sorting' as toggle_label %}<a class="btn" data-variant="ghost" data-size="icon-xs" href="{{ header.url_toggle }}" title="{{ toggle_label }}" aria-label="{{ toggle_label }}">{% if header.ascending %}{% icon 'arrow-up' %}{% else %}{% icon 'arrow-down' %}{% endif %}</a>
+    {% translate 'Remove from sorting' as remove_label %}<a class="btn" data-variant="ghost" data-size="icon-xs" href="{{ header.url_remove }}" title="{{ remove_label }}" aria-label="{{ remove_label }}">{% icon 'x' %}</a></div>
+  {% endif %}
 </th>{% endfor %}
 </tr>
 </thead>
 <tbody>
 {% for result in results %}
-{% if result.form and result.form.non_field_errors %}
-    <tr><td colspan="{{ result|length }}">{{ result.form.non_field_errors }}</td></tr>
-{% endif %}
-<tr>{% for item in result %}{{ item }}{% endfor %}</tr>
+<tr>{% for item in result %}{{ item|kit_cell }}{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>

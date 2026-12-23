@@ -1,0 +1,9 @@
+{% load i18n admin_urls ui %}{# Django's submit_line.html as the kit's action bar. The names of the buttons are what Django reads. #}
+<div class="form-action-bar">
+  {% if show_save %}<button type="submit" class="btn" name="_save">{% translate 'Save' %}</button>{% endif %}
+  {% if show_save_as_new %}<button type="submit" class="btn" data-variant="outline" name="_saveasnew">{% translate 'Save as new' %}</button>{% endif %}
+  {% if show_save_and_add_another %}<button type="submit" class="btn" data-variant="outline" name="_addanother">{% translate 'Save and add another' %}</button>{% endif %}
+  {% if show_save_and_continue %}<button type="submit" class="btn" data-variant="outline" name="_continue">{% if can_change %}{% translate 'Save and continue editing' %}{% else %}{% translate 'Save and view' %}{% endif %}</button>{% endif %}
+  {% if show_close %}{% url opts|admin_urlname:'changelist' as changelist_url %}<a class="btn" data-variant="outline" href="{% add_preserved_filters changelist_url %}">{% translate 'Close' %}</a>{% endif %}
+  {% if show_delete_link and original %}{% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}<a class="btn move-to-end" data-variant="destructive" href="{% add_preserved_filters delete_url %}">{% icon 'trash-2' %}{% translate 'Delete' %}</a>{% endif %}
+</div>

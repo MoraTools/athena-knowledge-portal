@@ -1,0 +1,10 @@
+{# Django's fieldset.html as a form section of the kit. The forms here have no line with two fields and no folded fieldset. #}
+<fieldset class="{% if fieldset.name %}form-section{% endif %}"{% if fieldset.name %} aria-labelledby="{{ prefix }}-{{ id_prefix }}-{{ id_suffix }}-heading"{% endif %}>
+  {% if fieldset.name %}<header>
+    <h2 class="section-title" id="{{ prefix }}-{{ id_prefix }}-{{ id_suffix }}-heading">{{ fieldset.name }}</h2>
+    {% if fieldset.description %}<p class="secondary-text">{{ fieldset.description|safe }}</p>{% endif %}
+  </header>{% endif %}
+  <div class="form-fields">
+    {% for line in fieldset %}{% for field in line %}{% include 'admin/includes/field.html' %}{% endfor %}{% endfor %}
+  </div>
+</fieldset>

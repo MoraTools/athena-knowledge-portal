@@ -1,0 +1,26 @@
+{% load i18n admin_ui ui %}{% with previous=cl.page_num|add:-1 next=cl.page_num|add:1 %}{# Django's pagination.html as the kit's table footer. #}
+{% if not cl.result_count %}
+<div class="empty">
+  <header>
+    <figure>{% icon 'search' %}</figure>
+    <h2>{{ cl.result_count }} {{ cl.opts.verbose_name_plural }}</h2>
+  </header>
+  {% if cl.query or cl.has_active_filters %}<footer><a class="btn" data-variant="outline" href="?{% if cl.is_popup %}_popup=1{% endif %}">{% translate 'Clear all filters' %}</a></footer>{% endif %}
+</div>
+{% else %}
+<footer class="table-footer">
+  <p class="secondary-text">{{ cl.result_count }} {% if cl.result_count == 1 %}{{ cl.opts.verbose_name }}{% else %}{{ cl.opts.verbose_name_plural }}{% endif %}</p>
+  {% if show_all_url %}<a class="btn" data-variant="outline" href="{{ show_all_url }}">{% translate 'Show all' %}</a>{% endif %}
+  {% if pagination_required %}
+  <nav class="pagination" aria-label="Páginas">
+    <ul>
+      <li><a class="btn" data-variant="ghost" data-size="icon"{% if cl.page_num > 1 %} href="{{ cl|page_url:previous }}"{% else %} aria-disabled="true"{% endif %} aria-label="Página anterior">{% icon 'chevron-left' %}</a></li>
+      {% for page in page_range %}{% if page == cl.paginator.ELLIPSIS %}<li aria-hidden="true">{% icon 'ellipsis' %}</li>
+      {% else %}<li><a class="btn" data-variant="{% if page == cl.page_num %}outline{% else %}ghost{% endif %}" data-size="icon" href="{{ cl|page_url:page }}" aria-label="Página {{ page }}"{% if page == cl.page_num %} aria-current="page"{% endif %}>{{ page }}</a></li>
+      {% endif %}{% endfor %}
+      <li><a class="btn" data-variant="ghost" data-size="icon"{% if cl.page_num < cl.paginator.num_pages %} href="{{ cl|page_url:next }}"{% else %} aria-disabled="true"{% endif %} aria-label="Página siguiente">{% icon 'chevron-right' %}</a></li>
+    </ul>
+  </nav>
+  {% endif %}
+</footer>
+{% endif %}{% endwith %}

@@ -22,12 +22,15 @@
       {% include 'shell/top_bar_actions.html' %}
     </header>
     {% endblock %}{% endif %}
-    <main class="page-content" id="page-content" tabindex="-1">
+    <main class="{% block main_class %}page-content{% endblock %}" id="page-content" tabindex="-1">
       {% block messages %}{% for message in messages %}
       <div class="alert"{% if message.level_tag == 'error' %} data-variant="destructive"{% endif %} role="status">{% if message.level_tag == 'error' %}{% icon 'circle-alert' %}{% elif message.level_tag == 'warning' %}{% icon 'triangle-alert' %}{% else %}{% icon 'circle-check' %}{% endif %}<section>{{ message|capfirst }}</section></div>
       {% endfor %}{% endblock %}
-      {% block content_title %}{% if title %}<h1 class="page-title">{{ title }}</h1>{% endif %}{% endblock %}
-      {% block content_subtitle %}{% if subtitle %}<h2 class="page-facts">{{ subtitle }}</h2>{% endif %}{% endblock %}
+      {% block page_header %}<header class="page-header">
+        <div>{% block content_title %}{% if title %}<h1 class="page-title">{{ title }}</h1>{% endif %}{% endblock %}
+        {% block content_subtitle %}{% if subtitle %}<h2 class="page-facts">{{ subtitle }}</h2>{% endif %}{% endblock %}</div>
+        {% block page_actions %}{% endblock %}
+      </header>{% endblock %}
       {% block content %}{% block object-tools %}{% endblock %}{{ content }}{% endblock %}
       {% block sidebar %}{% endblock %}
     </main>

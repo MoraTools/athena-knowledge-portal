@@ -1,25 +1,38 @@
-{% extends 'admin/change_list.html' %}{% load admin_list admin_urls ui %}
+{% extends 'admin/change_list.html' %}{% load i18n admin_list admin_urls static ui %}
+{# The kit's list page. Django's "content" block is replaced: no list here has a date hierarchy, a form set or list_editable. #}
 {# Django links the translations of its action script in the "extrastyle" block, which base_site.html leaves out. #}
-{% block extrahead %}{% if cl.formset or action_form %}<script src="{% url 'admin:jsi18n' %}"></script>{% endif %}{{ block.super }}{% endblock %}
-{# The create button sits in the title row, as Nuevo usuario in the directory, and says what the add page title says (RowControlsAdmin.add_title). #}
-{% block content_title %}{% if add_title %}<div class="page-head">{{ block.super }}{% if has_add_permission %}{% url cl.opts|admin_urlname:'add' as add_url %}
-<a href="{% add_preserved_filters add_url is_popup to_field %}" class="button default"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg>{{ add_title }}</a>{% endif %}</div>{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block object-tools %}{% if not add_title %}{{ block.super }}{% endif %}{% endblock %}
+{% block extrahead %}{% if action_form %}<script src="{% url 'admin:jsi18n' %}"></script>{% endif %}{{ media.js }}{% if cl.has_filters %}<script src="{% static 'athena/admin-menus.js' %}" defer></script>{% endif %}{% endblock %}
 {# Breadcrumb root: Administración, since the portal home is the reader's Inicio; no Django app level. #}
 {% block crumbs %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% crumb cl.opts.verbose_name_plural|capfirst %}{% endblock %}
-{# A list that names what it searches gets the article list's search field: hidden label and placeholder. #}
-{% block search %}{% if search_placeholder %}
-<div id="toolbar"><form id="changelist-search" class="list-toolbar" method="get" role="search">
-  <div class="list-search">
-    <label class="visually-hidden" for="searchbar">{{ search_placeholder }}</label>
-    <input type="search" name="q" value="{{ cl.query }}" id="searchbar" placeholder="{{ search_placeholder }}">
-    <input type="submit" value="Buscar">
-  </div>
-  {% for name, value in cl.params.items %}{% if name != 'q' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
-</form></div>
-{% else %}{{ block.super }}{% endif %}{% endblock %}
-{# Django's action form stays in #changelist-form but hidden; admin-list.js drives it from the bulk bar. #}
-{% block result_list %}
-{% if action_form and cl.show_admin_actions %}<div class="bulk-source" hidden>{% admin_actions %}</div>{% endif %}
-{% result_list cl %}
+{# The create button says what the add page title says (RowControlsAdmin.add_title). #}
+{% block page_actions %}{% if add_title and has_add_permission %}{% url cl.opts|admin_urlname:'add' as add_url %}<div class="page-actions"><a class="btn" href="{% add_preserved_filters add_url is_popup to_field %}">{% icon 'plus' %}{{ add_title }}</a></div>{% endif %}{% endblock %}
+{% block content %}
+<div class="filter-row list-tools">
+  {# A list that names what it searches has a search field. #}
+  {% block search %}{% if search_placeholder %}
+  <form id="changelist-search" class="filter-search list-search" method="get" role="search">
+    <div class="input-group">
+      <span data-align="start" aria-hidden="true">{% icon 'search' %}</span>
+      <label class="sr-only" for="searchbar">{{ search_placeholder }}</label>
+      <input type="search" name="q" value="{{ cl.query }}" id="searchbar" placeholder="{{ search_placeholder }}">
+    </div>
+    <button type="submit" class="btn" data-variant="outline">Buscar</button>
+    {% for name, value in cl.params.items %}{% if name != 'q' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+  </form>
+  {% endif %}{% endblock %}
+  {% block filters %}{% if cl.has_filters %}
+  <nav class="filter-row list-filters" aria-labelledby="changelist-filter-header">
+    <h2 class="sr-only" id="changelist-filter-header">{% translate 'Filter' %}</h2>
+    {% for spec in cl.filter_specs %}{% admin_list_filter cl spec %}{% endfor %}
+    {% if cl.is_facets_optional %}{% if cl.add_facets %}<a class="btn" data-variant="ghost" href="{{ cl.remove_facet_link }}">{% translate 'Hide counts' %}</a>{% else %}<a class="btn" data-variant="ghost" href="{{ cl.add_facet_link }}">{% translate 'Show counts' %}</a>{% endif %}{% endif %}
+    {% if cl.has_active_filters %}<a class="btn" data-variant="ghost" href="{{ cl.clear_all_filters_qs }}">{% icon 'x' %}{% translate 'Clear all filters' %}</a>{% endif %}
+  </nav>
+  {% endif %}{% endblock %}
+</div>
+<form id="changelist-form" class="card table-panel list-panel" method="post" novalidate>{% csrf_token %}
+  {# Django's action form stays, but hidden; admin-list.js drives it from the bulk bar. #}
+  {% if action_form and cl.show_admin_actions %}<div class="bulk-source" hidden>{% admin_actions %}</div>{% endif %}
+  {% result_list cl %}
+  {% pagination cl %}
+</form>
 {% endblock %}

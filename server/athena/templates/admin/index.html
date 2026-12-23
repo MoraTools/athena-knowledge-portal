@@ -1,34 +1,34 @@
-{% extends 'admin/index.html' %}{% load i18n athena_nav %}
+{% extends 'admin/index.html' %}{% load i18n athena_nav ui %}
 {% block crumbs %}<li><span aria-current="page">Administración</span></li>{% endblock %}
 {% block nav-sidebar %}{% portal_sidebar %}{% endblock %}
+{% block page_actions %}{% if drafts %}<div class="page-actions"><a class="btn" data-variant="outline" href="{% url 'admin:athena_article_changelist' %}?published__exact=0"><span>Borradores</span> {{ drafts }}</a></div>{% endif %}{% endblock %}
 {# No app table on the dashboard: the rail lists the same pages. The app page (/admin/athena/, from Django's app_index.html, which extends this file) keeps its list. #}
-{% block content %}{% if app_label %}{{ block.super }}{% endif %}{% endblock %}
+{% block content %}{% if app_label %}{% include 'admin/app_list.html' with show_changelinks=True %}{% endif %}{% endblock %}
 {% block sidebar %}
-<div id="content-related">
-  {% if drafts %}<p class="drafts-line"><a href="{% url 'admin:athena_article_changelist' %}?published__exact=0"><span>Borradores</span> {{ drafts }}</a></p>{% endif %}
-  <div class="module" id="recent-actions-module">
-    <h2>Última actividad</h2>
+<section class="card activity" id="recent-actions-module" aria-labelledby="recent-actions-title">
+  <header><h2 id="recent-actions-title">Última actividad</h2></header>
+  <section>
     {% recent_activity user as admin_log %}
     {% if not admin_log %}
-    <p>Todavía no hay actividad.</p>
+    <p class="secondary-text">Todavía no hay actividad.</p>
     {% else %}
-    <ul class="actionlist">
+    <ul class="history-timeline actionlist">
     {% for entry in admin_log %}
       {% if entry.downloaded_at %}
       {# The article event shape. The file title links to its admin row only for users who may view Download rows. #}
-      <li class="downloadlink">{% if entry.download_id and perms.athena.view_download %}<a href="{% url 'admin:athena_download_change' entry.download_id %}">{{ entry.title }}</a>{% else %}{{ entry.title }}{% endif %} <span class="mini quiet"><strong>{{ entry.username }}</strong> descargó · {{ entry.downloaded_at|since }}</span></li>
+      <li data-action="download">{% if entry.download_id and perms.athena.view_download %}<a class="text-link" href="{% url 'admin:athena_download_change' entry.download_id %}">{{ entry.title }}</a>{% else %}<span class="download-file">{{ entry.title }}</span>{% endif %} <p class="secondary-text"><strong>{{ entry.username }}</strong> descargó · {{ entry.downloaded_at|since }}</p></li>
       {% else %}
-      <li class="{% if entry.is_addition %}addlink{% elif entry.is_change %}changelink{% else %}deletelink{% endif %}">
-        {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}
-        <span class="mini quiet"><strong>{{ entry.user.get_username }}</strong> {% if entry.is_addition %}creó{% elif entry.is_change %}editó{% else %}eliminó{% endif %} {{ entry.content_type.name|default:'un elemento' }} · {{ entry.action_time|since }}</span>
+      <li data-action="{% if entry.is_addition %}add{% elif entry.is_change %}change{% else %}delete{% endif %}">
+        {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a class="text-link" href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}
+        <p class="secondary-text"><strong>{{ entry.user.get_username }}</strong> {% if entry.is_addition %}creó{% elif entry.is_change %}editó{% else %}eliminó{% endif %} {{ entry.content_type.name|default:'un elemento' }} · {{ entry.action_time|since }}</p>
         {# Django's structured messages here only list changed fields, which the verb line already covers; free text stays. #}
-        {% if entry.is_change and entry.change_message and entry.change_message|slice:':1' != '[' %}<span class="mini quiet">{{ entry.get_change_message }}</span>{% endif %}
+        {% if entry.is_change and entry.change_message and entry.change_message|slice:':1' != '[' %}<p class="secondary-text">{{ entry.get_change_message }}</p>{% endif %}
       </li>
       {% endif %}
     {% endfor %}
     </ul>
     {% endif %}
-    {% if perms.athena.view_downloadevent %}<p class="actionlist-more"><a href="{% url 'admin:athena_downloadevent_changelist' %}">Ver todas las descargas</a></p>{% endif %}
-  </div>
-</div>
+  </section>
+  {% if perms.athena.view_downloadevent %}<footer><a class="text-link" href="{% url 'admin:athena_downloadevent_changelist' %}">Ver todas las descargas</a></footer>{% endif %}
+</section>
 {% endblock %}

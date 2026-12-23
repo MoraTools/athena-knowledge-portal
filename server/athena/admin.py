@@ -28,6 +28,7 @@ from .forms import (AdminArticleForm, ApiKeyForm, DirectoryUserCreationForm, Dir
                     SafeUserChangeForm, may_manage_user, permissions, tag_spellings, user_permission_names)
 from .images import attached_image_ids
 from .models import PLACEMENT_TAGS, ApiKey, Article, Download, DownloadEvent, readable_articles, release_key
+from .templatetags.ui import icon
 
 admin.site.site_header = 'Athena · Administración'
 admin.site.site_title = 'Athena'
@@ -101,9 +102,15 @@ def first_steps_help():
 ACCESS_LABELS = {'public': 'Público', 'account': 'Con cuenta', 'restricted': 'Restringido'}
 
 
+def badge(text, status=''):
+    """The kit's badge; status 'warning' marks an exception. article-editor.js builds the same HTML."""
+    return format_html('<span class="badge" data-variant="outline"{}>{}</span>',
+                       mark_safe(f' data-status="{status}"') if status else '', text)
+
+
 def draft_access(access):
     """A draft is for editors only; its access level applies once it is published."""
-    return format_html('<span class="pill off">Solo editores</span>'
+    return format_html('<span class="badge" data-variant="secondary">Solo editores</span>'
                        '<span class="state-next"><span>al publicar:</span> <span>{}</span></span>', ACCESS_LABELS[access])
 
 
@@ -111,9 +118,8 @@ def state_chips(article):
     """Editor header and delete page; the article list's Acceso column shows the same draft_access."""
     access = article.access if article else 'account'
     if article and article.published:
-        tone = 'pill warn' if access == 'restricted' else 'pill'
-        return format_html('<span class="pill">Publicado</span><span class="{}">{}</span>', tone, ACCESS_LABELS[access])
-    return format_html('<span class="pill warn">Borrador</span>{}', draft_access(access))
+        return badge('Publicado') + badge(ACCESS_LABELS[access], 'warning' if access == 'restricted' else '')
+    return badge('Borrador', 'warning') + draft_access(access)
 
 
 # What a deletion breaks, by what the article has: (share link, images, PDF) -> sentence.
@@ -188,32 +194,23 @@ def role_label(user):
     return 'Administrador' if user.is_superuser else 'Editor' if user.is_staff else 'Lector'
 
 
-# Row controls: 24px line icons in the rail's stroke style (src/assets/rail.js).
-ICONS = {
-    'view': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    'download': '<path d="M12 4v11m-5-4 5 5 5-5"/><path d="M4 20h16"/>',
-    'edit': '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
-    'delete': '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-}
-
-
 def row_controls(model_admin, request, obj, *extra):
     """Icon links for a changelist row: extra (label, icon, href) first, then Editar and Eliminar when the user
     holds that permission. A None href renders the control disabled. Eliminar opens Django's confirmation page."""
     base = f'admin:{obj._meta.app_label}_{obj._meta.model_name}'
     links = list(extra)
     if model_admin.has_change_permission(request, obj):
-        links.append(('Editar', 'edit', reverse(base + '_change', args=[obj.pk])))
+        links.append(('Editar', 'pencil', reverse(base + '_change', args=[obj.pk])))
     if model_admin.has_delete_permission(request, obj):
-        links.append(('Eliminar', 'delete', reverse(base + '_delete', args=[obj.pk])))
+        links.append(('Eliminar', 'trash-2', reverse(base + '_delete', args=[obj.pk])))
     buttons = []
-    for label, icon, href in links:
-        svg = mark_safe(f'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONS[icon]}</svg>')
+    for label, name, href in links:
         if href:
-            buttons.append(format_html('<a class="icon-button{}" href="{}" title="{}" aria-label="{}: {}">{}</a>',
-                                       ' danger' if icon == 'delete' else '', href, label, label, obj, svg))
+            buttons.append(format_html('<a class="btn" data-variant="ghost" data-size="icon-sm" href="{}" title="{}" aria-label="{}: {}">{}</a>',
+                                       href, label, label, obj, icon(name)))
         else:
-            buttons.append(format_html('<span class="icon-button" aria-disabled="true" title="{}">{}</span>', label, svg))
+            buttons.append(format_html('<span class="btn" data-variant="ghost" data-size="icon-sm" aria-disabled="true" title="{}">{}</span>',
+                                       label, icon(name)))
     return format_html('<div class="row-controls">{}</div>', mark_safe(''.join(buttons)))
 
 
@@ -412,18 +409,18 @@ class ArticleAdmin(RowControlsAdmin):
         obj.title = ' '.join(obj.title.split())
         super().save_model(request, obj, form, change)
 
-    # The normal state is a quiet chip; the exceptions an editor looks for (Borrador, Restringido) are marked.
+    # The normal state is a quiet badge; the exceptions an editor looks for (Borrador, Restringido) are marked.
     @admin.display(description='Estado', ordering='published')
     def state(self, obj):
-        return format_html('<span class="pill">Publicado</span>') if obj.published else format_html('<span class="pill warn">Borrador</span>')
+        return badge('Publicado') if obj.published else badge('Borrador', 'warning')
 
     @admin.display(description='Acceso', ordering='is_public')
     def access(self, obj):
         if not obj.published:
             return draft_access(obj.access)
         if obj.is_restricted:
-            return format_html('<span class="pill warn">Restringido ({})</span>', obj.allowed_users.count())
-        return format_html('<span class="pill">{}</span>', 'Público' if obj.is_public else 'Con cuenta')
+            return badge(f'Restringido ({obj.allowed_users.count()})', 'warning')
+        return badge('Público' if obj.is_public else 'Con cuenta')
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         field = super().formfield_for_manytomany(db_field, request, **kwargs)
@@ -445,7 +442,7 @@ class ArticleAdmin(RowControlsAdmin):
         return entries
 
     def controls(self, request, obj):
-        return row_controls(self, request, obj, ('Ver', 'view', obj.get_absolute_url()))
+        return row_controls(self, request, obj, ('Ver', 'eye', obj.get_absolute_url()))
 
     def changelist_view(self, request, extra_context=None):
         # The list filters as native selects above the table, with list_filter's own parameters.
@@ -540,7 +537,7 @@ class DownloadAdmin(RowControlsAdmin):
 
     @admin.display(description='Sección', ordering='section')
     def section_pill(self, obj):
-        return format_html('<span class="pill">{}</span>', obj.get_section_display())
+        return badge(obj.get_section_display())
 
     @admin.display(description='Tamaño', ordering='size')
     def human_size(self, obj):
@@ -607,10 +604,10 @@ class ApiKeyAdmin(RowControlsAdmin):
     def status(self, obj):
         left = obj.expires_at - timezone.now()
         if left.total_seconds() <= 0:
-            return format_html('<span class="pill warn">Vencida</span>')
+            return badge('Vencida', 'warning')
         if left.days < 14:
-            return format_html('<span class="pill warn">Vence pronto</span>')
-        return format_html('<span class="pill">Activa</span>')
+            return badge('Vence pronto', 'warning')
+        return badge('Activa')
 
     @admin.display(description='Vence', ordering='expires_at')
     def expires(self, obj):

@@ -1,0 +1,9 @@
+{% load i18n ui %}{# One filter of a list: its choices are links in a menu. admin-menus.js closes the menu; one menu is open at a time. #}
+<div class="filter-field"><span>{{ title|capfirst }}</span>
+  <details class="popover menu" name="list-filter">
+    <summary class="btn" data-variant="outline" title="{% blocktranslate with filter_title=title %} By {{ filter_title }} {% endblocktranslate %}"><span>{% for choice in choices %}{% if choice.selected %}{{ choice.display }}{% endif %}{% endfor %}</span>{% icon 'chevron-down' %}</summary>
+    <ul class="scrollbar" data-popover>{% for choice in choices %}
+      <li><a class="btn" data-variant="ghost" href="{{ choice.query_string|iriencode }}"{% if choice.selected %} aria-current="true"{% endif %}>{{ choice.display }}</a></li>{% endfor %}
+    </ul>
+  </details>
+</div>

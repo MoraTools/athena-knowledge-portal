@@ -135,6 +135,67 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* ---------- Viewers ---------- */
 
 /* ---------- Admin lists and forms ---------- */
+/* A list: the bulk bar sticks to the window, so the panel cuts its corners without being a scroll area. */
+.list-panel { overflow: clip; }
+.list-tools > .filter-row { flex: 1 1 auto; }
+.list-search { display: flex; gap: 8px; max-width: 440px; }
+.list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
+/* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
+.list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); }
+.list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); }
+.list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
+.row-controls { display: flex; justify-content: flex-end; }
+.sort-controls { display: flex; align-items: center; }
+.sort-controls > .btn + .sort-priority { margin-inline: 12px 4px; }
+.sort-priority { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
+.state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.state-next { color: var(--muted-foreground); font-weight: 400; }
+td > .state-next { display: block; margin-top: 2px; }
+.page-facts :is(a, code) { color: var(--link-text); }
+.page-facts code { color: inherit; font-family: var(--font-mono); font-size: 13px; }
+/* A menu of links: the filters of a list, the other actions of the editor */
+.menu > summary { list-style: none; justify-content: space-between; max-width: 240px; }
+.menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
+.menu > [data-popover] { display: grid; gap: 0; width: max-content; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
+.menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
+.menu [aria-current] { background: color-mix(in oklab, var(--primary) 15%, transparent); }
+@media (forced-colors: active) { .menu [aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+@container page (width < 40rem) {
+  .list-tools > * { flex-basis: 100%; }
+  .list-panel .wrapping-cell { min-width: 10rem; }
+  .menu:not(.desk-overflow), .menu:not(.desk-overflow) > summary { flex: 1; max-width: none; min-width: 0; }
+}
+
+/* Forms */
+.admin-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.admin-form > fieldset { min-width: 0; }
+.admin-form > :is(.form-fields, fieldset:not(.form-section)) { max-width: 44rem; }
+.form-fields > .field:has(textarea, .selector, .related-widget-wrapper, [type="file"], [type="checkbox"]), .form-fields > .field-sha256 { grid-column: 1 / -1; }
+/* "form-row" is a hook of article-editor.js and Django's scripts; Django's frame around it goes. */
+.field.form-row { padding: 0; border: 0; overflow: visible; font-size: inherit; }
+.field.form-row[hidden] { display: none; }
+.field[data-orientation="horizontal"]:has(> .field-help) { flex-wrap: wrap; }
+.field[data-orientation="horizontal"] > :is(.field-help, .field-errors) { flex: 1 0 100%; }
+.field > .readonly { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.file-upload { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.field-sha256 > .readonly { font-family: var(--font-mono); }
+.field-help { font-size: 13px; line-height: 20px; }
+.field .related-widget-wrapper { display: flex; align-items: center; gap: 4px; }
+.field .related-widget-wrapper > select:not([multiple]) { flex: 1; min-width: 0; }
+.form-action-bar { flex-wrap: wrap; }
+@media (width < 48rem) { .form-action-bar:has(> :nth-child(3)) { position: static; } }
+form:has(#id_usable_password input[value="true"]:checked) .unset-password,
+form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .field-password1, .field-password2) { display: none; }
+
+/* Delete pages, home, app page, new key */
+.object-list { display: grid; gap: 4px; }
+.object-list ul { padding-inline-start: 20px; list-style: disc; }
+.object-list a { color: var(--link-text); }
+.activity, .app-list { max-width: 44rem; }
+.key-created { display: grid; gap: 16px; max-width: 60rem; }
+.key-created dt { margin: 16px 0 6px; font-weight: 500; }
+.key-created .secret { user-select: all; }
+.key-created pre:has(#raw-key) { font-size: 16px; }
 
 /* ---------- Users ---------- */
 

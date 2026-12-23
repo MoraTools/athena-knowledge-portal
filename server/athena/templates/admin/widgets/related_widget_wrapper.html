@@ -1,0 +1,10 @@
+{# Django's related_widget_wrapper.html with the kit's icon buttons. RelatedObjectLookups.js needs the classes, ids and data of the links. #}
+{% load i18n ui %}<div class="related-widget-wrapper"{% if not model_has_limit_choices_to %} data-model-ref="{{ model_name }}"{% endif %}>
+  {{ rendered_widget }}
+  {% if not is_hidden %}{% spaceless %}
+  {% if can_change_related %}<a class="btn related-widget-wrapper-link change-related" data-variant="ghost" data-size="icon" id="change_id_{{ name }}" data-href-template="{{ change_related_template_url }}?{{ url_params }}" data-popup="yes" title="{% blocktranslate %}Change selected {{ model }}{% endblocktranslate %}">{% icon 'pencil' %}</a>{% endif %}
+  {% if can_add_related %}<a class="btn related-widget-wrapper-link add-related" data-variant="ghost" data-size="icon" id="add_id_{{ name }}" data-popup="yes" href="{{ add_related_url }}?{{ url_params }}" title="{% blocktranslate %}Add another {{ model }}{% endblocktranslate %}">{% icon 'plus' %}</a>{% endif %}
+  {% if can_delete_related %}<a class="btn related-widget-wrapper-link delete-related" data-variant="ghost" data-size="icon" id="delete_id_{{ name }}" data-href-template="{{ delete_related_template_url }}?{{ url_params }}" data-popup="yes" title="{% blocktranslate %}Delete selected {{ model }}{% endblocktranslate %}">{% icon 'trash-2' %}</a>{% endif %}
+  {% if can_view_related %}<a class="btn related-widget-wrapper-link view-related" data-variant="ghost" data-size="icon" id="view_id_{{ name }}" data-href-template="{{ change_related_template_url }}?{{ view_related_url_params }}" title="{% blocktranslate %}View selected {{ model }}{% endblocktranslate %}">{% icon 'eye' %}</a>{% endif %}
+  {% endspaceless %}{% endif %}
+</div>

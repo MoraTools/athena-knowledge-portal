@@ -77,7 +77,7 @@ class DownloadEventTests(TestCase):
 
     def test_recent_activity_and_list_follow_the_permission(self):
         self.get(self.reader, '/downloads/' + self.item.slug)
-        line = '<span class="mini quiet"><strong>reader</strong> descargó · ahora</span>'
+        line = '<p class="secondary-text"><strong>reader</strong> descargó · ahora</p>'
         self.client.force_login(self.root)
         page = self.client.get('/admin/')
         self.assertContains(page, line, html=False)
@@ -111,12 +111,12 @@ class DownloadEventTests(TestCase):
                 user=self.root, content_type=kind, object_id='0', object_repr=f'Entrada {number}', action_flag=ADDITION)
             self.get(self.reader, '/downloads/' + self.item.slug)
         self.client.force_login(self.root)
-        items = re.findall(r'<li class="(\w+)"', self.client.get('/admin/').content.decode())
+        items = re.findall(r'<li data-action="(\w+)"', self.client.get('/admin/').content.decode())
         self.assertEqual(len(items), 15)
-        self.assertEqual(items[:2], ['downloadlink', 'addlink'])  # Newest first, alternating.
+        self.assertEqual(items[:2], ['download', 'add'])  # Newest first, alternating.
         self.client.force_login(self.editor)
         page = self.client.get('/admin/').content.decode()
-        self.assertEqual(len(re.findall(r'<li class="(\w+)"', page)), 9)  # The restricted entry is filtered out.
+        self.assertEqual(len(re.findall(r'<li data-action="(\w+)"', page)), 9)  # The restricted entry is filtered out.
         self.assertNotIn('Informe privado', page)
 
     def test_admin_page_is_read_only(self):
