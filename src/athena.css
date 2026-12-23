@@ -135,26 +135,40 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* ---------- Viewers ---------- */
 
 /* ---------- Admin lists and forms ---------- */
+/* More of Django's styles of plain elements that the kit's reset does not take back (the shell section has the others). */
+@layer base {
+  p { line-height: inherit; }
+  :is(h3, h4, h5, blockquote, code, pre, code strong) { color: inherit; }
+  h5 { letter-spacing: normal; text-transform: none; }
+  blockquote { font-size: inherit; }
+  dt { font-weight: inherit; }
+  textarea { max-height: none; }
+  ::placeholder { color: var(--muted-foreground); }
+  tr:nth-child(n) { background: none; }
+  thead th { border: 0; background: none; color: inherit; text-transform: none; }
+}
 /* A list: the bulk bar sticks to the window, so the panel cuts its corners without being a scroll area. */
 .list-panel { overflow: clip; }
 .list-tools > .filter-row { flex: 1 1 auto; }
 .list-search { display: flex; gap: 8px; max-width: 440px; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
-.list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); }
+.list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); box-shadow: inset 1px 0 var(--border); }
 .list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); }
 .list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
+.list-panel .wrapping-cell { min-width: 10rem; }
 .row-controls { display: flex; justify-content: flex-end; }
 .sort-controls { display: flex; align-items: center; }
-.sort-controls > .btn + .sort-priority { margin-inline: 12px 4px; }
+.sort-controls > .btn + .sort-priority { margin-inline: 4px; }
 .sort-priority { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
 .state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .state-next { color: var(--muted-foreground); font-weight: 400; }
-td > .state-next { display: block; margin-top: 2px; }
+td > .state-next { display: block; min-width: 9rem; margin-top: 2px; white-space: normal; }
 .page-facts :is(a, code) { color: var(--link-text); }
 .page-facts code { color: inherit; font-family: var(--font-mono); font-size: 13px; }
 /* A menu of links: the filters of a list, the other actions of the editor */
-.menu > summary { list-style: none; justify-content: space-between; max-width: 240px; }
+.menu > summary { list-style: none; }
+.menu:not(.desk-overflow) > summary { justify-content: space-between; max-width: 240px; }
 .menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
 .menu > [data-popover] { display: grid; gap: 0; width: max-content; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
 .menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
@@ -162,7 +176,7 @@ td > .state-next { display: block; margin-top: 2px; }
 @media (forced-colors: active) { .menu [aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; } }
 @container page (width < 40rem) {
   .list-tools > * { flex-basis: 100%; }
-  .list-panel .wrapping-cell { min-width: 10rem; }
+  .list-tools .filter-field, .list-tools .filter-field > .select { min-width: 0; }
   .menu:not(.desk-overflow), .menu:not(.desk-overflow) > summary { flex: 1; max-width: none; min-width: 0; }
 }
 
@@ -186,6 +200,19 @@ td > .state-next { display: block; margin-top: 2px; }
 @media (width < 48rem) { .form-action-bar:has(> :nth-child(3)) { position: static; } }
 form:has(#id_usable_password input[value="true"]:checked) .unset-password,
 form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .field-password1, .field-password2) { display: none; }
+
+/* Django's two-list and date widgets keep their CSS; here are the parts with a fixed color or a variable that the kit uses otherwise. */
+.selector { gap: 8px; }
+.selector-chosen-title, .selector-chosen-title label { background: var(--muted); color: var(--foreground); }
+.selector :is(select, .selector-filter input) { font-size: inherit; }
+.selector .list-footer-display { color: var(--primary-foreground); }
+:is(.selector-add, .selector-remove, .selector-chooseall, .selector-clearall):enabled { opacity: 1; }
+.datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
+.datetimeshortcuts > a { color: var(--link-text); }
+.calendarbox, .clockbox { background: var(--card); }
+.calendar table, .calendar :is(th, td.nonday) { background: none; }
+.calendar caption, :is(.calendarbox, .clockbox) h2 { background: var(--muted); color: var(--foreground); }
+:is(.calendar td, .timelist) a:is(:hover, :focus), .calendar td.selected a { background: var(--primary); color: var(--primary-foreground); }
 
 /* Delete pages, home, app page, new key */
 .object-list { display: grid; gap: 4px; }
@@ -241,11 +268,11 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-title label { flex: none; color: var(--muted-foreground); font-weight: 500; }
 .desk-title .field-errors { flex: none; }
 /* A one-line textarea, so a long title wraps (two lines on a phone) instead of being cut. */
-#id_title {
+.desk-title #id_title {
   flex: 1; min-width: 0; min-height: 40px; padding: 3px 10px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--card);
   resize: none; field-sizing: content; overflow-y: auto; font: 600 26px/32px var(--font-page-title); font-variant-numeric: lining-nums;
 }
-@supports (field-sizing: content) { #id_title { overflow-y: hidden; } }
+@supports (field-sizing: content) { .desk-title #id_title { overflow-y: hidden; } }
 .desk-save-state { color: var(--muted-foreground); white-space: nowrap; }
 .desk-save-state:empty { display: none; }
 /* Its place is reserved, so the first edit moves nothing. */
@@ -321,7 +348,7 @@ html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-detai
   .work-area-toolbar > .work-area-tools { width: 100%; }
   .work-area-tools > .desk-save { margin-inline-start: auto; }
   .desk-title .form-row { flex-direction: column; align-items: stretch; gap: 4px; }
-  #id_title { flex: none; }
+  .desk-title #id_title { flex: none; }
   .desk-mobile-tabs { display: flex; padding: 8px var(--page-padding); }
   .desk-mobile-tabs > [role="tablist"] { width: 100%; }
   .desk-workspace { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--border); }
@@ -334,6 +361,7 @@ html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-detai
 @media (width < 56rem) {
   .article-desk .work-area { height: auto; min-height: calc(100dvh - var(--top-bar-height)); }
   .desk-pane { min-height: 60dvh; }
+  .desk-title #id_title, .work-area-tools > .desk-state-button { min-height: 44px; }
   .desk-state-button { flex-basis: 100%; justify-content: flex-start; margin-inline-start: -10px; }
   .desk-dialog > div { top: 8px; max-height: calc(100dvh - 16px); }
 }
