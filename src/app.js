@@ -128,7 +128,7 @@ function buildPageTree() {
   updatePageTreeLayout();
   // An HTML article rebuilds its tree outside syncView when its outline changes.
   placeArticleHead();
-  updatePageTreeCurrent();
+  queueMeasure();
 }
 
 // The article head in the order it is drawn: title, meta line, on a narrow reader the page tree, then the actions. A wide
@@ -380,7 +380,7 @@ function showFilterActions(empty) {
 
 function filterDownloads() {
   if (!document.querySelector('#download-count')) return;
-  updateGuideTopicsLayout(); // The section row is the Guías phone box (downloads.md).
+  queueMeasure(); // updateGuideTopicsLayout: the section row is the Guías phone box (downloads.md).
   const query = normalize(searchScope === 'download' ? document.querySelector('#athena-search-input')?.value || '' : '');
   let visible = 0;
   document.querySelectorAll('.download-section').forEach((block) => {
@@ -1935,7 +1935,20 @@ function updateCommand(path) {
   }
   box.replaceChildren(...items);
   document.title = (article ? name : t(name)) + ' · Athena';
-  fitCommand();
+  queueMeasure();
+}
+
+// What reads a size waits for the next frame: the page is complete then, and the browser lays it out once, not once per read.
+let measurePending = false;
+function queueMeasure() {
+  if (measurePending) return;
+  measurePending = true;
+  requestAnimationFrame(() => {
+    measurePending = false;
+    fitCommand();
+    updatePageTreeCurrent();
+    updateGuideTopicsLayout();
+  });
 }
 
 function fitCommand() {

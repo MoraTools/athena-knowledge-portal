@@ -29,7 +29,7 @@ const context = vm.createContext({
     }
   },
   navigator: { clipboard: { writeText() {} } },
-  setTimeout() {}, clearTimeout() {}, Element: class {},
+  setTimeout() {}, clearTimeout() {}, requestAnimationFrame: (callback) => callback(), Element: class {},
   getComputedStyle: () => ({ getPropertyValue: () => '' }),
   document: {
     addEventListener(name, handler) { handlers[name] = handler; },
@@ -283,6 +283,7 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
   vm.runInContext('htmlFrame = { isConnected: true, style: {}, classList: frameClasses, getBoundingClientRect: () => ({ top: 300 }), contentWindow: { postMessage: (data) => postedFrame.push(data) } }',
     Object.assign(context, { postedFrame: posted, frameClasses: { add: (name) => classes.add(name), contains: (name) => classes.has(name) } }));
   Object.assign(context.window, { scrollY: 0, scrollTo: (options) => scrolls.push(options.top) });
+  const { requestAnimationFrame } = context;
   context.requestAnimationFrame = () => 0;
   context.location.hash = '#/content/demos?id=demo-cobranzas';
   const outline = [{ id: 'inicio', text: 'Inicio', level: 1, top: 40 }, { id: 'demo-cobranzas', text: 'Cobranzas automáticas', level: 2, top: 900 }];
@@ -294,7 +295,7 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
   assert.deepEqual(JSON.parse(JSON.stringify([scrolls, posted.filter(({ type }) => type === 'athena:focus')])), [[1200 - 16], [{ type: 'athena:focus', value: 'demo-cobranzas' }]],
     'The section shows below the command bar and takes focus, once.');
   vm.runInContext('htmlFrame = null; htmlOutline = []; htmlViewportPending = false', context);
-  delete context.requestAnimationFrame;
+  context.requestAnimationFrame = requestAnimationFrame;
   context.location.hash = '#/';
 }
 
