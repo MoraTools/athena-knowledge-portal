@@ -17,7 +17,7 @@
 {% regroup articles by updated_at|date:'F Y' as months %}{% for month in months %}<li class="timeline-month"><h2 class="section-title">{{ month.grouper|capfirst }}</h2>
 <ol class="history-timeline">{% for article in month.list %}<li class="timeline-post">
 <time datetime="{{ article.updated_at|date:'Y-m-d' }}"><span class="day">{{ article.updated_at|date:'d' }}</span> <span class="mon">{{ article.updated_at|date:'M' }}</span></time>
-<article class="library-card card" data-size="sm">
+<article class="library-card card">
 <header><h3><a href="#/content/{{ article.slug }}">{{ article.title }}</a></h3><p class="post-summary">{{ article.summary }}</p></header>
 <div class="tag-list">{% if article.status %}{% include 'article_status.html' %}{% endif %}{% for tag, href, where in article.chips %}<a class="badge tag-chip" data-variant="outline" href="{{ href }}"><span>{{ tag }}</span><span class="sr-only">{{ where }}</span></a>{% endfor %}</div>
 {% if article.url or article.download_row or article.pdf_name %}<div class="card-links">{% if article.url %}<a class="text-link" href="{{ article.url }}" target="_blank" rel="noreferrer">Sitio oficial</a>{% endif %}{% if article.download_row %}<a class="text-link" href="#/downloads?id={{ article.download_row }}">Ver en Descargas</a>{% endif %}{% if article.pdf_name %}<a class="text-link" href="/pdf/{{ article.slug }}.pdf" target="_blank" rel="noreferrer">Abrir PDF original</a>{% endif %}</div>
@@ -26,7 +26,7 @@
 </ol>
 <div class="empty framed library-empty" hidden><header><p>No hay actualizaciones que coincidan con este filtro.</p></header></div>
 {% else %}<div class="library-grid">
-{% for article in articles %}<article class="library-card card" data-size="sm" data-search="{{ article.title }} {{ article.author }} {{ article.summary }} {{ article.tags|join:' ' }}" data-tags="{{ article.tags|join:'|' }}">
+{% for article in articles %}<article class="library-card card" data-search="{{ article.title }} {{ article.author }} {{ article.summary }} {{ article.tags|join:' ' }}" data-tags="{{ article.tags|join:'|' }}">
 <header><h2><a href="#/content/{{ article.slug }}">{{ article.title }}</a></h2><p class="post-summary">{{ article.summary }}</p></header>
 <div class="tag-list">{% if article.status %}{% include 'article_status.html' %}{% endif %}{% for tag, href, where in article.chips %}<a class="badge tag-chip" data-variant="outline" href="{{ href }}"><span>{{ tag }}</span><span class="sr-only">{{ where }}</span></a>{% endfor %}</div>
 {% if article.url or article.download_file and user.is_authenticated or article.pdf_name %}<div class="card-links">{% if article.url %}<a class="text-link" href="{{ article.url }}" target="_blank" rel="noreferrer">Sitio oficial</a>{% endif %}{% if article.download_file and user.is_authenticated %}<a class="text-link" href="#/downloads?id={{ article.download_row_id }}">Ver en Descargas</a>{% endif %}{% if article.pdf_name %}<a class="text-link" href="/pdf/{{ article.slug }}.pdf" target="_blank" rel="noreferrer">Abrir PDF original</a>{% endif %}</div>

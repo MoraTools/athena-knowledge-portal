@@ -150,6 +150,8 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
 .item-list .item > section > :is(h2, h3) { display: block; overflow: visible; }
+/* The kit shows two lines of a text in a row: right for the summary of a guide, not for these. */
+:is(.notice, .catalog-item) > section > p, .search-result__summary { display: block; }
 @media (hover: hover) { .item-list :is(h2, h3) a:hover, .library-card :is(h2, h3) a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .guide-footer, .card-links, .search-result__tail, .search-result__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 
@@ -157,7 +159,8 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .item-meta, .search-result__meta { --separator: 16px; display: flex; flex-wrap: wrap; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(0 0 0 var(--separator)); color: var(--muted-foreground); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 :is(.item-meta, .search-result__meta) > ::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
-.item > :is(.item-meta, .search-result__meta, .search-result__tail) { flex-basis: 100%; }
+.item > .search-result__tail { flex-basis: 100%; }
+.item > :is(.item-meta, .search-result__meta) { flex-basis: calc(100% + var(--separator)); }
 .guide-library .item-meta__kind { display: none; }
 
 .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -180,6 +183,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .library-card .post-summary { max-width: 75ch; }
 .timeline, .timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .timeline { gap: 24px; }
+.timeline-month > h2::first-letter { text-transform: uppercase; }
 .timeline-post > time { display: block; margin-bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* The filter can hide the last rows: the line ends at the last one that shows. */
 .history-timeline > .timeline-post:not(:has(~ .timeline-post:not([hidden])))::after { display: none; }
@@ -242,7 +246,7 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 /* Phones: 44 px for the finger. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (width < 48rem) {
   .item-list .item > section > :is(h2, h3) a, .library-card :is(h2, h3) a { display: inline-block; margin-block: -12px; padding-block: 12px; }
-  :is(.item-list, .library-card) .text-link { margin-block: -8px; }
+  :is(.item, .library-card) .text-link { margin-block: -8px; }
   .tag-list { row-gap: 24px; }
 }
 

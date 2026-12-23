@@ -6,7 +6,7 @@
   <img class="athena-statue" src="/assets/athena-dither-2.webp" alt="" width="900" height="900">
 </section>
 
-{% if not user.is_authenticated %}<div class="item" data-variant="outline"><figure data-icon="info"></figure><section><p>Está viendo la biblioteca pública. Ingrese para consultar el contenido de su equipo.</p></section><div><a class="btn" data-variant="outline" href="/accounts/login/">Ingresar</a></div></div>{% endif %}
+{% if not user.is_authenticated %}<div class="item notice" data-variant="outline"><figure data-icon="info"></figure><section><p>Está viendo la biblioteca pública. Ingrese para consultar el contenido de su equipo.</p></section><div><a class="btn" data-variant="outline" href="/accounts/login/">Ingresar</a></div></div>{% endif %}
 {% if first_steps %}
 <section class="card table-panel item-list" data-size="sm" aria-labelledby="primeros-pasos">
 
@@ -38,4 +38,4 @@
 </section>
 
 {% if not has_articles %}<div class="empty framed library-empty"><header><p>{% if user.is_authenticated %}Todavía no hay artículos publicados.{% else %}Todavía no hay artículos públicos. Puede ingresar si tiene una cuenta.{% endif %}</p></header></div>{% endif %}
-{% if show_contribute %}<div class="item" data-variant="outline"><section><p>¿Documentó una solución que el equipo puede volver a usar?</p></section><div><a class="btn" data-variant="outline" href="#/content/contributing">Cómo contribuir</a></div></div>{% endif %}
+{% if show_contribute %}<div class="item notice" data-variant="outline"><section><p>¿Documentó una solución que el equipo puede volver a usar?</p></section><div><a class="btn" data-variant="outline" href="#/content/contributing">Cómo contribuir</a></div></div>{% endif %}

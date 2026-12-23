@@ -1802,7 +1802,7 @@ function syncView() {
   const article = path.startsWith('/content/') || path === '/api';
   document.body.classList.toggle('home-view', path === '/');
   document.body.classList.toggle('article-view', article);
-  markKitElements(article);
+  markKitElements(article && !document.querySelector('.unavailable-page')); // Not a text to read: a page of the kit.
   updateCommand(path);
   buildRail();
   markRail();
