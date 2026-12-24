@@ -6,6 +6,7 @@ import re
 from html import unescape
 from html.parser import HTMLParser
 from datetime import timedelta
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -829,6 +830,12 @@ def contributing_visible(user):
 FIRST_STEPS_TAG = PLACEMENT_TAGS[0]
 
 
+@lru_cache(maxsize=32)
+def script(file, _changed):
+    """A script of src/ without its // comment lines (scripts/test-script-comments.mjs). The empty lines keep the line numbers."""
+    return re.sub(rb'(?m)^[ \t]*//.*', b'', file.read_bytes())
+
+
 def static_portal(request, path='index.html'):
     # An explicit allowlist prevents serving a database, source file, or a removed article.
     assets = path.startswith(('fonts/', 'assets/', 'vendor/')) or path in ('app.js', 'config.js')
@@ -874,7 +881,10 @@ def static_portal(request, path='index.html'):
         return HttpResponse(sidebar_markdown(request), content_type='text/markdown; charset=utf-8')
     if path == 'api.md':
         return api_docs(request)
-    response = FileResponse(file.open('rb'), content_type=mimetypes.guess_type(file)[0] or 'application/octet-stream')
+    content_type = mimetypes.guess_type(file)[0] or 'application/octet-stream'
+    if file.suffix == '.js' and not path.startswith('vendor/'):
+        return HttpResponse(script(file, file.stat().st_mtime_ns), content_type=content_type)
+    response = FileResponse(file.open('rb'), content_type=content_type)
     if path.startswith('fonts/'):
         # HTML articles run in an opaque-origin frame; their font requests use CORS with Origin: null.
         response['Access-Control-Allow-Origin'] = '*'

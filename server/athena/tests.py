@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, Permission, User
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -66,6 +67,16 @@ class PortalTests(TestCase):
         self.assertEqual(self.client.get('/content/domxpath.md').status_code, 404)
         self.assertEqual(self.client.get('/.secrets/admin-login.txt').status_code, 404)
         self.assertEqual(self.client.get('/assets/../server/athena/settings.py').status_code, 404)
+
+    def test_scripts_are_served_without_comment_lines(self):
+        source = settings.BASE_DIR / 'src'
+        for file in [source / 'app.js', source / 'config.js', *(source / 'assets').glob('*.js')]:
+            path = file.relative_to(source).as_posix()
+            with self.subTest(path=path):
+                response = self.client.get('/' + path)
+                self.assertEqual(response['Content-Type'], 'text/javascript')
+                self.assertEqual(response.content.decode().split('\n'),
+                                 ['' if line.lstrip(' \t').startswith('//') else line for line in file.read_text().split('\n')])
 
     def test_reader_drafts_and_admin(self):
         self.article.published = False
