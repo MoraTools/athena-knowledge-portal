@@ -51,9 +51,9 @@ html.suite-translating body { visibility: hidden; }
 .app-name { white-space: nowrap; }
 .app-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
 .app-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font: 500 10px/12px var(--font-sans); letter-spacing: .06em; }
-/* visibility only waits when it hides: an opening drawer takes the focus at once. */
+/* visibility only waits when it hides: an opening drawer takes the focus at once. While it is closed, the browser does no work for its content. */
 .app-navigation > nav { transition-property: translate, width; }
-html[data-rail="hidden"] .app-navigation > nav { transition-property: translate, width, visibility; translate: -100%; visibility: hidden; }
+html[data-rail="hidden"] .app-navigation > nav { transition-property: translate, width, visibility, content-visibility; transition-behavior: allow-discrete; translate: -100%; visibility: hidden; content-visibility: hidden; }
 html[data-rail="hidden"] .app-navigation + .app-frame { margin-inline-start: 0; }
 
 /* The kit lays out the items of the nav section; this one is in the footer. */
