@@ -23,7 +23,7 @@
   thead th { border: 0; background: none; color: inherit; text-transform: none; }
 }
 :root { caret-color: var(--link-text); }
-::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
+::selection, .search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
 h1, h2, h3, h4, .reading-text { overflow-wrap: anywhere; } /* A long name of a file or a bot breaks instead of leaving a narrow window. */
 @media (prefers-reduced-motion: reduce) { body, body * { transition: none !important; } }
 /* boot.js: no Spanish text shows before suite-i18n.js has translated the page. */
@@ -32,18 +32,12 @@ html.suite-translating body { visibility: hidden; }
 /* Django's own variables, for the widgets that keep its CSS (django.css). */
 :root {
   --body-fg: var(--foreground); --body-bg: var(--background); --body-quiet-color: var(--muted-foreground);
-  --body-medium-color: var(--muted-foreground); --body-loud-color: var(--foreground); --primary-fg: var(--primary-foreground);
-  --link-fg: var(--link-text); --link-hover-color: var(--foreground); --link-selected-fg: var(--link-text);
+  --body-medium-color: var(--muted-foreground); --primary-fg: var(--primary-foreground);
+  --link-fg: var(--link-text); --link-hover-color: var(--foreground);
   --hairline-color: var(--border); --border-color: var(--input); --darkened-bg: var(--muted); --selected-bg: var(--muted);
-  --selected-row: color-mix(in oklab, var(--primary) 12%, var(--card)); --error-fg: var(--destructive);
-  --button-fg: var(--foreground); --button-bg: var(--card); --button-hover-bg: var(--muted);
-  --default-button-bg: var(--primary); --default-button-hover-bg: var(--primary);
+  --error-fg: var(--destructive); --button-fg: var(--foreground); --button-bg: var(--card); --button-hover-bg: var(--muted);
   --close-button-bg: var(--card); --close-button-hover-bg: var(--muted);
-  --delete-button-bg: var(--destructive); --delete-button-hover-bg: var(--destructive);
-  --object-tools-fg: var(--foreground); --object-tools-bg: var(--card); --object-tools-hover-bg: var(--muted);
-  --message-success-bg: color-mix(in oklab, var(--status-ok) 10%, var(--card));
-  --message-warning-bg: color-mix(in oklab, var(--status-warning) 10%, var(--card));
-  --message-error-bg: color-mix(in oklab, var(--destructive) 10%, var(--card));
+  --message-warning-bg: color-mix(in oklab, var(--status-warning) 10%, var(--card)); /* The note of the password page when a user gets no password. */
   --font-family-primary: var(--font-sans); --font-family-monospace: var(--font-mono);
 }
 
@@ -61,11 +55,13 @@ html[data-rail="hidden"] .app-navigation + .app-frame { margin-inline-start: 0; 
 .rail-toggle { display: flex; align-items: center; width: 100%; }
 
 /* Compact: icons only; the names stay for screen readers and as the tooltip of rail.js. */
-html[data-rail="compact"], html[data-rail="compact"] .app-navigation { --sidebar-width: 49px; }
-html[data-rail="compact"] .app-navigation :is(.navigation-label, h3, .app-name > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html[data-rail="compact"] .app-name { padding-inline: 4px; }
-html[data-rail="compact"] .app-navigation section > div + div { border-top: 1px solid var(--sidebar-border); }
-html[data-rail="compact"] .rail-toggle > .icon { rotate: 180deg; }
+html[data-rail="compact"] {
+  &, .app-navigation { --sidebar-width: 49px; }
+  .app-navigation .navigation-label, .app-navigation h3, .app-name > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-name { padding-inline: 4px; }
+  .app-navigation section > div + div { border-top: 1px solid var(--sidebar-border); }
+  .rail-toggle > .icon { rotate: 180deg; }
+}
 /* A transparent border shows in forced colors, where the background is gone. */
 .rail-tip {
   position: fixed; border: 1px solid transparent; z-index: 60; padding: 6px 12px; border-radius: var(--radius); background: var(--foreground); color: var(--background);
@@ -93,7 +89,7 @@ html.rail-resizing, html.rail-resizing * { cursor: col-resize !important; transi
   html:not([data-rail]) .app-navigation { position: static; display: block; background: none; }
   html:not([data-rail]) .app-navigation > nav { position: static; width: auto; border-inline-end: 0; border-bottom: 1px solid var(--sidebar-border); }
 }
-html:not([data-rail]) :is(.rail-reveal, .rail-toggle) { display: none; }
+html:not([data-rail]) { .rail-reveal, .rail-toggle { display: none; } }
 
 /* Top bar */
 .top-bar .athena-search { flex: 0 100 420px; min-width: 200px; margin-inline-start: auto; }
@@ -136,13 +132,14 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .sign-in-app-name small { color: var(--muted-foreground); font: 500 11px/16px var(--font-sans); letter-spacing: .06em; }
 .public-entry { display: grid; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border); }
 .password-form { display: grid; gap: 16px; max-width: 40rem; }
-.field-help { color: var(--muted-foreground); }
-.field-help ul { padding-inline-start: 20px; list-style: disc; }
+.field-help { color: var(--muted-foreground); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.field-help ul, .object-list ul { padding-inline-start: 20px; list-style: disc; }
 .field-errors { color: var(--destructive); }
 
 /* ---------- Reader lists ---------- */
-/* Docsify renders a page into one <article>: its parts stand in the grid of the kit's page. */
-.markdown-section:not(.reading-text) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* One column that a long word or a wide table does not make wider. Docsify renders a page into one <article>
+   (.markdown-section): its parts stand in the grid of the kit's page. */
+.markdown-section:not(.reading-text), .account-grid, .admin-form, .key-created, .desk-detail-panel, .desk-detail-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .boot-status { color: var(--muted-foreground); }
 /* Docsify's loading line has the class of the kit's progress bar: it is a line at the top of the window. */
 body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0; border-top: 2px solid var(--primary-edge); border-radius: 0; transition: width 200ms, opacity 400ms; }
@@ -150,7 +147,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* The count comes with the results: its line is there before. */
 #search-result-count { min-height: 20px; }
 .search-result { content-visibility: auto; contain-intrinsic-height: auto 110px; } /* Rows outside the window cost no style and no layout. */
-.search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
 .state-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px; }
 .empty > .state-actions { max-width: 32rem; }
 
@@ -166,7 +162,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
 /* The kit cuts a title at its box, and with it the ring of the focus. */
-.item > section > :is(h2, h3) { display: block; overflow: visible; }
+.item > section { > h2, > h3 { display: block; overflow: visible; } }
 /* The kit shows two lines of a text in a row: right for the summary of a guide, not for these. */
 :is(.notice, .catalog-item) > section > p, .search-result__summary { display: block; }
 @media (width >= 48rem) { .notice > figure { align-self: center; translate: none; } }
@@ -175,13 +171,13 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 
 /* One line of facts: kind, author, date. A row that wraps never starts with the separator: it is cut off at the left edge. */
 .item-meta, .search-result__meta { --separator: 16px; display: flex; flex-wrap: wrap; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(0 0 0 var(--separator)); color: var(--muted-foreground); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
-.item-meta > ::before, .search-result__meta > ::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
+.item-meta > span::before, .search-result__meta > span::before, .article-meta > span:not(.article-meta__tags)::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
 .item > .search-result__tail { flex-basis: 100%; }
-.item > :is(.item-meta, .search-result__meta) { flex-basis: calc(100% + var(--separator)); }
+.item > .item-meta, .item > .search-result__meta { flex-basis: calc(100% + var(--separator)); }
 .guide-library .item-meta__kind { display: none; }
 
-.tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-list, .article-meta__tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list:empty { display: none; }
 
 /* Home */
@@ -190,26 +186,26 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .hero .page-title { font-size: clamp(3rem, 8cqi, 6rem); line-height: 1; }
 .hero p { max-width: 38rem; color: var(--muted-foreground); font-size: 1.2rem; line-height: 1.4; }
 .hero img { width: 100%; height: 300px; object-fit: cover; }
-.portal-grid, .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .portal-card .icon { color: var(--muted-foreground); }
 @media (hover: hover) { .portal-card:hover { background: var(--muted); } }
 
 /* Cards of Herramientas and Actualizaciones */
-.library-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 16px; }
 .library-card > footer { margin-top: auto; padding-block: 8px; }
 .library-card .post-summary { max-width: 75ch; }
-.timeline, .timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.timeline { gap: 24px; }
+.timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .timeline-month > h2::first-letter { text-transform: uppercase; }
 .timeline-post > time { display: block; margin-bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* The filter can hide the last rows: the line ends at the last one that shows. */
-.history-timeline > .timeline-post:not(:has(~ .timeline-post:not([hidden])))::after { display: none; }
+.history-timeline > .timeline-post:nth-last-child(1 of :not([hidden]))::after { display: none; }
 
 /* Topics of Guías and sections of Descargas */
 .guide-topics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .guide-topic-bar, .download-jumps, .guide-topic-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .guide-topic-pills { display: contents; }
-.topic-count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.topic-count, .image-viewer__counter, .sort-priority, .directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .guide-topic-bar a[aria-current] { border-color: var(--ring); background: color-mix(in oklab, var(--primary) 15%, var(--card)); }
 .guide-topic-more-menu .disclosure-button { margin-inline-start: 0; }
 .guide-topic-more-menu[open] { flex-basis: 100%; }
@@ -228,7 +224,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .download-archive[open] .archive-closed, .download-archive:not([open]) .archive-open { display: none; }
 
 /* Mi cuenta */
-.account-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.account-grid { align-items: start; }
 .account-grid .card > footer { flex-wrap: wrap; }
 .account-grid td:first-child { white-space: normal; overflow-wrap: anywhere; }
 
@@ -253,12 +249,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   .guide-topic-picker > .download-jumps { padding-top: 8px; }
   .catalog-item > section { flex-basis: 100%; }
 }
-/* These two show their state only with a fill, which this mode takes away. */
-@media (forced-colors: active) {
-  .guide-topic-bar a[aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .guide-topic-bar a[aria-current] > .topic-count { color: inherit; }
-  .search-result mark { background: Mark; color: MarkText; forced-color-adjust: none; }
-}
 /* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (width < 48rem), (pointer: coarse) {
   /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. */
@@ -266,85 +256,90 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   :is(.item, .library-card, .activity) .text-link { position: relative; min-height: 28px; }
   .activity .text-link { min-height: 20px; }
   :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a::after, :is(.item, .library-card, .activity) .text-link::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2) 0; }
-  .tag-list { row-gap: 24px; }
+  .tag-list, .article-meta__tags { row-gap: 24px; }
 }
 
 /* ---------- Article ---------- */
 /* The text needs only the class reading-text: the preview of the editor uses the same rules. --measure is a length in the
    font of the text, so a heading wraps where the text does. */
 @property --measure { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.reading-text { --measure: 70ch; max-width: none; font-size: 17px; }
-.reading-text > :where(:not(.table-container, .pdf-viewer, .html-article-frame)) { max-width: min(var(--measure), 100%); }
-/* The sizes of the kit are for 14 px text. */
-.reading-text > h1, .reading-text > .page-title { font-size: 40px; line-height: 46px; }
-.reading-text h2 { font: 600 30px/36px var(--font-page-title); font-variant-numeric: lining-nums; }
-.reading-text h3, .reading-text h4, .reading-text h5, .reading-text h6 { font-size: 18px; font-weight: 600; line-height: 24px; }
-.reading-text h4 { font-size: 20px; line-height: 28px; }
-.reading-text h5, .reading-text h6 { font-size: 16px; }
-.reading-text > h4, .reading-text > h5, .reading-text > h6 { margin-top: 24px; }
-.reading-text > :is(h4, h5, h6) + * { margin-top: 8px; }
-/* A details element that an author wrote. */
-@media (width < 48rem), (pointer: coarse) { .reading-text > details > summary { padding-block: 8px; } }
-@container page (width < 36rem) { .reading-text > h1, .reading-text > .page-title { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
-@container page (width < 20rem) { .reading-text > h1, .reading-text > .page-title { font-size: 28px; line-height: 34px; } }
+.reading-text {
+  --measure: 70ch; max-width: none; font-size: 17px;
+  > :where(:not(.table-container, .pdf-viewer, .html-article-frame)) { max-width: min(var(--measure), 100%); }
+  /* The sizes of the kit are for 14 px text. */
+  > h1, > .page-title { font-size: 40px; line-height: 46px; }
+  h2 { font: 600 30px/36px var(--font-page-title); font-variant-numeric: lining-nums; }
+  h3, h4, h5, h6 { font-size: 18px; font-weight: 600; line-height: 24px; }
+  h4 { font-size: 20px; line-height: 28px; }
+  h5, h6 { font-size: 16px; }
+  > h4, > h5, > h6 { margin-top: 24px; }
+  > :is(h4, h5, h6) + * { margin-top: 8px; }
+  /* A details element that an author wrote. */
+  @media (width < 48rem), (pointer: coarse) { > details > summary { padding-block: 8px; } }
+  /* --text-column: asked once for the article, not for each cell of a table. */
+  @container page (width < 36rem) { --text-column: 0; > h1, > .page-title { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
+  @container page (width < 20rem) { > h1, > .page-title { font-size: 28px; line-height: 34px; } }
 
-/* A wide code block or table in a list scrolls in itself, not the page. */
-.reading-text ul, .reading-text ol { grid-template-columns: minmax(0, 1fr); }
-/* Parts inside a list, a quote or a notice, which the kit does not style. */
-.reading-text :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
-.reading-text li > ul, .reading-text li > ol { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
-.reading-text li > ul { list-style: circle; }
-.reading-text :is(li, blockquote, .callout) > ol { list-style: decimal; }
-.reading-text :is(blockquote, .callout) > ul, .reading-text :is(blockquote, .callout) > ol { padding-inline-start: 20px; }
-.reading-text :is(blockquote, .callout) > ul { list-style: disc; }
-.reading-text > :not(.page-tree, .guide-more, .article-meta, .article-actions) a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
-.reading-text > hr { margin-block: 32px; }
-/* A short value stays whole; app.js marks values over 24 characters .long, which may wrap anywhere. */
-.reading-text :not(pre) > code { white-space: nowrap; }
-.reading-text :not(pre) > code.long { white-space: normal; overflow-wrap: anywhere; }
-.reading-text :is(h1, h2, h3) > code { font-size: .8em; font-weight: 500; }
-.reading-text .task-list { padding-inline-start: 0; list-style: none; }
-.reading-text .task-list-item label { display: flex; align-items: flex-start; gap: 8px; }
-/* On the first line of its text. */
-.reading-text .task-list-item input { margin-top: calc((1lh - 16px) / 2); }
+  /* A wide code block or table in a list scrolls in itself, not the page. */
+  ul, ol { grid-template-columns: minmax(0, 1fr); }
+  /* Parts inside a list, a quote or a notice, which the kit does not style. */
+  :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
+  li > ul, li > ol { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
+  li > ul { list-style: circle; }
+  :is(li, blockquote, .callout) > ol { list-style: decimal; }
+  :is(blockquote, .callout) > ul, :is(blockquote, .callout) > ol { padding-inline-start: 20px; }
+  :is(blockquote, .callout) > ul { list-style: disc; }
+  > :not(.page-tree, .guide-more, .article-meta, .article-actions) a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
+  > hr { margin-block: 32px; }
+  /* A short value stays whole; app.js marks values over 24 characters .long, which may wrap anywhere. */
+  :not(pre) > code { white-space: nowrap; }
+  :not(pre) > code.long { white-space: normal; overflow-wrap: anywhere; }
+  :is(h1, h2, h3) > code { font-size: .8em; font-weight: 500; }
+  .task-list { padding-inline-start: 0; list-style: none; }
+  .task-list-item label { display: flex; align-items: flex-start; gap: 8px; }
+  /* On the first line of its text. */
+  .task-list-item input { margin-top: calc((1lh - 16px) / 2); }
 
-/* Quotes, and the notices that Docsify writes for "!>", "?>" and "> [!NOTE]": the look of the kit's alert without its markup. */
-.reading-text blockquote { padding-inline-start: 16px; border-inline-start: 2px solid var(--input); }
-.reading-text > .callout, .reading-text > blockquote:first-child:has(+ h1) {
-  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
-  position: relative; padding: 12px 16px 12px 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
-}
-.reading-text > .important, .reading-text > .warning, .reading-text > .caution, .reading-text > blockquote:first-child:has(+ h1) {
-  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
-  --notice-color: var(--status-warning);
-}
-.reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before {
-  content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
-  background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
-}
+  /* Quotes, and the notices that Docsify writes for "!>", "?>" and "> [!NOTE]": the look of the kit's alert without its markup. */
+  blockquote { padding-inline-start: 16px; border-inline-start: 2px solid var(--input); }
+  > .callout, > blockquote:first-child:has(+ h1) {
+    --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+    position: relative; padding: 12px 16px 12px 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
+  }
+  > .important, > .warning, > .caution, > blockquote:first-child:has(+ h1) {
+    --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+    --notice-color: var(--status-warning);
+  }
+  > .callout::before, > blockquote:first-child:has(+ h1)::before {
+    content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
+    background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
+  }
+  /* High contrast: the icon is a mask over a color. */
+  @media (forced-colors: active) { > .callout::before, > blockquote:first-child:has(+ h1)::before { background: CanvasText; } }
 
-/* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
-.reading-text .code-block { background: var(--card); font-size: 13px; }
-.reading-text .code-lang { color: var(--muted-foreground); }
-.reading-text .code-block header { position: relative; z-index: 1; padding-block: 6px 0; } /* Above the code: its box covered the lowest 5 px of the button. */
-.reading-text .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
+  /* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
+  .code-block { background: var(--card); font-size: 13px; }
+  .code-lang { color: var(--muted-foreground); }
+  .code-block header { position: relative; z-index: 1; padding-block: 6px 0; } /* Above the code: its box covered the lowest 5 px of the button. */
+  .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
 
-/* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
-   not inside a word. The two backgrounds are the cue: a shadow at the right edge, and a cover that moves over it at the
-   end. A background, not a mask, so the focus ring and the last column stay whole. */
-.reading-text .table-container {
-  width: fit-content; min-width: min(var(--measure), 100%); max-width: 100%;
-  background: linear-gradient(to left, var(--background) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, color-mix(in oklab, var(--foreground) 24%, transparent), transparent) right / 24px 100% no-repeat scroll;
+  /* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
+     not inside a word. The two backgrounds are the cue: a shadow at the right edge, and a cover that moves over it at the
+     end. A background, not a mask, so the focus ring and the last column stay whole. */
+  .table-container {
+    width: fit-content; min-width: min(var(--measure), 100%); max-width: 100%;
+    background: linear-gradient(to left, var(--background) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, color-mix(in oklab, var(--foreground) 24%, transparent), transparent) right / 24px 100% no-repeat scroll;
+  }
+  .table { font-size: inherit; line-height: inherit; }
+  .table th, .table td { white-space: normal; overflow-wrap: break-word; }
+  .table td { vertical-align: top; }
+  th[align="right"] { text-align: end; }
+  th[align="center"] { text-align: center; }
+  .table code { overflow-wrap: normal; white-space: nowrap; }
+  td[data-width="long"] { min-width: 30ch; }
+  td[data-width="text"] { min-width: var(--text-column, 14ch); }
+  video { width: 100%; border-radius: var(--radius); }
 }
-.reading-text .table { font-size: inherit; line-height: inherit; }
-.reading-text .table th, .reading-text .table td { white-space: normal; vertical-align: top; overflow-wrap: break-word; }
-.reading-text .table th { vertical-align: middle; }
-.reading-text th[align="right"] { text-align: end; }
-.reading-text th[align="center"] { text-align: center; }
-.reading-text .table code { overflow-wrap: normal; white-space: nowrap; }
-.reading-text td[data-width="long"] { min-width: 30ch; }
-.reading-text td[data-width="text"] { min-width: var(--text-column, 14ch); }
-@container page (width < 36rem) { .reading-text { --text-column: 0; } } /* Asked once for the article, not for each cell. */
 /* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
 .table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
 .table-sort > [lang] { flex: 1; }
@@ -353,15 +348,11 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 [aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
 
 /* An image is a button that opens the viewer. */
-.reading-text video { display: block; width: 100%; border-radius: var(--radius); }
 .figure-zoom { display: block; max-width: 100%; cursor: zoom-in; }
 
 /* Article head: actions, facts, topics. The dots are drawn; the one that starts a row is cut off. */
 .article-meta { --separator: 20px; display: flex; flex-wrap: wrap; row-gap: 4px; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(-8px -8px -8px calc(var(--separator) - 6px)); font-size: 14px; line-height: 20px; }
-.article-meta > :not(.article-meta__tags)::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
-.article-meta > .article-meta__tags { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 4px; padding-inline-start: var(--separator); }
-/* Two rows of topics: 44 px for the finger without overlap, as in the lists. */
-@media (width < 48rem), (pointer: coarse) { .article-meta > .article-meta__tags { row-gap: 24px; } }
+.article-meta__tags { flex-basis: 100%; padding-inline-start: var(--separator); }
 .reading-text > h1 + .article-meta { margin-top: 8px; }
 /* The place of the facts and the topics (8 + 44 + 16 px) until they are loaded. */
 .reading-text > h1[data-meta="pending"] { margin-bottom: 68px; }
@@ -395,9 +386,9 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* The PDF and the HTML article use the full width of the reader. */
 .pdf-viewer > * + * { margin-top: 8px; }
 .pdf-viewer__meta { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
-.pdf-viewer iframe { display: block; width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.pdf-viewer iframe { width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
 /* The sandboxed frame grows to the height that its bridge reports, and stays hidden until then. */
-.html-article-frame { display: block; width: 100%; height: 240px; background: var(--background); visibility: hidden; }
+.html-article-frame { width: 100%; height: 240px; background: var(--background); visibility: hidden; }
 .html-article-frame.is-ready { visibility: visible; }
 /* A narrow reader: the place of the closed page tree (16 + 44 + 16 px) until the frame has reported its headings. */
 @container page (width < 52rem) { .reading-text:has(> [data-outline="pending"]) > .article-actions { margin-top: 76px; } }
@@ -405,13 +396,12 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* Image viewer: a modal dialog over the whole window. The image area is dark in both themes, the bar and the foot follow
    the theme (app.js sets data-theme on these parts; color-scheme picks the value of each variable). */
 html:has(.image-viewer[open]) { overflow: hidden; }
-.image-viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; grid-template: "bar bar bar" auto "previous stage next" minmax(0, 1fr) "caption caption caption" auto / 72px minmax(0, 1fr) 72px; background: var(--sidebar); color: var(--foreground); overscroll-behavior: contain; }
+.image-viewer { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; grid-template: "bar bar bar" auto "previous stage next" minmax(0, 1fr) "caption caption caption" auto / 72px minmax(0, 1fr) 72px; background: var(--sidebar); color: var(--foreground); overscroll-behavior: contain; }
 .image-viewer[open] { display: grid; }
 .image-viewer::backdrop { background: transparent; }
 .image-viewer [data-theme="light"] { color-scheme: light; }
 .image-viewer[data-theme="dark"], .image-viewer [data-theme="dark"] { color-scheme: dark; }
 .image-viewer__bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--card); color: var(--foreground); }
-.image-viewer__counter { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .image-viewer__size { margin-inline-start: auto; }
 .image-viewer__size[aria-pressed="true"] { border-color: var(--ring); background-color: color-mix(in oklab, var(--primary) 15%, var(--card)); }
 /* color here, not only in the narrow bar: the step buttons take the theme of this part, not of the dark dialog. */
@@ -420,29 +410,23 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .image-viewer__prev { grid-area: previous; }
 .image-viewer__next { grid-area: next; }
 .image-viewer__stage { grid-area: stage; display: flex; min-width: 0; min-height: 0; padding-block: 16px; overflow: hidden; touch-action: pinch-zoom; }
-.image-viewer__image { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; cursor: zoom-in; user-select: none; }
+.image-viewer__image { max-height: 100%; margin: auto; object-fit: contain; cursor: zoom-in; user-select: none; }
 .image-viewer__stage.is-loading .image-viewer__image { opacity: 0; }
 .image-viewer__stage:has(.image-viewer__error:not([hidden])) .image-viewer__image { display: none; }
 .image-viewer__error { max-width: 40ch; margin: auto; color: var(--muted-foreground); text-align: center; }
 .image-viewer.is-real .image-viewer__stage { padding: 0; overflow: auto; cursor: grab; touch-action: auto; }
 .image-viewer.is-real .image-viewer__stage.is-dragging { cursor: grabbing; }
 .image-viewer.is-real .image-viewer__image { max-width: none; max-height: none; cursor: inherit; }
-.image-viewer__caption { grid-area: caption; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); color: var(--foreground); text-align: center; text-wrap: pretty; }
+.image-viewer__caption { grid-area: caption; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); text-align: center; text-wrap: pretty; }
 @media (width < 48rem) {
   .image-viewer { grid-template: "bar" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
   .image-viewer__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Without its label a button is as narrow as its icon. */
   .image-viewer .btn { min-width: 44px; }
   .image-viewer__stage { padding: 8px; }
-  .image-viewer__foot { grid-area: foot; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+  .image-viewer__foot { grid-area: foot; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); background: var(--card); }
   .image-viewer__next { margin-inline-start: auto; }
   .image-viewer__caption { flex: 1; min-width: 0; padding: 0; border: 0; }
-}
-
-/* High contrast: a pressed button that differs only by its fill, and an icon that is a mask over a color. */
-@media (forced-colors: active) {
-  .image-viewer__size[aria-pressed="true"] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before { background: CanvasText; }
 }
 
 @media print {
@@ -461,81 +445,75 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
 @media (width < 48rem) { .bulk-action-bar > output { flex-basis: 100%; } }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
-.list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); box-shadow: inset 1px 0 var(--border); }
+.list-panel .action-cell { position: sticky; right: 0; background: var(--card); box-shadow: inset 1px 0 var(--border); }
 @media (hover: hover) { .list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); } }
 .list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
 .list-panel .wrapping-cell { min-width: 10rem; }
 .row-controls { display: flex; justify-content: flex-end; }
 .sort-controls { display: flex; align-items: center; }
 .sort-controls > .btn + .sort-priority { margin-inline: 4px; }
-.sort-priority { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sort-priority { font-weight: 400; }
 .state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.state-next { color: var(--muted-foreground); font-weight: 400; }
+.state-next { color: var(--muted-foreground); }
 td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-space: normal; }
-.page-facts :is(a, code) { color: var(--link-text); }
-.page-facts code { color: inherit; font-family: var(--font-mono); font-size: 13px; }
-/* A menu of links: the filters of a list, the other actions of the editor */
+.page-facts a, .object-list a, .desk-release a, .datetimeshortcuts > a { color: var(--link-text); }
+.page-facts code { font-size: 13px; }
+/* A menu of links: the filters of a list (.filter-menu), the other actions of the editor */
 .menu > summary { list-style: none; }
-.menu:not(.desk-overflow) > summary { justify-content: space-between; max-width: 240px; }
+.filter-menu > summary { justify-content: space-between; max-width: 240px; }
 .menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
 @media (width < 22.5rem) { .list-filters > .filter-field { flex-basis: 100%; } } /* Two in a row cut the values. */
-.menu > [data-popover] { display: grid; gap: 0; width: max-content; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
+.menu > [data-popover] { display: grid; gap: 0; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
 .menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
 .menu [aria-current] { background: color-mix(in oklab, var(--primary) 15%, transparent); }
-@media (forced-colors: active) { .menu [aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+/* High contrast takes a fill away: the states of the whole site that differ only by one. */
+@media (forced-colors: active) {
+  .guide-topic-bar a[aria-current], .image-viewer__size[aria-pressed="true"], .menu [aria-current] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .guide-topic-bar a[aria-current] > .topic-count { color: inherit; }
+  .search-result mark { background: Mark; color: MarkText; forced-color-adjust: none; }
+}
 @container page (width < 40rem) {
   .list-tools > * { flex-basis: 100%; }
   .list-tools .filter-field, .list-tools .filter-field > .select { min-width: 0; }
-  .menu:not(.desk-overflow), .menu:not(.desk-overflow) > summary { flex: 1; max-width: none; min-width: 0; }
+  .filter-menu, .filter-menu > summary { flex: 1; max-width: none; min-width: 0; }
 }
 
 /* Forms */
-.admin-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .admin-form > fieldset { min-width: 0; }
-.admin-form > :is(.form-fields, fieldset:not(.form-section)) { max-width: 44rem; }
+.admin-form > .form-fields, .admin-form > fieldset:not(.form-section), .activity, .app-list { max-width: 44rem; }
 .form-fields > .field:has(textarea, .selector, .related-widget-wrapper, [type="file"], [type="checkbox"]), .form-fields > .field-sha256 { grid-column: 1 / -1; }
 /* "form-row" is a hook of article-editor.js and Django's scripts; Django's frame around it goes. */
-.field.form-row { padding: 0; border: 0; overflow: visible; font-size: inherit; }
-.field.form-row[hidden] { display: none; }
+.form-row { border: 0; overflow: visible; }
+.field.form-row { font-size: inherit; }
 .field[data-orientation="horizontal"]:has(> .field-help) { flex-wrap: wrap; }
-.field[data-orientation="horizontal"] > :is(.field-help, .field-errors) { flex: 1 0 100%; }
+.field[data-orientation="horizontal"] { > .field-help, > .field-errors { flex: 1 0 100%; } }
 .field > .readonly { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
 .field-sha256 > .readonly { font-family: var(--font-mono); }
-.field-help { font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .field .related-widget-wrapper { display: flex; align-items: center; gap: 4px; }
-.field .related-widget-wrapper > select:not([multiple]) { flex: 1; min-width: 0; }
 .form-action-bar { flex-wrap: wrap; }
 @media (width < 48rem) { .form-action-bar:has(> :nth-child(3)) { position: static; } }
-form:has(#id_usable_password input[value="true"]:checked) .unset-password,
-form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .field-password1, .field-password2) { display: none; }
+form:has(#id_usable_password input[value="true"]:checked) .unset-password { display: none; }
+form:has(#id_usable_password input[value="false"]:checked) { .set-password, .field-password1, .field-password2 { display: none; } }
 
 /* Django's two-list and date widgets keep their CSS; here are the parts with a fixed color or a variable that the kit uses otherwise. */
 .selector { gap: 8px; }
-.selector-chosen-title, .selector-chosen-title label { background: var(--muted); color: var(--foreground); }
-.selector :is(select, .selector-filter input) { font-size: inherit; }
-.selector .list-footer-display { color: var(--primary-foreground); }
-.selector-add:enabled, .selector-remove:enabled, .selector-chooseall:enabled, .selector-clearall:enabled { opacity: 1; }
+.selector-chosen-title, .selector-chosen-title label, .calendar caption, .calendarbox h2, .clockbox h2 { background: var(--muted); color: var(--foreground); }
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
-.datetimeshortcuts > a { color: var(--link-text); }
 .calendarbox, .clockbox { background: var(--card); }
-.calendar table, .calendar :is(th, td.nonday) { background: none; }
-.calendar caption, :is(.calendarbox, .clockbox) h2 { background: var(--muted); color: var(--foreground); }
+.calendar table, .calendar th, .calendar td.nonday { background: none; }
 @media (width < 48rem), (pointer: coarse) {
   .selector ul.selector-chooser { width: auto; height: auto; background: none; }
   /* A transparent border around the icon: 44 px to touch. */
-  :is(.selector-add, .selector-remove) { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
-  :is(.selector-chooseall, .selector-clearall) { height: 44px; border: solid transparent; border-width: 14px 0; background-clip: padding-box; }
+  .selector-add, .selector-remove { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
+  .selector-chooseall, .selector-clearall { height: 44px; border: solid transparent; border-width: 14px 0; background-clip: padding-box; }
 }
 :is(.calendar td, .timelist) a:is(:hover, :focus), .calendar td.selected a { background: var(--primary); color: var(--primary-foreground); }
 
 /* Delete pages, home, app page, new key */
 .object-list { display: grid; gap: 4px; }
-.object-list ul { padding-inline-start: 20px; list-style: disc; }
-.object-list a { color: var(--link-text); }
-.activity, .app-list { max-width: 44rem; }
 .activity li { overflow: visible; overflow-wrap: anywhere; } /* Django cuts it, and with it the ring of the focus. */
 .app-list .wrapping-cell { min-width: 0; }
-.key-created { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 60rem; }
+.key-created { max-width: 60rem; }
 .key-created dt { margin: 16px 0 6px; font-weight: 500; }
 .key-created .secret { user-select: all; }
 .key-created pre:has(#raw-key) { font-size: 16px; }
@@ -545,28 +523,23 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
    wide page the form is in view already, so the page does not move for it. */
 .directory > .card { display: flex; }
 .directory-panel > section { display: grid; gap: 16px; }
-.directory-panel > header > h2 { font-size: 16px; line-height: 24px; }
-.directory-facts { color: var(--muted-foreground); }
+.directory-panel > header > h2 { line-height: 24px; }
 .directory-panel .form-fields > .field:has(#id_username, #id_password1, #id_password2) { grid-column: 1 / -1; }
-.directory-table tbody th { font-weight: 500; }
 /* On the phone a name is as high as its row: room for its focus ring above the edge of the card. */
 @media (width < 48rem), (pointer: coarse) {
-  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > th { padding-block-end: 4px; }
-  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > td { padding-block-end: 12px; }
+  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) { > th { padding-block-end: 4px; } > td { padding-block-end: 12px; } }
 }
 /* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
 .directory-table tr.is-selected { box-shadow: inset 3px 0 var(--primary-edge); }
-.directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .directory-empty { padding: 24px 12px; }
 .directory-scroll-hint { display: none; }
 .directory-choices { display: flex; gap: 24px; }
 .directory-choices > .field { width: auto; }
 .directory-edit-area { padding-top: 16px; border-top: 1px solid var(--border); }
 /* Hiding edit areas does not change checked values; the native form validates the submitted role. */
-.directory-panel:not(:has(input[name="role"][value="admin"]:checked)) :is(.directory-edits, .directory-edit-area:not(:has(.field-errors))) { display: none; }
+.directory-panel:not(:has(input[name="role"][value="admin"]:checked)) { .directory-edits, .directory-edit-area:not(:has(.field-errors)) { display: none; } }
 .card > .directory-actions { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px; }
 .directory-actions > .directory-delete { color: var(--destructive); }
-.email-unavailable, .email-unavailable > input { width: 100%; }
 @container page (width >= 60rem) {
   .directory { grid-template-columns: minmax(0, 1fr) 360px; }
   .directory-panel { scroll-margin-top: 100dvh; }
@@ -575,14 +548,12 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
   .directory-scroll-hint { display: flex; align-items: center; justify-content: space-between; }
 }
 
-
 /* ---------- Editor ---------- */
 /* The page has the height of the window: the toolbar, two panes that scroll, the image tools. On a phone the page scrolls. */
 .article-desk .work-area { min-height: 640px; }
 .article-desk.popup { --top-bar-height: 0px; }
 .desk-form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .article-desk .work-area .alert { flex: none; width: auto; margin: 8px var(--page-padding); }
-.article-desk .form-row { padding: 0; border: 0; overflow: visible; }
 
 /* Toolbar */
 .desk-title .form-row { display: flex; align-items: center; gap: 12px; }
@@ -600,7 +571,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 @container work-area (width >= 72rem) { .desk-save-state, .desk-save-state:empty { display: inline; min-width: 19ch; text-align: end; } }
 .work-area-tools > .desk-state-button { height: auto; min-height: 32px; font-weight: 400; }
 .desk-overflow > .desk-menu { max-height: min(560px, calc(100dvh - 140px)); min-width: 232px; }
-.desk-menu > hr { margin: 4px 0; border-top: 1px solid var(--border); }
+.desk-menu > hr { margin: 4px 0; }
 .desk-user { padding: 6px 10px; overflow-wrap: anywhere; }
 .desk-menu .desk-danger { color: var(--destructive); }
 
@@ -615,17 +586,15 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 #desk-count { min-width: 12ch; text-align: end; font-variant-numeric: tabular-nums; }
 .desk-preview-status { color: var(--destructive); }
 .desk-source-field, .desk-source-field > .form-row { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.desk-source-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .desk-source-field .field-errors { order: -1; padding: 8px var(--page-padding); }
-#id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; border-radius: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); tab-size: 4; }
-#id_body:focus-visible { outline-offset: -2px; }
+#id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); }
 .desk-preview-content { flex: 1; min-height: 0; padding: 24px var(--page-padding); overflow: auto; background: var(--background); }
-.desk-preview-content:focus-visible { outline-offset: -2px; }
-.desk-preview-content--html > .reading-text { padding: 0; }
+#id_body:focus-visible, .desk-preview-content:focus-visible { outline-offset: -2px; }
 .desk-image-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 49px; padding: 8px var(--page-padding); border-top: 1px solid var(--border); }
 .desk-image-footer:empty { display: none; }
 .desk-image-footer > .article-image-tools { display: contents; }
 .desk-image-footer > .field-help { flex: 1 1 16rem; }
+/* margin: the kit's .error-text has one. */
 .article-image-status { flex: 1 0 100%; order: 1; margin: 0; color: var(--muted-foreground); }
 .article-image-status:empty { display: none; }
 .article-image-status.error-text, .share-image-status.error-text { color: var(--destructive); }
@@ -634,35 +603,33 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-dialog > div { top: 24px; translate: -50% 0; max-width: min(576px, calc(100% - 16px)); max-height: calc(100dvh - 48px); }
 .desk-dialog > div > footer { flex-direction: row; justify-content: flex-end; }
 .desk-dialog-body { container: page / inline-size; flex: 1; display: grid; align-content: start; gap: 16px; min-height: 0; margin-inline: -16px; padding: 2px 16px; overflow-y: auto; }
-.desk-detail-panel[hidden] { display: none; }
 .desk-dialog[data-enhanced] .desk-detail-panel > h3 { display: none; }
 .desk-dialog:not([data-enhanced]) .desk-detail-tabs { display: none; }
-.desk-detail-panel, .desk-detail-fields, .share-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @container page (width >= 28rem) {
   .desk-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .desk-detail-fields > :not(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { grid-column: 1 / -1; }
+  .desk-detail-fields > .field { grid-column: 1 / -1; }
 }
-.desk-detail-fields > :is(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { align-self: start; }
-.desk-release a { color: var(--link-text); }
-.desk-release[hidden] { display: none; }
+/* Two of these in one row. */
+.desk-detail-fields { > .field-author, > .field-kind, > .field-topic, > .field-topic_other, > .field-status { grid-column: auto; align-self: start; } }
 .desk-tool-fields { padding-top: 8px; border-top: 1px solid var(--border); }
 .desk-tool-fields > .desk-detail-fields { margin-top: 8px; }
 /* Share image: the crop that chat apps show (1.91:1), then the link to copy. */
 .share-image { display: grid; justify-items: start; gap: 8px; }
 .share-image-preview { width: min(100%, 360px); aspect-ratio: 1200 / 630; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); }
 .share-image-tools, .share-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.share-image-preview[hidden], .share-image-tools > [hidden], .share-link-row > [hidden] { display: none; }
-.share-link { gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
-.share-link-row > input { flex: 1 1 16rem; min-width: 0; font-family: var(--font-mono); }
+.share-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+.share-link-row > input { flex: 1 1 16rem; font-family: var(--font-mono); }
 .share-image-status, .share-link-status { color: var(--muted-foreground); font-size: 13px; }
 
 /* Without script the details stand in the page, below the text; with it they stay hidden until they open. */
 html.desk-script .desk-dialog:not(:modal) { display: none; }
-html:not(.desk-script) .article-desk .work-area { height: auto; }
-html:not(.desk-script) .desk-source { min-height: 60dvh; }
-html:not(.desk-script) .desk-dialog { position: static; display: block; width: auto; max-width: none; padding: 16px var(--page-padding); }
-html:not(.desk-script) .desk-dialog > div { position: static; translate: none; max-width: 40rem; max-height: none; }
-html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-details]) { display: none; }
+html:not(.desk-script) {
+  .article-desk .work-area { height: auto; }
+  .desk-source { min-height: 60dvh; }
+  .desk-dialog { position: static; display: block; width: auto; max-width: none; padding: 16px var(--page-padding); }
+  .desk-dialog > div { position: static; translate: none; max-width: 40rem; max-height: none; }
+  [data-cancel-details], [data-close-details] { display: none; }
+}
 
 @container work-area (width < 56rem) {
   .work-area-toolbar > .desk-title { flex-basis: 100%; }
