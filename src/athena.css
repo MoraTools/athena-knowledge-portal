@@ -548,6 +548,11 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .directory-facts { color: var(--muted-foreground); }
 .directory-panel .form-fields > .field:has(#id_username, #id_password1, #id_password2) { grid-column: 1 / -1; }
 .directory-table tbody th { font-weight: 500; }
+/* On the phone a name is as high as its row: room for its focus ring above the edge of the card. */
+@media (width < 48rem), (pointer: coarse) {
+  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > th { padding-block-end: 4px; }
+  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > td { padding-block-end: 12px; }
+}
 /* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
 .directory-table tr.is-selected { box-shadow: inset 3px 0 var(--primary-edge); }
 .directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
