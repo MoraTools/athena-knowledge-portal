@@ -35,7 +35,7 @@ Page parts react to the width of their container `page` (or `work-area` in the e
 
 ## Navigation
 
-The reader, the account pages and the admin share one side navigation: markup in `server/athena/templates/shell/navigation.html`, styles in the Shell section of `src/athena.css` above the kit's `.sidebar.app-navigation`, behavior in `src/assets/rail.js`. In the reader the element is a `div`, because Docsify deletes `aside.sidebar`.
+The reader, the account pages and the admin share one side navigation: markup in `server/athena/templates/shell/navigation.html`, styles in the Shell section of `src/athena.css` above the kit's `.sidebar.app-navigation`, behavior in `src/assets/rail.js`. The element is a `div`: the `nav` inside it is the landmark, and Docsify deletes `aside.sidebar`.
 Its links come from `sidebar_markdown()`: groups Biblioteca, Participar, Cuenta (Mi cuenta, `/#/account`), and Administración (staff only). Staff see the same Administración items on reader pages and in the admin, in one order of use: Artículos, Archivos de descarga, Descargas registradas, Claves de API, then Usuarios and the other apps. On `/accounts/` pages Mi cuenta is current.
 The navigation starts with the Athena mark and name above KNOWLEDGE PORTAL. Admin sign-in keeps the ATHENA link and the "Administración" label.
 The rail provides site navigation and API para agentes. Mi cuenta keeps Cambiar contraseña and Cerrar sesión; logout uses a CSRF-protected POST form.
