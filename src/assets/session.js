@@ -1,4 +1,4 @@
-// A full navigation clears Docsify's article cache and the search/rail promises on account changes.
+// When the account changes, the page loads again: other links in the navigation, and no article or search index of the old account.
 (() => {
   const key = 'athena.session';
   const session = document.currentScript.dataset.session;

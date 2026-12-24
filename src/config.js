@@ -1,7 +1,7 @@
 window.$docsify = {
   name: 'ATHENA',
   homepage: 'README.md',
-  // The portal rail (src/assets/rail.js, src/app.js) replaces Docsify's sidebar.
+  // The side navigation of the page (templates/shell/navigation.html) replaces Docsify's sidebar.
   loadSidebar: false,
   hideSidebar: true,
   skipLink: false,
