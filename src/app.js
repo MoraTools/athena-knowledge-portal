@@ -771,18 +771,15 @@ function buildPdfViewer() {
   document.querySelectorAll(`.markdown-section a[href="${route}.pdf"]`).forEach((item) => item.remove());
   document.querySelector('.markdown-section .article-actions')?.prepend(iconNode('download', 'a',
     { class: 'btn copy-page download-link', href: src + '?download=1', download: '' }, node('span', {}, 'Descargar PDF original')));
-  // The server marker may name the file and its size (data-name, data-size).
-  const { name, size } = link.dataset;
   const marker = link.closest('.article-pdf') || link;
   const article = document.querySelector('.markdown-section');
   const head = ':is(h1,.article-meta,.article-access,.article-actions,.page-tree,.pdf-viewer,.article-tools,.article-context)';
   const text = article && [...article.children].some((part) => part !== marker && !part.matches(head) && part.textContent.trim());
-  // After the guide's own text the attachment is a section of the page: a heading (a page tree entry) and its file line.
+  // After the guide's own text the attachment is a section of the page, with a heading (a page tree entry).
   marker.replaceWith(node('section', { class: 'pdf-viewer' },
     text && node('h2', { id: 'pdf-original' }, t('PDF original')),
-    text && name && node('p', { class: 'pdf-viewer__meta secondary-text' }, name + (size ? ' · ' + fileSize(Number(size)) : '')),
     // Page width without the thumbnail pane: Chromium and Edge read view/navpanes, Firefox reads zoom/pagemode.
-    node('iframe', { src: src + '#zoom=page-width&pagemode=none&view=FitH&navpanes=0', title: name || t('Documento PDF'), loading: 'lazy' })));
+    node('iframe', { src: src + '#zoom=page-width&pagemode=none&view=FitH&navpanes=0', title: t('Documento PDF'), loading: 'lazy' })));
   // A PDF-only guide has no text of its own, so it has no page to copy.
   if (article && !text) article.querySelector('.article-actions button.copy-page:not(.copy-link)')?.remove();
 }
@@ -1649,6 +1646,9 @@ document.addEventListener('suite:theme', () => {
 });
 document.addEventListener('suite:lang', () => {
   sendHtmlFrame('athena:lang', currentLang());
+  // Before syncView: the page tree copies this heading.
+  document.querySelectorAll('.pdf-viewer h2').forEach((heading) => { heading.textContent = t('PDF original'); });
+  document.querySelectorAll('.pdf-viewer iframe').forEach((frame) => { frame.title = t('Documento PDF'); });
   syncView();
   document.querySelectorAll('.table-sort').forEach((button) => setSortName(button, button.closest('th').getAttribute('aria-sort') === 'ascending'));
   document.querySelectorAll('.figure-zoom').forEach((button) => setZoomName(button.firstElementChild, button.querySelector('img').alt));

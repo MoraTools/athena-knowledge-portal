@@ -659,7 +659,7 @@ const pdfLink = (href, replaceWith) => ({
 });
 const externalPdf = pdfLink('https://example.test/reference.pdf', () => { citationsReplaced += 1; });
 const crossArticlePdf = pdfLink('/pdf/other.pdf', () => { citationsReplaced += 1; });
-const ownPdf = Object.assign(pdfLink('/pdf/guide.pdf', (value) => { viewer = value; }), { dataset: {} });
+const ownPdf = pdfLink('/pdf/guide.pdf', (value) => { viewer = value; });
 // Round 5 #41: with the original PDF embedded, Exportar PDF (the export of the same guide) leaves the actions.
 let exportRemoved = 0;
 const exportLink = { remove() { exportRemoved += 1; } };
@@ -702,18 +702,10 @@ for (const [text, expected] of [['', true], ['Texto de la guía', false]]) {
   context.document.querySelector = (selector) => ({ '.markdown-section .pdf-viewer': viewer, '.markdown-section': article, '.markdown-section .article-actions': { prepend() {} } })[selector] || null;
   context.buildPdfViewer();
   assert.equal(copyRemoved, expected, text ? 'A guide with text keeps Copiar página.' : 'A PDF-only guide has no Copiar página.');
-  // Round 6 #22: after a guide's own text the attachment is a section: an h2 "PDF original" (a page tree entry) and its
-  // "file name · size" line; the frame is titled with the file name. A PDF-only guide shows the frame alone.
+  // Round 6 #22: after a guide's own text the attachment is a section: an h2 "PDF original" (a page tree entry) and the
+  // frame. A PDF-only guide shows the frame alone.
   assert.deepEqual(viewer.children.map((node) => node.tagName), text ? ['H2', 'IFRAME'] : ['IFRAME']);
-  if (text) {
-    assert.deepEqual([viewer.children[0].id, viewer.children[0].textContent, viewer.children[1].title], ['pdf-original', 'PDF original', 'Documento PDF']);
-    ownPdf.dataset = { name: 'guia-colas.pdf', size: '9011' };
-    viewer = null;
-    context.buildPdfViewer();
-    assert.deepEqual(viewer.children.map((node) => [node.tagName, node.className || '', node.textContent || node.title]),
-      [['H2', '', 'PDF original'], ['P', 'pdf-viewer__meta secondary-text', 'guia-colas.pdf · 8,8 KB'], ['IFRAME', '', 'guia-colas.pdf']]);
-    ownPdf.dataset = {};
-  }
+  if (text) assert.deepEqual([viewer.children[0].id, viewer.children[0].textContent, viewer.children[1].title], ['pdf-original', 'PDF original', 'Documento PDF']);
 }
 context.document.querySelector = () => null;
 context.document.querySelectorAll = () => [];

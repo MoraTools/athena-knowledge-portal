@@ -385,7 +385,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* ---------- Viewers ---------- */
 /* The PDF and the HTML article use the full width of the reader. */
 .pdf-viewer > * + * { margin-top: 8px; }
-.pdf-viewer__meta { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .pdf-viewer iframe { width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
 /* The sandboxed frame grows to the height that its bridge reports, and stays hidden until then. */
 .html-article-frame { width: 100%; height: 240px; background: var(--background); visibility: hidden; }
