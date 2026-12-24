@@ -20,17 +20,20 @@
   tip.className = 'rail-tip';
   tip.setAttribute('aria-hidden', 'true');
 
-  const stored = () => {
-    try { return localStorage.getItem(KEY); } catch { return null; }
+  const hideTip = () => tip.classList.remove('is-visible');
+
+  const stored = (key) => {
+    try { return localStorage.getItem(key); } catch { return null; }
   };
-  const initial = () => (narrow.matches ? 'hidden' : STATES.includes(stored()) ? stored() : 'expanded');
+  const store = (key, value) => {
+    try { localStorage.setItem(key, value); } catch { /* private mode: the choice lasts for this page only */ }
+  };
+  const initial = () => (narrow.matches ? 'hidden' : STATES.includes(stored(KEY)) ? stored(KEY) : 'expanded');
 
   // Width: the stored preference is clamped to the window (at most 40% of it) but kept as chosen for larger windows.
   const maxWidth = () => Math.max(WIDTH.min, Math.min(WIDTH.max, Math.floor(innerWidth * 0.4)));
   const clampWidth = (value) => Math.round(Math.min(maxWidth(), Math.max(WIDTH.min, value)));
-  let preferred = (() => {
-    try { return Number(localStorage.getItem(WIDTH_KEY)) || WIDTH.reset; } catch { return WIDTH.reset; }
-  })();
+  let preferred = Number(stored(WIDTH_KEY)) || WIDTH.reset;
   const handle = document.createElement('div');
   handle.className = 'rail-resize';
   handle.tabIndex = 0;
@@ -40,12 +43,11 @@
     const width = clampWidth(value);
     if (remember) {
       preferred = width;
-      try { localStorage.setItem(WIDTH_KEY, String(width)); } catch { /* private mode: the width lasts for this page only */ }
+      store(WIDTH_KEY, String(width));
     }
     root.style.setProperty('--rail-drag', width + 'px');
     handle.setAttribute('aria-valuemax', maxWidth());
     handle.setAttribute('aria-valuenow', width);
-    return width;
   }
   const currentWidth = () => Number(handle.getAttribute('aria-valuenow'));
 
@@ -86,9 +88,7 @@
 
   function set(state, remember = !narrow.matches) {
     root.dataset.rail = state;
-    if (remember) {
-      try { localStorage.setItem(KEY, state); } catch { /* private mode: the state lasts for this page only */ }
-    }
+    if (remember) store(KEY, state);
     const toggle = document.querySelector('.rail-toggle');
     if (toggle) {
       const action = narrow.matches ? 'Cerrar' : state === 'compact' ? 'Expandir' : 'Contraer';
@@ -97,7 +97,7 @@
       toggle.setAttribute('aria-expanded', String(state === 'expanded'));
     }
     document.querySelector('.rail-reveal')?.setAttribute('aria-expanded', String(state !== 'hidden'));
-    tip.classList.remove('is-visible');
+    hideTip();
     setInert(narrow.matches && state === 'expanded');
     const rail = document.querySelector('#rail');
     // The kit reads these two: without the first it hides the navigation on phones.
@@ -115,10 +115,7 @@
 
   function showTip(event) {
     const item = event.target.closest?.('#rail li > a, #rail .rail-toggle');
-    if (!item || root.dataset.rail !== 'compact') {
-      tip.classList.remove('is-visible');
-      return;
-    }
+    if (!item || root.dataset.rail !== 'compact') return hideTip();
     const box = item.getBoundingClientRect();
     tip.textContent = item.textContent.trim() || item.getAttribute('aria-label');
     tip.style.top = box.top + box.height / 2 + 'px';
@@ -137,8 +134,8 @@
   });
   document.addEventListener('pointerover', showTip);
   document.addEventListener('focusin', showTip);
-  document.addEventListener('focusout', () => tip.classList.remove('is-visible'));
-  document.addEventListener('scroll', () => tip.classList.remove('is-visible'), true);
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('scroll', hideTip, true);
 
   document.addEventListener('click', (event) => {
     const control = event.target.closest('.rail-toggle, .rail-reveal');

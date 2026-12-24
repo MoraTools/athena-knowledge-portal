@@ -45,6 +45,12 @@
     });
   }
   window.athenaRenderMarkdown = renderMarkdown;
+  // Values from outside (title, author, tags) go in as properties, never as HTML.
+  function element(tag, properties, ...children) {
+    const made = Object.assign(document.createElement(tag), properties);
+    made.append(...children);
+    return made;
+  }
 
   const narrow = window.matchMedia?.('(max-width: 1024px)');
   // The editor uses the compact rail. This script is in <head> of every article page: on the editor pages it sets the rail
@@ -82,24 +88,31 @@
     const detailPanels = [...dialog.querySelectorAll('.desk-detail-panel')];
     const toolFields = document.getElementById('desk-tool-fields');
 
-    function showDetailTab(tab) {
-      detailTabs.forEach(button => {
-        button.setAttribute('aria-selected', String(button === tab));
-        button.tabIndex = button === tab ? 0 : -1;
+    // A tab list: a click, the arrow keys, Home and End choose a tab, and the keys move the focus there. Returns that choice.
+    function connectTabs(tabs, showPanel) {
+      const select = selected => {
+        for (const tab of tabs) {
+          tab.setAttribute('aria-selected', String(tab === selected));
+          tab.tabIndex = tab === selected ? 0 : -1;
+        }
+        showPanel(selected);
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', event => {
+          const next = { ArrowLeft: tabs.at(index - 1), ArrowRight: tabs[(index + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1) }[event.key];
+          if (!next) return;
+          event.preventDefault();
+          select(next);
+          next.focus();
+        });
       });
-      detailPanels.forEach(panel => { panel.hidden = panel.id !== tab.getAttribute('aria-controls'); });
+      return select;
     }
-    detailTabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => { showDetailTab(tab); tab.focus(); });  // Safari does not focus clicked buttons.
-      tab.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        const next = detailTabs[event.key === 'Home' ? 0 : event.key === 'End' ? detailTabs.length - 1
-          : (index + (event.key === 'ArrowLeft' ? -1 : 1) + detailTabs.length) % detailTabs.length];
-        showDetailTab(next);
-        next.focus();
-      });
+    const showDetailTab = connectTabs(detailTabs, tab => {
+      detailPanels.forEach(panel => { panel.hidden = panel.id !== tab.getAttribute('aria-controls'); });
     });
+    detailTabs.forEach(tab => tab.addEventListener('click', () => tab.focus()));  // Safari does not focus clicked buttons.
     showDetailTab(detailTabs[0]);
     dialog.dataset.enhanced = 'true';
 
@@ -172,8 +185,7 @@
     const sourceHeading = document.getElementById('desk-source-heading');
     const format = () => value('format', form.dataset.format || 'markdown');
     let htmlFrame = null;
-    const htmlHead = document.createElement('div');
-    htmlHead.className = 'reading-text';  // The rules of the title need it as a direct child.
+    const htmlHead = element('div', { className: 'reading-text' });  // The rules of the title need it as a direct child.
     let htmlForm = null;
     let htmlTimer;
     let heightTimer;
@@ -206,17 +218,9 @@
         return;
       }
       if (!htmlForm) {
-        htmlForm = document.createElement('form');
-        htmlForm.method = 'post';
-        htmlForm.target = htmlFrame.name;
-        htmlForm.hidden = true;
-        const csrf = document.createElement('input');
-        csrf.type = 'hidden';
-        csrf.name = 'csrfmiddlewaretoken';
-        csrf.value = form.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
-        const body = document.createElement('textarea');
-        body.name = 'body';
-        htmlForm.append(csrf, body);
+        htmlForm = element('form', { method: 'post', target: htmlFrame.name, hidden: true },
+          element('input', { type: 'hidden', name: 'csrfmiddlewaretoken', value: form.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '' }),
+          element('textarea', { name: 'body' }));
         document.body.append(htmlForm);
       }
       htmlForm.action = `${htmlPreviewUrl}?${frameQuery()}`;
@@ -225,10 +229,7 @@
     }
     function showHtmlPreview() {
       if (!htmlFrame) {
-        htmlFrame = document.createElement('iframe');
-        htmlFrame.name = 'desk-html-preview';
-        htmlFrame.className = 'html-article-frame is-ready';
-        htmlFrame.title = 'Vista previa del artículo HTML';
+        htmlFrame = element('iframe', { name: 'desk-html-preview', className: 'html-article-frame is-ready', title: 'Vista previa del artículo HTML' });
         htmlFrame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
         addEventListener('message', event => {
           if (!htmlFrame.isConnected || event.source !== htmlFrame.contentWindow || !event.data || typeof event.data !== 'object') return;
@@ -251,10 +252,8 @@
       }
       const fresh = !htmlFrame.isConnected;
       // The reader shows the title and the meta line above an HTML article's frame.
-      const heading = document.createElement('h1');
+      const heading = element('h1', { className: 'page-title', textContent: title.value });
       heading.setAttribute('aria-level', '2');  // As the Markdown preview: the editor page has its own h1.
-      heading.className = 'page-title';
-      heading.textContent = title.value;
       htmlHead.replaceChildren(heading, metaLine());
       if (fresh) {
         preview.classList.add('desk-preview-content--html');
@@ -286,28 +285,18 @@
     const placementTags = (form.dataset.placementTags || '').split(',').filter(Boolean);
     // The reader's meta line (type · author · Actualizado date, then the topic tags on their own row) from the Detalles fields.
     function metaLine() {
-      const meta = document.createElement('p');
-      meta.className = 'article-meta page-facts';
-      const span = (text, lang) => Object.assign(document.createElement('span'), { textContent: text }, lang ? { lang } : {});
-      meta.append(span(KIND_LABELS[value('kind', form.dataset.articleKind)] || KIND_LABELS.guide));
-      if (value('author').trim()) meta.append(span(value('author').trim(), 'es'));
       const day = form.dataset.updated || new Date().toLocaleDateString('sv');  // Unsaved: the date it gets on save.
-      const time = document.createElement('time');
-      time.dateTime = day;
-      time.textContent = new Intl.DateTimeFormat(document.documentElement.lang || 'es', { dateStyle: 'medium' }).format(new Date(day + 'T12:00:00'));
-      const updated = document.createElement('span');
-      updated.append(span('Actualizado'), ' ', time);
-      meta.append(updated);
+      const date = new Intl.DateTimeFormat(document.documentElement.lang || 'es', { dateStyle: 'medium' }).format(new Date(day + 'T12:00:00'));
+      const author = value('author').trim();
       const tags = value('tags').split(',').map(tag => tag.trim()).filter(tag => tag && !placementTags.includes(tag.toLowerCase()));
+      const meta = element('p', { className: 'article-meta page-facts' },
+        element('span', { textContent: KIND_LABELS[value('kind', form.dataset.articleKind)] || KIND_LABELS.guide }));
+      if (author) meta.append(element('span', { textContent: author, lang: 'es' }));
+      meta.append(element('span', {}, element('span', { textContent: 'Actualizado' }), ' ', element('time', { dateTime: day, textContent: date })));
       if (tags.length) {
-        const list = span('', 'es');
-        list.className = 'article-meta__tags';
-        list.append(...tags.map(tag => {
-          const badge = Object.assign(span(tag), { className: 'badge' });
-          badge.setAttribute('data-variant', 'outline');
-          return badge;
-        }));
-        meta.append(list);
+        const badges = tags.map(tag => element('span', { textContent: tag, className: 'badge' }));
+        badges.forEach(badge => badge.setAttribute('data-variant', 'outline'));
+        meta.append(element('span', { className: 'article-meta__tags', lang: 'es' }, ...badges));
       }
       return meta;
     }
@@ -327,9 +316,9 @@
       document.getElementById('desk-count').textContent = `${words().split(/\s+/).filter(Boolean).length} palabras`;
       const pdf = form.elements.namedItem('pdf_file')?.files?.[0];
       const pdfName = pdf?.name || (checked('remove_pdf') ? '' : form.dataset.pdfName);
-      const label = format() === 'html' ? 'HTML' : 'Markdown';
-      sourceHeading.textContent = label;
-      if (format() === 'html') {
+      const html = format() === 'html';
+      sourceHeading.textContent = html ? 'HTML' : 'Markdown';
+      if (html) {
         showHtmlPreview();
         return;
       }
@@ -349,7 +338,7 @@
       preview.querySelectorAll(':not(pre) > code').forEach(code => code.classList.toggle('long', code.textContent.length > 24));
       preview.querySelectorAll('kbd').forEach(key => key.classList.add('kbd'));
       const wrap = (node, className) => {
-        const container = Object.assign(document.createElement('div'), { className });
+        const container = element('div', { className });
         node.replaceWith(container);
         container.append(node);
       };
@@ -487,22 +476,7 @@
 
     const workspace = document.querySelector('.desk-workspace');
     const tabs = [...document.querySelectorAll('[data-pane]')];
-    function showPane(tab) {
-      workspace.dataset.activePane = tab.dataset.pane;
-      tabs.forEach(button => {
-        button.setAttribute('aria-selected', String(button === tab));
-        button.tabIndex = button === tab ? 0 : -1;
-      });
-    }
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => showPane(tab));
-      tab.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        const next = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + 1) % tabs.length];
-        showPane(next); next.focus();
-      });
-    });
+    const showPane = connectTabs(tabs, tab => { workspace.dataset.activePane = tab.dataset.pane; });
     updatePreview();
     const detailsError = dialog.querySelector('.errors input, .errors select, .errors textarea');
     if (detailsError) openDetails(null, detailsError.id);

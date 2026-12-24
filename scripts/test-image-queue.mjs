@@ -8,6 +8,7 @@ class Element {
     Object.assign(this, { children: [], listeners: {}, attributes: {}, disabled: false,
       classList: { toggle() {} }, textContent: '' });
   }
+  set innerHTML(html) { this.children = html.match(/<\w+/g).map(() => new Element()); }  // One element for each opening tag.
   append(...items) { this.children.push(...items); }
   after(item) { this.tools = item; }
   setAttribute(name, value) { this.attributes[name] = value; }
@@ -33,10 +34,11 @@ function setup() {
       this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction;
     }
   });
+  const window = { addEventListener(type, callback) { handlers[type] = callback; } };
   vm.runInNewContext(source, {
+    window,
     document: { createElement: () => new Element(), querySelector: () => textarea,
       addEventListener(type, callback) { handlers[type] = callback; } },
-    window: { addEventListener(type, callback) { handlers[type] = callback; } },
     crypto: { randomUUID: () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}` },
     Event: class { constructor(type) { this.type = type; } },
     FormData: class { constructor() { this.fields = new Map(); } append(name, value) { this.fields.set(name, value); } },
@@ -50,7 +52,7 @@ function setup() {
   });
   handlers.DOMContentLoaded();
   return { textarea, form, submit, requests, timers, handlers,
-    status: textarea.tools.children[2], peak: () => peak };
+    status: textarea.tools.children[2], uploadFile: window.athenaUploadFile, peak: () => peak };
 }
 
 const file = name => ({ name, type: 'image/png', size: 123 });
@@ -143,6 +145,21 @@ async function respond(request, status = 201, data = { url: url(1) }, retry = '2
   assert.equal(state.peak(), 1);
   assert.equal(saveBlocked(state), false);
   assert.equal(state.submit.disabled, false);
+}
+
+// The share image uses the same upload: the caller's advice ends the connection errors, and the server's own error stays as it is.
+{
+  const state = setup();
+  for (const [answer, message] of [
+    [request => request.reject(new TypeError('Failed to fetch')), 'No se pudo conectar con el servidor. Intente de nuevo.'],
+    [request => request.resolve({ status: 502, json: async () => { throw new SyntaxError('Unexpected HTML'); } }), 'El servidor no respondió. Intente de nuevo.'],
+    [request => respond(request, 400, {}), 'No se pudo subir la imagen. Intente de nuevo.'],
+    [request => respond(request, 400, { error: 'La imagen no es válida.' }), 'La imagen no es válida.']
+  ]) {
+    const upload = state.uploadFile(state.textarea, file('share.png'), 'Intente de nuevo.');
+    answer(state.requests.at(-1));
+    await assert.rejects(upload, { message });
+  }
 }
 
 console.log('Image queue serial peak: 1. Cross-paste order, selection, text, bounded busy retries and failed-job continuation passed.');

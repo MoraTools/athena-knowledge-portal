@@ -305,6 +305,20 @@ for (const field of ['date', 'pdf_file']) {
   assert.equal(state.focused(), state.fields[field]);
   assert.equal(state.fields[field].parent.hidden, false);
 }
+// The tabs of a narrow page: a click leaves the focus alone, both arrow keys go to the other tab and take the focus there.
+{
+  const state = editor();
+  const [source, preview, workspace] = ['source', 'preview', 'workspace'].map(id => state.nodes.get(id));
+  await preview.fire('click');
+  assert.deepEqual([workspace.dataset.activePane, preview.getAttribute('aria-selected'), source.tabIndex, state.focused()], ['preview', 'true', -1, null]);
+  for (const key of ['ArrowLeft', 'ArrowRight']) {
+    await preview.fire('keydown', { key });
+    assert.deepEqual([workspace.dataset.activePane, state.focused()], ['source', source], key);
+    await source.fire('keydown', { key });
+    assert.deepEqual([workspace.dataset.activePane, state.focused()], ['preview', preview], key);
+  }
+  assert.equal((await preview.fire('keydown', { key: 'Tab' })).defaultPrevented, false);
+}
 // The Detalles dialog keeps the values it had when it opened: the header × (Cerrar), Cancelar and Esc put them back
 // and close; Aplicar keeps the changes. The text outside the dialog stays as it is.
 for (const how of ['escape', 'dismiss', 'cancel', 'apply']) {
