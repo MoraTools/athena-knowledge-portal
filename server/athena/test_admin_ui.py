@@ -507,30 +507,27 @@ def run_node(script):
 class AdminScriptTests(TestCase):
     """admin-list.js and the editor preview, run in node with a minimal DOM."""
 
-    def test_selection_bar_shows_with_a_selection_and_the_page_keeps_its_height_free(self):
+    def test_selection_bar_reserves_its_height_for_focus_scrolling(self):
         out = run_node(r"""
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-const handlers = {};
+const handlers = {}, html = { style: {} }, observed = [];
 const el = (extra = {}) => ({ setAttribute() {}, addEventListener(type, fn) { handlers[type] = fn; }, ...extra });
-const bar = el({ hidden: false, querySelector: () => el({ textContent: '' }) });
+const bar = el({ hidden: false, offsetHeight: 46, querySelector: () => el({ textContent: '' }) });
 const boxes = [el({ checked: false, dispatchEvent() {} }), el({ checked: false, dispatchEvent() {} })];
 const form = el({
   querySelector: (s) => s.startsWith('.bulk-source select') ? { options: [{ value: 'delete_selected' }], value: '' } : el({ after() {}, before() {} }),
   querySelectorAll: () => boxes });
 vm.runInNewContext(readFileSync('server/athena/static/athena/admin-list.js', 'utf8'), {
-  document: { getElementById: () => form, createElement: () => bar },
-  window: { addEventListener() {} }, Event: class {}, athenaIcon: () => '' });
-const states = [bar.hidden];
-boxes[0].checked = true; handlers.change(); states.push(bar.hidden);
-boxes[0].checked = false; handlers.change(); states.push(bar.hidden);
-console.log(JSON.stringify(states));
+  document: { getElementById: () => form, createElement: () => bar, documentElement: html },
+  window: { addEventListener() {} }, Event: class {}, athenaIcon: () => '',
+  ResizeObserver: class { constructor(fn) { this.fn = fn; } observe(node) { observed.push(node); } } });
+const states = [html.style.scrollPaddingBottom || ''];
+boxes[0].checked = true; handlers.change(); states.push(html.style.scrollPaddingBottom);
+boxes[0].checked = false; handlers.change(); states.push(html.style.scrollPaddingBottom || '');
+console.log(JSON.stringify({ states, observed: observed.includes(bar) }));
 """)
-        self.assertEqual(out.strip(), '[true,false,true]')
-        # With a mouse, for touch, on the phone: the height of the bar plus 16px, only while it shows.
-        css = (settings.BASE_DIR / 'src/athena.css').read_text()
-        self.assertEqual(re.findall(r'html:has\(\.bulk-action-bar:not\(\[hidden\]\)\) \{ scroll-padding-bottom: ([^;]+); \}', css),
-                         ['calc(1.75rem + 33px)', '77px', 'calc(1.25rem + 85px)'])
+        self.assertEqual(out.strip(), '{"states":["","62px",""],"observed":true}')
 
     def test_preview_title_is_a_level_two_heading(self):
         out = run_node(r"""
