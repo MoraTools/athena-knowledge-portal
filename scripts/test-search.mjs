@@ -1527,6 +1527,19 @@ assert.equal(emptyActions.children[0].href, '#/search?q=no+existe', 'An empty fi
 assert.equal(emptyActions.children[0].textContent, 'Buscar «no existe» en todo Athena');
 assert.ok('clearFilter' in emptyActions.children[1].dataset, 'An empty filter can be removed in one step.');
 assert.equal(listSection.hidden, true);
+// The script writes the interface in Spanish and leaves the English to the translator, which can put the Spanish back.
+// Only what the translator does not reach (an article, a text with a name in it) is written in the interface language.
+{
+  context.window.AthenaI18n = { t: (text) => 'EN ' + text, translate() {} };
+  guides = guidePage(entries);
+  context.syncView();
+  const [topicBar] = guides.topics.children;
+  assert.deepEqual([topicBar.getAttribute('aria-label'), topicBar.children[0].children[0].children[0].textContent, topicBar.children[1].children[0].textContent],
+    ['Temas de las guías', 'Todas', '1 tema más']);
+  assert.equal(context.createSearchState('Sin resultados', 'Pruebe').textContent, 'Sin resultadosPruebe');
+  assert.equal(vm.runInContext("codeCopyName('python')", context), 'EN Copiar código python');
+  delete context.window.AthenaI18n;
+}
 // Top 7 by count with alphabetical ties + "N temas más" ordering (A-Z, Sin etiqueta last).
 {
   const tenTopics = [
