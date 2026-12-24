@@ -598,9 +598,9 @@ function chipHref(tag, index) {
 
 // After the tag, hidden words say where the chip goes, for screen readers.
 function topicChip(tag, index, className) {
-  const chip = node('a', { class: className, 'data-variant': 'outline', href: chipHref(tag, index) }, node('span', { lang: 'es' }, tag));
-  chip.append(node('span', { class: 'sr-only' }, t(chip.href.startsWith('#/guides') ? ', tema de Guías' : ', buscar en Athena')));
-  return chip;
+  const href = chipHref(tag, index);
+  return node('a', { class: className, 'data-variant': 'outline', href }, node('span', { lang: 'es' }, tag),
+    node('span', { class: 'sr-only' }, t(href.startsWith('#/guides') ? ', tema de Guías' : ', buscar en Athena')));
 }
 
 function createSearchResult(entry, terms, index) {
