@@ -1,6 +1,7 @@
 /* Native Markdown or HTML textarea: each pending image has its own replaceable marker. */
 (function () {
-  // Sends a file to the server and returns its answer; share-image.js uses this too. The advice ends the two connection errors.
+  // Sends a file to the server and returns its answer; share-image.js uses this too. The advice ends the two
+  // connection errors, which suite-i18n.js translates as whole texts.
   window.athenaUploadFile = async (textarea, file, advice) => {
     const data = new FormData();
     data.append('file', file);
