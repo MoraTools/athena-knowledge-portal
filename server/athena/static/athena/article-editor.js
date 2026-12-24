@@ -506,5 +506,14 @@
     updatePreview();
     const detailsError = dialog.querySelector('.errors input, .errors select, .errors textarea');
     if (detailsError) openDetails(null, detailsError.id);
+    // The first opening of a window takes the browser twice the work of the next ones: it styles the window, and as inert all
+    // that is behind it, for the first time. A copy, opened and removed in one step while nobody waits, saves the first click that.
+    window.requestIdleCallback?.(() => {
+      if (document.activeElement !== document.body) return;  // Someone is already in a field, or the window is open.
+      const copy = dialog.cloneNode(true);
+      document.body.prepend(copy);  // At the top, so the next Tab still starts there.
+      copy.showModal();
+      copy.remove();
+    });
   });
 })();

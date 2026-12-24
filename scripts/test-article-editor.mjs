@@ -88,7 +88,7 @@ console.log('Article preview Markdown, title, image paths, draft/PDF parity, and
 
 // The editor uses native form controls. This DOM stub checks behavior without a new test dependency.
 function editor({ readOnly = false, serverError = null, format = null, previewUrl = '', tagList = null, tags = '', placementTags = '' } = {}) {
-  const handlers = {}, nodes = new Map(), closeEvents = [], posts = [];
+  const handlers = {}, nodes = new Map(), closeEvents = [], posts = [], copy = [];
   let focused = null, firstInvalid = null;
   function element(id = '', parent = null) {
     const node = { id, parent, dataset: {}, attributes: {}, listeners: {}, value: '',
@@ -173,12 +173,13 @@ function editor({ readOnly = false, serverError = null, format = null, previewUr
     : selector === 'input, select, textarea' ? [...nodes.values()].filter(node => node.name && node !== dialog && dialog.contains(node))
     : panels;
   dialog.querySelector = () => serverError && fields[serverError];
+  dialog.cloneNode = () => ({ showModal() { copy.push('opened'); }, remove() { copy.push('removed'); } });
   const queries = { '.desk-overflow': overflow, '.desk-details': mainOpener,
     '[data-close-details]': close, '.desk-workspace': workspace };
   vm.runInNewContext(readFileSync(new URL('../server/athena/static/athena/article-editor.js', import.meta.url), 'utf8'), {
-    window: { addEventListener(type, callback) { handlers[type] = callback; } },
-    document: { documentElement: { dataset: { theme: 'dark' }, lang: 'es' }, get activeElement() { return focused; },
-      body: { append(node) { node.isConnected = true; } },
+    window: { addEventListener(type, callback) { handlers[type] = callback; }, requestIdleCallback(callback) { handlers.idle = callback; } },
+    document: { documentElement: { dataset: { theme: 'dark' }, lang: 'es' }, get activeElement() { return focused ?? this.body; },
+      body: { append(node) { node.isConnected = true; }, prepend() { copy.push('added'); } },
       createElement(tag) {
         const node = element('');
         Object.assign(node, { tagName: tag, elements: {}, contentWindow: { messages: [], postMessage(message) { this.messages.push(message); } },
@@ -200,9 +201,18 @@ function editor({ readOnly = false, serverError = null, format = null, previewUr
     addEventListener(type, callback) { handlers['global:' + type] = callback; }
   });
   handlers.DOMContentLoaded();
-  return { form, dialog, panels, detailTabs, fields, tool, close, dismiss, cancel, element, mainOpener, chipsOpener, importOpener, handlers, preview, posts, nodes,
+  return { form, dialog, panels, detailTabs, fields, tool, close, dismiss, cancel, element, mainOpener, chipsOpener, importOpener, handlers, preview, posts, nodes, copy,
     focused: () => focused, invalidate(field) { firstInvalid = fields[field]; },
     flushClose() { for (const callback of closeEvents.splice(0)) callback(); } };
+}
+
+// The idle moment after the load prepares the window with a copy, but not while someone is in a field.
+for (const typing of [false, true]) {
+  const state = editor();
+  if (typing) state.fields.title.focus();
+  state.handlers.idle();
+  assert.deepEqual(state.copy, typing ? [] : ['added', 'opened', 'removed']);
+  assert.equal(state.dialog.open, false);
 }
 
 for (const readOnly of [false, true]) {
