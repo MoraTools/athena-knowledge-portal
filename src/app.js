@@ -156,147 +156,60 @@ function placeArticleHead() {
 }
 
 const guideLibraries = new WeakMap();
+const GUIDE_TOP_PILLS = 7;
 
+// The server writes the list of guides, newest first (library.md). The script keeps the words and tags of each row and
+// puts the topics above the list.
 function prepareGuideLibrary(library) {
   if (guideLibraries.has(library)) return guideLibraries.get(library);
-  const state = {
-    rows: [...library.querySelectorAll('.guide-row,.library-card')].map((row) => {
-      const metaTags = [...row.querySelectorAll('.item-meta__tags span')];
-      const tagNodes = metaTags.length ? metaTags : [...row.querySelectorAll('.tag-list span')];
-      return {
-        row,
-        search: normalize(row.dataset.search),
-        // A chip's hidden destination words (", tema de Guías") and the status chip are no tags.
-        tags: new Map(tagNodes.filter((tag) => !/\b(status|sr-only)\b/.test(tag.className) && isTopicTag(tag.textContent))
-          .map((tag) => [normalize(tag.textContent), tag.textContent.trim()]))
-      };
-    }),
-    topics: null
-  };
+  const section = library.querySelector('.guide-topic');
+  const rows = [...section.querySelectorAll('.guide-topic-row')].map((row) => ({
+    row,
+    search: normalize(row.dataset.search),
+    tags: new Map([...row.querySelectorAll('.item-meta__tags span')].map((tag) => tag.textContent.trim())
+      .filter(isTopicTag).map((tag) => [normalize(tag), tag]))
+  }));
+  const state = { rows, section, heading: section.querySelector('h2'), topics: buildGuideTopics(section, rows) };
   guideLibraries.set(library, state);
   return state;
 }
 
-const GUIDE_TOP_PILLS = 7;
-
-// Guías shows "Todas", the top 7 topics by guide count (alphabetical ties), and remaining topics behind a native disclosure.
-// The list stays one flat Recientes feed (newest updated_at first from the server), filtered when a topic or search is active.
-function buildGuideTopics(library, state) {
-  if (state.topics) return;
-  const container = library.querySelector('#guide-topics');
-  const bar = document.createElement('nav');
-  bar.className = 'guide-topic-bar';
-  bar.setAttribute('aria-label', t('Temas de las guías'));
-  const pills = document.createElement('div');
-  pills.className = 'guide-topic-pills';
-  const formatCount = (n) => new Intl.NumberFormat(currentLang()).format(n);
-
-  const topicLink = (item, className, variant, name) => {
-    const link = document.createElement('a');
-    link.className = 'btn ' + className;
-    Object.assign(link.dataset, { variant, size: 'sm' });
-    link.href = item ? '#/guides?id=' + item.id : '#/guides';
-    link.append(...name);
-    return link;
-  };
-  const pillParts = (label, value) => {
-    const name = document.createElement('span');
-    name.textContent = label;
-    const count = document.createElement('span');
-    count.className = 'topic-count';
-    count.textContent = formatCount(value);
-    return [name, count];
-  };
-  const all = topicLink(null, 'guide-topic-pill', 'outline', pillParts(t('Todas'), state.rows.length));
-  all.dataset.all = 'true';
-  pills.append(all);
-
-  const byTopic = new Map();
-  state.rows.forEach((entry) => {
-    const tags = entry.tags.size ? [...entry.tags] : [['', t('Sin etiqueta')]];
-    tags.forEach(([key, label], index) => {
-      if (!byTopic.has(key)) byTopic.set(key, { key, id: guideTopicId(key), label, count: 0, hasPrimary: false });
-      const item = byTopic.get(key);
-      if (!index && !item.hasPrimary) {
-        item.label = label;
-        item.hasPrimary = true;
-      }
-      item.count += 1;
+// "Todas", the top 7 topics by guide count (alphabetical ties), and the remaining topics behind a native disclosure.
+// Gives all topics with their links, "Todas" first.
+function buildGuideTopics(section, rows) {
+  const byKey = new Map();
+  rows.forEach(({ tags }) => {
+    [...(tags.size ? tags : [['', t('Sin etiqueta')]])].forEach(([key, label], index) => {
+      if (!byKey.has(key)) byKey.set(key, { key, id: guideTopicId(key), label, count: 0 });
+      const topic = byKey.get(key);
+      // The first guide with the tag in the first place gives the topic its spelling.
+      if (!index && !topic.isFirstTag) Object.assign(topic, { label, isFirstTag: true });
+      topic.count += 1;
     });
   });
 
   const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
-  const realTopics = [...byTopic.values()].filter((item) => item.key !== '')
-    .sort((left, right) => (right.count - left.count) || collator.compare(left.label, right.label));
-  const topTopics = realTopics.slice(0, GUIDE_TOP_PILLS);
-  const restTopics = realTopics.slice(GUIDE_TOP_PILLS).sort((left, right) => collator.compare(left.label, right.label));
-  if (byTopic.has('')) restTopics.push(byTopic.get(''));
+  const byLabel = (left, right) => collator.compare(left.label, right.label);
+  const tagged = [...byKey.values()].filter((topic) => topic.key).sort((left, right) => right.count - left.count || byLabel(left, right));
+  const all = { label: t('Todas'), count: rows.length };
+  const top = [all, ...tagged.slice(0, GUIDE_TOP_PILLS)];
+  const rest = tagged.slice(GUIDE_TOP_PILLS).sort(byLabel);
+  if (byKey.has('')) rest.push(byKey.get(''));
 
-  state.topics = new Map();
-  topTopics.forEach((item) => {
-    const pill = topicLink(item, 'guide-topic-pill', 'outline', pillParts(item.label, item.count));
-    pill.dataset.topic = 'true';
-    pills.append(pill);
-    item.link = pill;
-    state.topics.set(item.key, item);
-  });
-  bar.append(pills);
-
-  if (restTopics.length) {
-    const more = document.createElement('details');
-    more.className = 'guide-topic-more-menu';
-    const summary = document.createElement('summary');
-    summary.className = 'btn disclosure-button';
-    Object.assign(summary.dataset, { variant: 'ghost', size: 'sm' });
-    const label = document.createElement('span');
-    label.textContent = t(formatCount(restTopics.length) + (restTopics.length === 1 ? ' tema más' : ' temas más'));
-    const chevron = document.createElement('span');
-    chevron.className = 'icon';
-    chevron.innerHTML = athenaIcon('chevron-down');
-    summary.append(label, chevron);
-    const rest = document.createElement('div');
-    rest.className = 'guide-topic-rest';
-    restTopics.forEach((item) => {
-      const link = topicLink(item, 'guide-topic-link', 'ghost', [item.label]);
-      if (item.key) link.dataset.topic = 'true';
-      rest.append(link);
-      item.link = link;
-      state.topics.set(item.key, item);
-    });
-    more.append(summary, rest);
-    bar.append(more);
-    state.more = more;
-  }
-
-  const section = document.createElement('section');
-  section.className = 'guide-topic card table-panel item-list';
-  section.dataset.size = 'sm';
-  const heading = document.createElement('h2');
-  heading.id = 'guide-list-heading';
-  heading.tabIndex = -1;
-  heading.textContent = t('Recientes');
-  section.setAttribute('aria-labelledby', heading.id);
-  section.append(heading);
-
-  const listRows = state.rows.map((entry) => {
-    const article = document.createElement('article');
-    article.className = 'item guide-topic-row';
-    article.append(entry.row.querySelector('.guide-detail').cloneNode(true), entry.row.querySelector('.item-meta').cloneNode(true));
-    section.append(article);
-    return { entry, article };
-  });
-
-  state.all = all;
-  state.bar = bar;
-  state.section = section;
-  state.heading = heading;
-  state.listRows = listRows;
-  container.append(bar, section);
-}
-
-function showGuideTopic(heading) {
-  heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: 'start' });
+  const formatCount = (count) => new Intl.NumberFormat(currentLang()).format(count);
+  const topicLink = (topic, className, variant, ...children) => {
+    topic.link = node('a', { class: 'btn ' + className, 'data-variant': variant, 'data-size': 'sm', href: topic === all ? '#/guides' : '#/guides?id=' + topic.id,
+      ...(topic === all && { 'data-all': 'true' }), ...(topic.key && { 'data-topic': 'true' }) }, ...children);
+    return topic.link;
+  };
+  section.before(node('nav', { class: 'guide-topic-bar', 'aria-label': t('Temas de las guías') },
+    node('div', { class: 'guide-topic-pills' }, ...top.map((topic) => topicLink(topic, 'guide-topic-pill', 'outline',
+      node('span', {}, topic.label), node('span', { class: 'topic-count' }, formatCount(topic.count))))),
+    rest.length && node('details', { class: 'guide-topic-more-menu' },
+      node('summary', { class: 'btn disclosure-button', 'data-variant': 'ghost', 'data-size': 'sm' },
+        node('span', {}, t(formatCount(rest.length) + (rest.length === 1 ? ' tema más' : ' temas más'))), iconNode('chevron-down', 'span', { class: 'icon' })),
+      node('div', { class: 'guide-topic-rest' }, ...rest.map((topic) => topicLink(topic, 'guide-topic-link', 'ghost', topic.label))))));
+  return [...top, ...rest];
 }
 
 function updateGuideTopicsLayout() {
@@ -312,43 +225,33 @@ function filterGuides() {
   const library = document.querySelector('.guide-library');
   if (!library) return;
   const state = prepareGuideLibrary(library);
+  const { rows, topics, section, heading } = state;
   const query = normalize(searchScope === 'guide' ? document.querySelector('#athena-search-input')?.value || '' : '');
-  let visible = 0;
-  state.rows.forEach((entry) => {
-    entry.row.hidden = Boolean(query && !entry.search.includes(query));
-    if (!entry.row.hidden) visible += 1;
-  });
-  if (library.querySelector('#guide-topics')) buildGuideTopics(library, state);
   // A topic link (#/guides?id=<topic>, from the topic bar or an article tag) filters to every guide with that tag.
   const id = getRouteState().params.get('id');
-  const topic = [...(state.topics?.values() || [])].find((item) => item.id === id) || null;
-  if (state.topics) {
-    visible = 0;
-    state.listRows.forEach(({ entry, article }) => {
-      const matchesTopic = !topic || (topic.key === '' ? entry.tags.size === 0 : entry.tags.has(topic.key));
-      article.hidden = entry.row.hidden || !matchesTopic;
-      if (!article.hidden) visible += 1;
-    });
-    state.section.hidden = visible === 0;
-    state.heading.id = topic ? topic.id : 'guide-list-heading';
-    state.section.setAttribute('aria-labelledby', state.heading.id);
-    state.heading.textContent = topic ? topic.label : t('Recientes');
-    if (topic && topic.key) {
-      state.heading.dataset.topic = 'true';
-      state.heading.lang = 'es';
-    } else {
-      delete state.heading.dataset.topic;
-      state.heading.lang = currentLang();
-    }
-    if (!topic) state.all.setAttribute('aria-current', 'true');
-    else state.all.removeAttribute('aria-current');
-    state.topics.forEach((item) => {
-      if (item === topic) item.link.setAttribute('aria-current', 'true');
-      else item.link.removeAttribute('aria-current');
-    });
-    if (state.topic !== id) {
-      state.topic = id;
-      if (topic) showGuideTopic(state.heading);
+  const topic = topics.find((item) => item.id === id);
+  let visible = 0;
+  rows.forEach(({ row, search, tags }) => {
+    const inTopic = !topic || (topic.key ? tags.has(topic.key) : !tags.size);
+    row.hidden = !inTopic || !search.includes(query);
+    if (!row.hidden) visible += 1;
+  });
+  section.hidden = visible === 0;
+  heading.id = topic ? topic.id : 'guide-list-heading';
+  section.setAttribute('aria-labelledby', heading.id);
+  heading.textContent = topic ? topic.label : t('Recientes');
+  heading.lang = topic?.key ? 'es' : currentLang();
+  if (topic?.key) heading.dataset.topic = 'true';
+  else delete heading.dataset.topic;
+  topics.forEach((item) => {
+    if (item === (topic || topics[0])) item.link.setAttribute('aria-current', 'true');
+    else item.link.removeAttribute('aria-current');
+  });
+  if (state.topicId !== id) {
+    state.topicId = id;
+    if (topic) {
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
     }
   }
   const count = document.querySelector('#guide-count');

@@ -630,8 +630,10 @@ class PortalTests(TestCase):
         self.article.save()
         Article.objects.filter(pk=self.article.pk).update(updated_at=datetime(2026, 1, 2, 15, tzinfo=LIMA))
         public = self.client.get('/guides.md').content.decode()
-        self.assertIn('<div class="guide-library"><div id="guide-source" hidden>', public)
-        self.assertIn('<article class="guide-row"', public)
+        self.assertIn('<div class="guide-library"><div id="guide-topics" class="guide-topics"><section class="guide-topic card table-panel item-list" '
+                      'data-size="sm" aria-labelledby="guide-list-heading"><h2 id="guide-list-heading" tabindex="-1">Recientes</h2>'
+                      '<article class="item guide-topic-row" data-search="', public)
+        self.assertEqual(public.count('href="#/content/first-guide"'), 1)  # One list: the script adds only the topics.
         self.assertIn('href="#/content/first-guide">Álvaro &lt;tema&gt; &amp; &quot;guía&quot;</a>', public)
         self.assertIn('id="guide-count" class="page-facts" role="status"', public)
         self.assertNotIn('<input', public)
@@ -654,11 +656,9 @@ class PortalTests(TestCase):
         self.client.force_login(self.reader)
         private = self.client.get('/guides.md').content.decode()
         self.assertIn('href="#/downloads?id=download-file-approved-zip">Ver en Descargas', private)
-        # Round 4 #3 (contract 1): the row meta line; .guide-author stays for the reader script until it reads .item-meta.
-        self.assertRegex(private, r'<p class="item-meta"><span class="item-meta__kind">Guía</span>'
-                                  r'<span class="item-meta__author guide-author">Equipo &lt;A&gt;</span>'
+        # Round 4 #3 (contract 1): the row meta line, without the kind: all rows are guides.
+        self.assertRegex(private, r'<p class="item-meta"><span class="item-meta__author guide-author">Equipo &lt;A&gt;</span>'
                                   r'<span class="item-meta__date">Actualizado <time datetime="\d{4}-\d{2}-\d{2}">')
-        self.assertIn('<div id="guide-topics" class="guide-topics"></div>', private)
         self.assertNotIn('data-guide-view', private)
         self.assertIn('aria-live="polite" aria-atomic="true">1 resultado', private)
         self.reader.user_permissions.add(Permission.objects.get(codename='add_article', content_type__app_label='athena'))
@@ -687,7 +687,7 @@ class PortalTests(TestCase):
         for user in (self.reader, self.admin):
             self.client.force_login(user)
             page = self.client.get('/guides.md').content.decode()
-            rows = re.findall(r'<article class="guide-row".*?</article>', page, re.S)
+            rows = re.findall(r'<article class="item guide-topic-row".*?</article>', page, re.S)
             self.assertEqual(len(rows), 2)
             self.assertIn('href="#/content/public-guide"', rows[0])
             self.assertIn('href="#/content/first-guide"', rows[1])

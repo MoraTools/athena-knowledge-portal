@@ -174,10 +174,12 @@ for (const page of readerEntries.pages) {
     assert.equal(html.includes('<option value="download">Descargas</option>'), page.authenticated);
   }
   if (page.name === 'library.md') {
-    assert.ok(html.includes(page.section === 'guides' ? '<article class="guide-row' : 'class="library-card'), `${page.name}: ${html}`);
+    assert.ok(html.includes(page.section === 'guides' ? '<article class="item guide-topic-row" data-search=' : 'class="library-card'), `${page.name}: ${html}`);
     if (page.section === 'guides') {
-      assert.ok(html.includes('<div id="guide-source" hidden>'));
-      assert.ok(html.includes('<div id="guide-topics" class="guide-topics"></div>'));
+      // The list that the reader sees, once: app.js adds the topics above it.
+      assert.ok(html.includes('<div id="guide-topics" class="guide-topics"><section class="guide-topic card table-panel item-list" data-size="sm" aria-labelledby="guide-list-heading"><h2 id="guide-list-heading" tabindex="-1">Recientes</h2><article'), html);
+      assert.equal((html.match(/#\/content\/guide"/g) || []).length, 1);
+      assert.ok(!html.includes('item-meta__kind'), 'The page lists only guides: no kind.');
       for (const removed of ['guide-index', 'guide-table', 'guide-scroll-hint', 'data-guide-view']) assert.ok(!html.includes(removed));
     }
   }
@@ -510,13 +512,10 @@ class Element {
     this.append(...children);
     this.childNodes = [...children, ...this.childNodes.filter((child) => !children.includes(child))];
   }
-  cloneNode(deep) {
-    const copy = new Element(this.tagName);
-    copy.attributes = new Map(this.attributes);
-    copy.dataset = { ...this.dataset };
-    copy.className = this.className;
-    if (deep) copy.append(...this.childNodes.map((child) => child.cloneNode ? child.cloneNode(true) : { textContent: child.textContent }));
-    return copy;
+  before(node) {
+    const parent = this.parentElement;
+    parent.childNodes.splice(parent.childNodes.indexOf(this), 0, node);
+    node.parentElement = parent;
   }
   closest(tag) { return this.tagName.toLowerCase() === tag ? this : this.parentElement?.closest(tag) || null; }
   querySelector(selector) {
@@ -864,9 +863,8 @@ assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before 
   // One quiet meta line in every list; its separators are drawn, so a wrapped line never starts with one.
   assert.match(css, /\.item-meta, \.search-result__meta \{[^}]*flex-wrap: wrap;[^}]*clip-path: inset[^}]*color: var\(--muted-foreground\);[^}]*font-variant-numeric: tabular-nums/);
   assert.match(css, /\.item-meta > ::before, \.search-result__meta > ::before \{ content: "·"/);
-  // The Guías page lists only guides, so its rows drop the kind; home rows and search results keep it.
-  assert.match(css, /\.guide-library \.item-meta__kind \{ display: none; \}/);
-  assert.doesNotMatch(css, /(^|[},])\s*\.item-meta__kind \{ display: none/);
+  // The Guías page lists only guides, so library.md writes no kind there; home rows and search results show it.
+  assert.doesNotMatch(css, /\.item-meta__kind \{ display: none/);
   // Rows keep a 75ch measure (home, Guías, search results, Descargas), and so do the card summaries.
   assert.match(css, /\.item-list \.item > section > \* \{ max-inline-size: 75ch;/);
   assert.match(css, /\.library-card \.post-summary \{ max-width: 75ch; \}/);
@@ -1365,20 +1363,20 @@ if (process.argv.includes('--reader-integration')) {
   assert.ok(directoryLinks.every((link) => !new URL(link.href, 'https://athena.example').searchParams.has('q')));
 }
 
-// Topic copies are made once from hidden server rows and never increase the result count.
-function guidePage(entries, legacy = false) {
+// The guides page as library.md writes it: one list with all guides.
+function guidePage(entries) {
   const grid = new Element('div');
-  const source = new Element('div');
-  source.hidden = true;
   const topics = new Element('div');
   topics.hidden = false;
   const count = new Element('p');
   const empty = new Element('p');
   const query = { value: '', matches: (selector) => selector === '#athena-search-input' };
   const tag = { value: '', matches: (selector) => selector === '#guide-tag' };
+  const section = new Element('section');
+  const heading = Object.assign(new Element('h2', 'Recientes'), { id: 'guide-list-heading', focus() {}, scrollIntoView() {} });
   const rows = entries.map((entry, i) => {
     const row = new Element('article');
-    row.className = legacy ? 'library-card' : 'guide-row';
+    row.className = 'item guide-topic-row';
     row.dataset.search = [entry.title, entry.author, entry.summary, ...entry.tags].join(' ');
     const detail = new Element('div');
     detail.className = 'guide-detail';
@@ -1394,11 +1392,9 @@ function guidePage(entries, legacy = false) {
     download.setAttribute('href', '#/downloads');
     const status = new Element('p', 'Estable');
     detail.append(link, summary, status, pdf, site, download);
-    // The server meta line (contract 1 + DL-0031): kind, author, Actualizado <date>, plain-text tags.
+    // The server meta line (contract 1 + DL-0031): author, Actualizado <date>, plain-text tags.
     const meta = new Element('p');
     meta.className = 'item-meta';
-    const kind = new Element('span', 'Guía');
-    kind.className = 'item-meta__kind';
     const author = new Element('span', entry.author);
     author.className = 'item-meta__author guide-author';
     const date = new Element('span');
@@ -1406,7 +1402,7 @@ function guidePage(entries, legacy = false) {
     const time = new Element('time', entry.date);
     time.setAttribute('datetime', entry.date);
     date.append('Actualizado ', time);
-    meta.append(kind, author, date);
+    meta.append(author, date);
     if (tags.length) {
       const metaTags = new Element('span');
       metaTags.className = 'item-meta__tags';
@@ -1414,19 +1410,15 @@ function guidePage(entries, legacy = false) {
       meta.append(metaTags);
     }
     row.append(detail, meta);
-    const queryRow = row.querySelector.bind(row);
-    row.querySelector = (selector) => ({ '.guide-detail': detail, '.item-meta': meta })[selector] || queryRow(selector);
     row.querySelectorAll = (selector) => selector === '.item-meta__tags span' ? tags : [];
     return row;
   });
-  if (legacy) grid.append(...rows);
-  else {
-    source.append(...rows);
-    grid.append(source, topics);
-  }
-  grid.querySelectorAll = () => rows;
-  grid.querySelector = (selector) => legacy ? null : ({ '#guide-source': source, '#guide-topics': topics })[selector] || null;
-  return { grid, source, topics, rows, count, empty, query, tag };
+  section.append(heading, ...rows);
+  section.querySelectorAll = (selector) => selector === '.guide-topic-row' ? rows : [];
+  topics.append(section);
+  grid.append(topics);
+  grid.querySelector = (selector) => selector === '.guide-topic' ? section : null;
+  return { grid, topics, rows, count, empty, query, tag };
 }
 let guides;
 delete context.localStorage;
@@ -1447,7 +1439,6 @@ vm.runInContext("searchScope = 'guide'", context);
 context.syncView();
 // Round 5 #9: with no filter the count names the page's items; "resultados" only while a filter (text or topic) is on.
 assert.equal(guides.count.textContent, '4 guías', 'Multi-tag guides count once.');
-assert.equal(guides.source.hidden, true, 'Source records stay hidden while filters update them.');
 assert.equal(guides.topics.hidden, false, 'Topics are the only view, with no storage available.');
 assert.equal('view' in context.prepareGuideLibrary(guides.grid), false, 'The library no longer holds a view choice.');
 assert.equal(guides.topics.children.length, 2, 'Guías has one topic bar nav and one Recientes section.');
@@ -1474,15 +1465,14 @@ assert.deepEqual(rowsOf(listSection).map((row) => row.children[0].children[0].te
   entries.map((entry) => entry.title), 'Recientes keeps all guides in server updated_at order.');
 const firstDetail = rowsOf(listSection)[0].children[0];
 assert.deepEqual(firstDetail.children.filter((child) => child.tagName === 'A').map((link) => link.getAttribute('href')),
-  ['#/content/guide-0', '/pdf/guide-0.pdf', 'https://example.test/guide-0', '#/downloads'], 'Guide copies keep every rendered conditional action.');
+  ['#/content/guide-0', '/pdf/guide-0.pdf', 'https://example.test/guide-0', '#/downloads'], 'A guide row keeps every rendered conditional action.');
 assert.match(firstDetail.textContent, /Estable/);
-assert.notEqual(firstDetail, guides.rows[0].children[0], 'Guide details are copies of the source record.');
+assert.deepEqual(rowsOf(listSection), guides.rows, 'The rows of the server stay: no copies.');
 const firstMeta = rowsOf(listSection)[0].children[1];
 assert.equal(firstMeta.className, 'item-meta', 'A guide row carries the item-meta line.');
-assert.notEqual(firstMeta, guides.rows[0].children[1], 'The meta line is a copy of the source record.');
-assert.deepEqual(firstMeta.children.slice(0, 3).map((node) => node.textContent), ['Guía', entries[0].author, 'Actualizado ' + entries[0].date]);
-assert.equal(firstMeta.children[2].children.find((node) => node.tagName === 'TIME').getAttribute('datetime'), entries[0].date);
-assert.equal(firstMeta.children[3].className, 'item-meta__tags', 'Tags render as plain text inside item-meta on Guías.');
+assert.deepEqual(firstMeta.children.slice(0, 2).map((node) => node.textContent), [entries[0].author, 'Actualizado ' + entries[0].date]);
+assert.equal(firstMeta.children[1].children.find((node) => node.tagName === 'TIME').getAttribute('datetime'), entries[0].date);
+assert.equal(firstMeta.children[2].className, 'item-meta__tags', 'Tags render as plain text inside item-meta on Guías.');
 const firstRows = [...listSection.children];
 context.syncView();
 context.syncView();
@@ -1529,7 +1519,6 @@ assert.equal(guides.count.textContent, '2 resultados', 'Clearing the topic back 
 assert.equal(listHeading.textContent, 'Recientes');
 assert.equal(pillLinks[0].getAttribute('aria-current'), 'true');
 assert.equal(rpaPill.getAttribute('aria-current'), null);
-assert.equal(guides.source.hidden, true, 'Filtering never exposes the source records.');
 for (const query of ['jeiser', 'seguridad', 'alvaro']) {
   guides.query.value = query;
   handlers.input({ target: guides.query });
@@ -1588,21 +1577,17 @@ context.localStorage = {
 context.location.hash = '#/guides?id=guide-topic-rpa';
 guides = guidePage(entries);
 const arrivals = [];
-const createElement = context.document.createElement;
-context.document.createElement = (tag) => Object.assign(createElement(tag), {
+Object.assign(guides.topics.children[0].children[0], {
   focus(options) { arrivals.push([this.id, 'focus', options.preventScroll]); },
   scrollIntoView(options) { arrivals.push([this.id, 'scroll', options.block]); }
 });
 context.syncView();
 context.syncView();
-context.document.createElement = createElement;
 assert.deepEqual(arrivals, [['guide-topic-rpa', 'focus', true], ['guide-topic-rpa', 'scroll', 'start']]);
 // A topic link filters Guías to every guide with that tag: Seguridad is only the first guide's fifth tag.
 context.location.hash = '#/guides?id=guide-topic-seguridad';
 guides = guidePage(entries);
-context.document.createElement = (tag) => Object.assign(createElement(tag), { focus() {}, scrollIntoView() {} });
 context.syncView();
-context.document.createElement = createElement;
 const filteredList = guides.topics.children[1];
 assert.equal(filteredList.children[0].id, 'guide-topic-seguridad');
 assert.equal(filteredList.children[0].textContent, 'Seguridad');
@@ -1634,19 +1619,13 @@ guides = guidePage([entries[2]]);
 context.syncView();
 assert.equal(guides.topics.hidden, false, 'Disabled storage cannot prevent the topic view.');
 assert.equal(guides.count.textContent, '1 guía');
-guides = guidePage([], false);
+guides = guidePage([]);
 context.syncView();
 assert.equal(guides.count.textContent, '0 guías');
 assert.equal(guides.empty.hidden, false);
 assert.equal(guides.topics.children[1].hidden, true, 'An empty library hides the Recientes section.');
 context.syncView();
 assert.equal(guides.topics.children.length, 2, 'An empty library initializes once.');
-guides = guidePage([entries[0], entries[2]], true);
-context.syncView();
-guides.query.value = 'Helios';
-handlers.input({ target: guides.query });
-assert.equal(guides.count.textContent, '1 resultado', 'The documented legacy card library keeps its filter behavior.');
-assert.equal(context.prepareGuideLibrary(guides.grid).topics, null, 'Legacy cards do not build topic copies.');
 context.document.querySelector = () => null;
 context.document.querySelectorAll = () => [];
 

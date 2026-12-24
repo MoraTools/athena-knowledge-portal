@@ -179,7 +179,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
 .item > .search-result__tail { flex-basis: 100%; }
 .item > :is(.item-meta, .search-result__meta) { flex-basis: calc(100% + var(--separator)); }
-.guide-library .item-meta__kind { display: none; }
 
 .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list:empty { display: none; }
