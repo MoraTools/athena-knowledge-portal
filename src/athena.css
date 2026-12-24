@@ -54,11 +54,13 @@ html[data-rail="hidden"] .app-navigation + .app-frame { margin-inline-start: 0; 
 .rail-toggle { display: flex; align-items: center; width: 100%; }
 
 /* Compact: icons only; the names stay for screen readers and as the tooltip of rail.js. */
-html[data-rail="compact"], html[data-rail="compact"] .app-navigation { --sidebar-width: 49px; }
-html[data-rail="compact"] .app-navigation :is(.navigation-label, h3, .app-name > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html[data-rail="compact"] .app-name { padding-inline: 4px; }
-html[data-rail="compact"] .app-navigation section > div + div { border-top: 1px solid var(--sidebar-border); }
-html[data-rail="compact"] .rail-toggle > .icon { rotate: 180deg; }
+html[data-rail="compact"] {
+  &, .app-navigation { --sidebar-width: 49px; }
+  .app-navigation .navigation-label, .app-navigation h3, .app-name > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-name { padding-inline: 4px; }
+  .app-navigation section > div + div { border-top: 1px solid var(--sidebar-border); }
+  .rail-toggle > .icon { rotate: 180deg; }
+}
 /* A transparent border shows in forced colors, where the background is gone. */
 .rail-tip {
   position: fixed; border: 1px solid transparent; z-index: 60; padding: 6px 12px; border-radius: var(--radius); background: var(--foreground); color: var(--background);
@@ -86,7 +88,7 @@ html.rail-resizing, html.rail-resizing * { cursor: col-resize !important; transi
   html:not([data-rail]) .app-navigation { position: static; display: block; background: none; }
   html:not([data-rail]) .app-navigation > nav { position: static; width: auto; border-inline-end: 0; border-bottom: 1px solid var(--sidebar-border); }
 }
-html:not([data-rail]) :is(.rail-reveal, .rail-toggle) { display: none; }
+html:not([data-rail]) { .rail-reveal, .rail-toggle { display: none; } }
 
 /* Top bar */
 .top-bar .athena-search { flex: 0 100 420px; min-width: 200px; margin-inline-start: auto; }
@@ -159,7 +161,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
 /* The kit cuts a title at its box, and with it the ring of the focus. */
-.item > section > :is(h2, h3) { display: block; overflow: visible; }
+.item > section { > h2, > h3 { display: block; overflow: visible; } }
 /* The kit shows two lines of a text in a row: right for the summary of a guide, not for these. */
 :is(.notice, .catalog-item) > section > p, .search-result__summary { display: block; }
 @media (width >= 48rem) { .notice > figure { align-self: center; translate: none; } }
@@ -171,7 +173,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-meta > span::before, .search-result__meta > span::before, .article-meta > span:not(.article-meta__tags)::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
 .item > .search-result__tail { flex-basis: 100%; }
-.item > :is(.item-meta, .search-result__meta) { flex-basis: calc(100% + var(--separator)); }
+.item > .item-meta, .item > .search-result__meta { flex-basis: calc(100% + var(--separator)); }
 .guide-library .item-meta__kind { display: none; }
 
 .tag-list, .article-meta__tags { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -260,80 +262,83 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* The text needs only the class reading-text: the preview of the editor uses the same rules. --measure is a length in the
    font of the text, so a heading wraps where the text does. */
 @property --measure { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.reading-text { --measure: 70ch; max-width: none; font-size: 17px; }
-.reading-text > :where(:not(.table-container, .pdf-viewer, .html-article-frame)) { max-width: min(var(--measure), 100%); }
-/* The sizes of the kit are for 14 px text. */
-.reading-text > h1, .reading-text > .page-title { font-size: 40px; line-height: 46px; }
-.reading-text h2 { font: 600 30px/36px var(--font-page-title); font-variant-numeric: lining-nums; }
-.reading-text h3, .reading-text h4, .reading-text h5, .reading-text h6 { font-size: 18px; font-weight: 600; line-height: 24px; }
-.reading-text h4 { font-size: 20px; line-height: 28px; }
-.reading-text h5, .reading-text h6 { font-size: 16px; }
-.reading-text > h4, .reading-text > h5, .reading-text > h6 { margin-top: 24px; }
-.reading-text > :is(h4, h5, h6) + * { margin-top: 8px; }
-/* A details element that an author wrote. */
-@media (width < 48rem), (pointer: coarse) { .reading-text > details > summary { padding-block: 8px; } }
-@container page (width < 36rem) { .reading-text > h1, .reading-text > .page-title { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
-@container page (width < 20rem) { .reading-text > h1, .reading-text > .page-title { font-size: 28px; line-height: 34px; } }
+.reading-text {
+  --measure: 70ch; max-width: none; font-size: 17px;
+  > :where(:not(.table-container, .pdf-viewer, .html-article-frame)) { max-width: min(var(--measure), 100%); }
+  /* The sizes of the kit are for 14 px text. */
+  > h1, > .page-title { font-size: 40px; line-height: 46px; }
+  h2 { font: 600 30px/36px var(--font-page-title); font-variant-numeric: lining-nums; }
+  h3, h4, h5, h6 { font-size: 18px; font-weight: 600; line-height: 24px; }
+  h4 { font-size: 20px; line-height: 28px; }
+  h5, h6 { font-size: 16px; }
+  > h4, > h5, > h6 { margin-top: 24px; }
+  > :is(h4, h5, h6) + * { margin-top: 8px; }
+  /* A details element that an author wrote. */
+  @media (width < 48rem), (pointer: coarse) { > details > summary { padding-block: 8px; } }
+  /* --text-column: asked once for the article, not for each cell of a table. */
+  @container page (width < 36rem) { --text-column: 0; > h1, > .page-title { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
+  @container page (width < 20rem) { > h1, > .page-title { font-size: 28px; line-height: 34px; } }
 
-/* A wide code block or table in a list scrolls in itself, not the page. */
-.reading-text ul, .reading-text ol { grid-template-columns: minmax(0, 1fr); }
-/* Parts inside a list, a quote or a notice, which the kit does not style. */
-.reading-text :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
-.reading-text li > ul, .reading-text li > ol { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
-.reading-text li > ul { list-style: circle; }
-.reading-text :is(li, blockquote, .callout) > ol { list-style: decimal; }
-.reading-text :is(blockquote, .callout) > ul, .reading-text :is(blockquote, .callout) > ol { padding-inline-start: 20px; }
-.reading-text :is(blockquote, .callout) > ul { list-style: disc; }
-.reading-text > :not(.page-tree, .guide-more, .article-meta, .article-actions) a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
-.reading-text > hr { margin-block: 32px; }
-/* A short value stays whole; app.js marks values over 24 characters .long, which may wrap anywhere. */
-.reading-text :not(pre) > code { white-space: nowrap; }
-.reading-text :not(pre) > code.long { white-space: normal; overflow-wrap: anywhere; }
-.reading-text :is(h1, h2, h3) > code { font-size: .8em; font-weight: 500; }
-.reading-text .task-list { padding-inline-start: 0; list-style: none; }
-.reading-text .task-list-item label { display: flex; align-items: flex-start; gap: 8px; }
-/* On the first line of its text. */
-.reading-text .task-list-item input { margin-top: calc((1lh - 16px) / 2); }
+  /* A wide code block or table in a list scrolls in itself, not the page. */
+  ul, ol { grid-template-columns: minmax(0, 1fr); }
+  /* Parts inside a list, a quote or a notice, which the kit does not style. */
+  :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
+  li > ul, li > ol { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
+  li > ul { list-style: circle; }
+  :is(li, blockquote, .callout) > ol { list-style: decimal; }
+  :is(blockquote, .callout) > ul, :is(blockquote, .callout) > ol { padding-inline-start: 20px; }
+  :is(blockquote, .callout) > ul { list-style: disc; }
+  > :not(.page-tree, .guide-more, .article-meta, .article-actions) a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
+  > hr { margin-block: 32px; }
+  /* A short value stays whole; app.js marks values over 24 characters .long, which may wrap anywhere. */
+  :not(pre) > code { white-space: nowrap; }
+  :not(pre) > code.long { white-space: normal; overflow-wrap: anywhere; }
+  :is(h1, h2, h3) > code { font-size: .8em; font-weight: 500; }
+  .task-list { padding-inline-start: 0; list-style: none; }
+  .task-list-item label { display: flex; align-items: flex-start; gap: 8px; }
+  /* On the first line of its text. */
+  .task-list-item input { margin-top: calc((1lh - 16px) / 2); }
 
-/* Quotes, and the notices that Docsify writes for "!>", "?>" and "> [!NOTE]": the look of the kit's alert without its markup. */
-.reading-text blockquote { padding-inline-start: 16px; border-inline-start: 2px solid var(--input); }
-.reading-text > .callout, .reading-text > blockquote:first-child:has(+ h1) {
-  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
-  position: relative; padding: 12px 16px 12px 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
-}
-.reading-text > .important, .reading-text > .warning, .reading-text > .caution, .reading-text > blockquote:first-child:has(+ h1) {
-  --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
-  --notice-color: var(--status-warning);
-}
-.reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before {
-  content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
-  background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
-}
-/* High contrast: the icon is a mask over a color. */
-@media (forced-colors: active) { .reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before { background: CanvasText; } }
+  /* Quotes, and the notices that Docsify writes for "!>", "?>" and "> [!NOTE]": the look of the kit's alert without its markup. */
+  blockquote { padding-inline-start: 16px; border-inline-start: 2px solid var(--input); }
+  > .callout, > blockquote:first-child:has(+ h1) {
+    --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+    position: relative; padding: 12px 16px 12px 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
+  }
+  > .important, > .warning, > .caution, > blockquote:first-child:has(+ h1) {
+    --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+    --notice-color: var(--status-warning);
+  }
+  > .callout::before, > blockquote:first-child:has(+ h1)::before {
+    content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
+    background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
+  }
+  /* High contrast: the icon is a mask over a color. */
+  @media (forced-colors: active) { > .callout::before, > blockquote:first-child:has(+ h1)::before { background: CanvasText; } }
 
-/* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
-.reading-text .code-block { background: var(--card); font-size: 13px; }
-.reading-text .code-lang { color: var(--muted-foreground); }
-.reading-text .code-block header { position: relative; z-index: 1; padding-block: 6px 0; } /* Above the code: its box covered the lowest 5 px of the button. */
-.reading-text .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
+  /* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
+  .code-block { background: var(--card); font-size: 13px; }
+  .code-lang { color: var(--muted-foreground); }
+  .code-block header { position: relative; z-index: 1; padding-block: 6px 0; } /* Above the code: its box covered the lowest 5 px of the button. */
+  .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
 
-/* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
-   not inside a word. The two backgrounds are the cue: a shadow at the right edge, and a cover that moves over it at the
-   end. A background, not a mask, so the focus ring and the last column stay whole. */
-.reading-text .table-container {
-  width: fit-content; min-width: min(var(--measure), 100%); max-width: 100%;
-  background: linear-gradient(to left, var(--background) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, color-mix(in oklab, var(--foreground) 24%, transparent), transparent) right / 24px 100% no-repeat scroll;
+  /* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
+     not inside a word. The two backgrounds are the cue: a shadow at the right edge, and a cover that moves over it at the
+     end. A background, not a mask, so the focus ring and the last column stay whole. */
+  .table-container {
+    width: fit-content; min-width: min(var(--measure), 100%); max-width: 100%;
+    background: linear-gradient(to left, var(--background) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, color-mix(in oklab, var(--foreground) 24%, transparent), transparent) right / 24px 100% no-repeat scroll;
+  }
+  .table { font-size: inherit; line-height: inherit; }
+  .table th, .table td { white-space: normal; overflow-wrap: break-word; }
+  .table td { vertical-align: top; }
+  th[align="right"] { text-align: end; }
+  th[align="center"] { text-align: center; }
+  .table code { overflow-wrap: normal; white-space: nowrap; }
+  td[data-width="long"] { min-width: 30ch; }
+  td[data-width="text"] { min-width: var(--text-column, 14ch); }
+  video { width: 100%; border-radius: var(--radius); }
 }
-.reading-text .table { font-size: inherit; line-height: inherit; }
-.reading-text .table th, .reading-text .table td { white-space: normal; vertical-align: top; overflow-wrap: break-word; }
-.reading-text .table th { vertical-align: middle; }
-.reading-text th[align="right"] { text-align: end; }
-.reading-text th[align="center"] { text-align: center; }
-.reading-text .table code { overflow-wrap: normal; white-space: nowrap; }
-.reading-text td[data-width="long"] { min-width: 30ch; }
-.reading-text td[data-width="text"] { min-width: var(--text-column, 14ch); }
-@container page (width < 36rem) { .reading-text { --text-column: 0; } } /* Asked once for the article, not for each cell. */
 /* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
 .table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
 .table-sort > [lang] { flex: 1; }
@@ -342,7 +347,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 [aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
 
 /* An image is a button that opens the viewer. */
-.reading-text video { width: 100%; border-radius: var(--radius); }
 .figure-zoom { display: block; max-width: 100%; cursor: zoom-in; }
 
 /* Article head: actions, facts, topics. The dots are drawn; the one that starts a row is cut off. */
@@ -475,39 +479,37 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 
 /* Forms */
 .admin-form > fieldset { min-width: 0; }
-.admin-form > :is(.form-fields, fieldset:not(.form-section)) { max-width: 44rem; }
+.admin-form > .form-fields, .admin-form > fieldset:not(.form-section), .activity, .app-list { max-width: 44rem; }
 .form-fields > .field:has(textarea, .selector, .related-widget-wrapper, [type="file"], [type="checkbox"]), .form-fields > .field-sha256 { grid-column: 1 / -1; }
 /* "form-row" is a hook of article-editor.js and Django's scripts; Django's frame around it goes. */
 .form-row { border: 0; overflow: visible; }
 .field.form-row { font-size: inherit; }
 .field[data-orientation="horizontal"]:has(> .field-help) { flex-wrap: wrap; }
-.field[data-orientation="horizontal"] > :is(.field-help, .field-errors) { flex: 1 0 100%; }
+.field[data-orientation="horizontal"] { > .field-help, > .field-errors { flex: 1 0 100%; } }
 .field > .readonly { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
 .field-sha256 > .readonly { font-family: var(--font-mono); }
 .field .related-widget-wrapper { display: flex; align-items: center; gap: 4px; }
 .form-action-bar { flex-wrap: wrap; }
 @media (width < 48rem) { .form-action-bar:has(> :nth-child(3)) { position: static; } }
-form:has(#id_usable_password input[value="true"]:checked) .unset-password,
-form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .field-password1, .field-password2) { display: none; }
+form:has(#id_usable_password input[value="true"]:checked) .unset-password { display: none; }
+form:has(#id_usable_password input[value="false"]:checked) { .set-password, .field-password1, .field-password2 { display: none; } }
 
 /* Django's two-list and date widgets keep their CSS; here are the parts with a fixed color or a variable that the kit uses otherwise. */
 .selector { gap: 8px; }
-.selector-chosen-title, .selector-chosen-title label { background: var(--muted); color: var(--foreground); }
+.selector-chosen-title, .selector-chosen-title label, .calendar caption, .calendarbox h2, .clockbox h2 { background: var(--muted); color: var(--foreground); }
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
 .calendarbox, .clockbox { background: var(--card); }
-.calendar table, .calendar :is(th, td.nonday) { background: none; }
-.calendar caption, :is(.calendarbox, .clockbox) h2 { background: var(--muted); color: var(--foreground); }
+.calendar table, .calendar th, .calendar td.nonday { background: none; }
 @media (width < 48rem), (pointer: coarse) {
   .selector ul.selector-chooser { width: auto; height: auto; background: none; }
   /* A transparent border around the icon: 44 px to touch. */
-  :is(.selector-add, .selector-remove) { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
-  :is(.selector-chooseall, .selector-clearall) { height: 44px; border: solid transparent; border-width: 14px 0; background-clip: padding-box; }
+  .selector-add, .selector-remove { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
+  .selector-chooseall, .selector-clearall { height: 44px; border: solid transparent; border-width: 14px 0; background-clip: padding-box; }
 }
 :is(.calendar td, .timelist) a:is(:hover, :focus), .calendar td.selected a { background: var(--primary); color: var(--primary-foreground); }
 
 /* Delete pages, home, app page, new key */
 .object-list { display: grid; gap: 4px; }
-.activity, .app-list { max-width: 44rem; }
 .activity li { overflow: visible; overflow-wrap: anywhere; } /* Django cuts it, and with it the ring of the focus. */
 .app-list .wrapping-cell { min-width: 0; }
 .key-created { max-width: 60rem; }
@@ -524,8 +526,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .directory-panel .form-fields > .field:has(#id_username, #id_password1, #id_password2) { grid-column: 1 / -1; }
 /* On the phone a name is as high as its row: room for its focus ring above the edge of the card. */
 @media (width < 48rem), (pointer: coarse) {
-  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > th { padding-block-end: 4px; }
-  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > td { padding-block-end: 12px; }
+  .directory-table tbody tr:nth-last-child(1 of :not([hidden])) { > th { padding-block-end: 4px; } > td { padding-block-end: 12px; } }
 }
 /* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
 .directory-table tr.is-selected { box-shadow: inset 3px 0 var(--primary-edge); }
@@ -535,7 +536,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .directory-choices > .field { width: auto; }
 .directory-edit-area { padding-top: 16px; border-top: 1px solid var(--border); }
 /* Hiding edit areas does not change checked values; the native form validates the submitted role. */
-.directory-panel:not(:has(input[name="role"][value="admin"]:checked)) :is(.directory-edits, .directory-edit-area:not(:has(.field-errors))) { display: none; }
+.directory-panel:not(:has(input[name="role"][value="admin"]:checked)) { .directory-edits, .directory-edit-area:not(:has(.field-errors)) { display: none; } }
 .card > .directory-actions { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px; }
 .directory-actions > .directory-delete { color: var(--destructive); }
 @container page (width >= 60rem) {
@@ -592,6 +593,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-image-footer:empty { display: none; }
 .desk-image-footer > .article-image-tools { display: contents; }
 .desk-image-footer > .field-help { flex: 1 1 16rem; }
+/* margin: the kit's .error-text has one. */
 .article-image-status { flex: 1 0 100%; order: 1; margin: 0; color: var(--muted-foreground); }
 .article-image-status:empty { display: none; }
 .article-image-status.error-text, .share-image-status.error-text { color: var(--destructive); }
@@ -620,11 +622,13 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 
 /* Without script the details stand in the page, below the text; with it they stay hidden until they open. */
 html.desk-script .desk-dialog:not(:modal) { display: none; }
-html:not(.desk-script) .article-desk .work-area { height: auto; }
-html:not(.desk-script) .desk-source { min-height: 60dvh; }
-html:not(.desk-script) .desk-dialog { position: static; display: block; width: auto; max-width: none; padding: 16px var(--page-padding); }
-html:not(.desk-script) .desk-dialog > div { position: static; translate: none; max-width: 40rem; max-height: none; }
-html:not(.desk-script) .desk-dialog :is([data-cancel-details], [data-close-details]) { display: none; }
+html:not(.desk-script) {
+  .article-desk .work-area { height: auto; }
+  .desk-source { min-height: 60dvh; }
+  .desk-dialog { position: static; display: block; width: auto; max-width: none; padding: 16px var(--page-padding); }
+  .desk-dialog > div { position: static; translate: none; max-width: 40rem; max-height: none; }
+  [data-cancel-details], [data-close-details] { display: none; }
+}
 
 @container work-area (width < 56rem) {
   .work-area-toolbar > .desk-title { flex-basis: 100%; }

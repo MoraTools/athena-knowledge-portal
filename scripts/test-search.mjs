@@ -974,7 +974,7 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   context.markLongCode?.();
   assert.deepEqual(codes.map((code) => code.classes.has('long')), [false, true, false], 'Only inline code over 24 characters is long.');
   context.document.querySelectorAll = querySelectorAll;
-  assert.match(articleCss, /\.reading-text :not\(pre\) > code \{[^}]*white-space: nowrap; \}\n\.reading-text :not\(pre\) > code\.long \{ white-space: normal; overflow-wrap: anywhere; \}/);
+  assert.match(articleCss, /^\.reading-text \{[\s\S]*?\n  :not\(pre\) > code \{[^}]*white-space: nowrap; \}\n  :not\(pre\) > code\.long \{ white-space: normal; overflow-wrap: anywhere; \}/m);
   assert.doesNotMatch(articleCss, /> code[^{,]* \{[^}]*margin/, 'A tight inline code box: the padding of the kit, no margin.');
 }
 // Round 4 #30: a Markdown figure is a button that opens the image viewer with its caption.
@@ -1043,7 +1043,7 @@ assert.doesNotMatch(articleCss, /\.table-container[^{]*\{[^}]*mask/, 'No reader 
   assert.match(indexHtml, /<span class="access-label secondary-text">\{% if user\.is_authenticated %\}Sesión iniciada\{% else %\}Biblioteca pública\{% endif %\}<\/span>/);
 }
 // Round 6 #8: the phone article head is tighter and its title fills the column; the action row keeps its place.
-assert.match(articleCss, /@container page \(width < 36rem\) \{ \.reading-text > h1, \.reading-text > \.page-title \{ font-size: 32px; line-height: 38px; text-wrap: pretty; \} \}/);
+assert.match(articleCss, /^  @container page \(width < 36rem\) \{ --text-column: 0; > h1, > \.page-title \{ font-size: 32px; line-height: 38px; text-wrap: pretty; \} \}/m);
 // Round 6 #26: page tree sections in text colour, weight 500; subsections stay muted under the indent.
 assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ color: var\(--foreground\); \}/);
 // Round 5 #9: Herramientas and Actualizaciones count their items; "resultados" only while the filter has text.
@@ -1097,11 +1097,11 @@ assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ co
   assert.match(downloadsMd, /\{% if key == 'previous' %\}<h3>\{\{ group\.grouper \}\}<\/h3>\{% endif %\}/);
 }
 // Round 5 #13: at 360 px and below the article h1 is 28/34; nothing else in the phone head changes.
-assert.match(articleCss, /@container page \(width < 20rem\) \{ \.reading-text > h1, \.reading-text > \.page-title \{ font-size: 28px; line-height: 34px; \} \}/);
+assert.match(articleCss, /^  @container page \(width < 20rem\) \{ > h1, > \.page-title \{ font-size: 28px; line-height: 34px; \} \}/m);
 // Round 5 #7 (regression of round 4 #22): the right-edge cue is the round 4 width (a 48 px cover, opaque over its right half,
 // so a table that does not scroll shows no cue, #30) with a stronger 24 px shadow; table headers are 12 px.
 {
-  const container = articleCss.match(/\.reading-text \.table-container \{[^}]*\}/)[0];
+  const container = articleCss.match(/^  \.table-container \{[^}]*\}/m)[0];
   assert.match(container, /linear-gradient\(to left, var\(--background\) 50%, transparent\) right \/ 48px 100% no-repeat local/, 'The cover hides the whole shadow at the end and on a table that fits; it moves off with the scroll.');
   assert.match(container, /linear-gradient\(to left, color-mix\(in oklab, var\(--foreground\) 24%, transparent\), transparent\) right \/ 24px 100% no-repeat scroll/, 'A visible 24 px shadow.');
 }
