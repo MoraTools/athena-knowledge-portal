@@ -71,9 +71,9 @@ The server supplies published records that the reader can access. Visitors see p
 
 Search and tag matching ignore case and accents. Tag matching is exact after normalization. The live count counts unique guide records, including when a guide appears in more than one topic. Empty results show the existing Spanish message.
 
-Source records are hidden semantic `article.guide-row` entries in `#guide-source`. Topic groups use these published, access-filtered records. Keep the original metadata and links. The compact index, table scroll hint, view selector, and view storage are removed.
+The server writes the topic groups once (`library.md`) from the published, access-filtered records. Scripts only hide rows. Keep the original metadata and links. The compact index, table scroll hint, view selector, and view storage are removed.
 
-Por temas uses only the current tags, plus Sin etiqueta for untagged records. Build topic rows from the source records. A `WeakMap` holds state for the current library node. Filters hide nonmatching rows and empty groups. Topic links move to the relevant heading. Search and tag values do not persist across route entry.
+Por temas uses only the current tags, plus Sin etiqueta for untagged records. Filters hide nonmatching rows and empty groups. Topic links move to the relevant heading. Search and tag values do not persist across route entry.
 
 ## Current verification (1.9.3)
 
