@@ -49,19 +49,12 @@ const isTopicTag = (tag) => Boolean(normalize(tag)) && !PLACEMENT_TAGS.has(norma
 const guideTopicId = (key) => (key ? 'guide-topic-' + key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'guide-untagged');
 
 function getRouteState() {
-  const raw = location.hash.slice(1) || '/';
-  const queryAt = raw.indexOf('?');
-  const encodedPath = queryAt === -1 ? raw : raw.slice(0, queryAt);
+  const [encodedPath, ...query] = (location.hash.slice(1) || '/').split('?');
   let path = encodedPath;
   try {
     path = decodeURIComponent(encodedPath);
-  } catch {
-    path = encodedPath;
-  }
-  return {
-    path,
-    params: new URLSearchParams(queryAt === -1 ? '' : raw.slice(queryAt + 1))
-  };
+  } catch { /* A broken escape: the path stays as it is written. */ }
+  return { path, params: new URLSearchParams(query.join('?')) };
 }
 
 function buildSearchHash(query, type) {
@@ -350,8 +343,8 @@ function buildTableSorting() {
       table.dataset.scrollReady = 'true';
       // The scroll region takes the name of the table's caption, or of the nearest heading before it.
       let heading;
-      for (let node = table; node && !heading && !node.matches?.('.markdown-section'); node = node.parentElement) {
-        for (let sibling = node.previousElementSibling; sibling && !heading; sibling = sibling.previousElementSibling) {
+      for (let part = table; part && !heading && !part.matches?.('.markdown-section'); part = part.parentElement) {
+        for (let sibling = part.previousElementSibling; sibling && !heading; sibling = sibling.previousElementSibling) {
           if (/^H[1-4]$/.test(sibling.tagName) && sibling.id) heading = sibling;
         }
       }
@@ -463,40 +456,29 @@ function prepareSearchEntry(entry) {
   // An HTML article's sections carry their element ids (h2[id], h3[id] in its frame); Markdown ids are Docsify's slugs.
   const headings = raw.length && raw.every((heading) => heading.id) ? raw : docsifyHeadingIds(entry.title, raw);
   const tags = Array.isArray(entry.tags) ? entry.tags.filter(Boolean).map(String) : [];
-  const prepared = { ...entry, headings, tags };
-  prepared._title = normalize(entry.title);
-  prepared._summary = normalize(entry.summary);
-  prepared._author = normalize(entry.author);
-  prepared._tags = tags.map(normalize);
-  prepared._headingTitles = headings.map((heading) => normalize(heading.title));
-  prepared._text = normalize(entry.text);
-  prepared._all = [
-    prepared._title,
-    prepared._summary,
-    prepared._author,
-    prepared._tags.join(' '),
-    headings.map((heading) => normalize(heading.title + ' ' + heading.text)).join(' '),
-    prepared._text
-  ].join(' ');
-  return prepared;
+  const _title = normalize(entry.title), _summary = normalize(entry.summary), _author = normalize(entry.author);
+  const _tags = tags.map(normalize), _text = normalize(entry.text);
+  return {
+    ...entry, headings, tags, _title, _summary, _author, _tags, _text,
+    _headingTitles: headings.map((heading) => normalize(heading.title)),
+    _all: [_title, _summary, _author, ..._tags, ...headings.map((heading) => normalize(heading.title + ' ' + heading.text)), _text].join(' ')
+  };
 }
 
 function loadSearchIndex() {
-  if (!searchIndexPromise) {
-    searchIndexPromise = fetch('/search-index.json')
-      .then((response) => {
-        if (!response.ok) throw new Error('Search index request failed: ' + response.status);
-        return response.json();
-      })
-      .then((entries) => {
-        if (!Array.isArray(entries)) throw new Error('Search index is not an array.');
-        return entries.map(prepareSearchEntry);
-      })
-      .catch((error) => {
-        searchIndexPromise = null;
-        throw error;
-      });
-  }
+  searchIndexPromise ??= fetch('/search-index.json')
+    .then((response) => {
+      if (!response.ok) throw new Error('Search index request failed: ' + response.status);
+      return response.json();
+    })
+    .then((entries) => {
+      if (!Array.isArray(entries)) throw new Error('Search index is not an array.');
+      return entries.map(prepareSearchEntry);
+    })
+    .catch((error) => {
+      searchIndexPromise = null;
+      throw error;
+    });
   return searchIndexPromise;
 }
 
@@ -582,39 +564,18 @@ function findSnippet(entry, terms) {
   return { text: '', heading: null, source: metadataMatchLabel(entry, rest) };
 }
 
-const accentPatterns = {
-  a: '[aáàäâãå]',
-  e: '[eéèëê]',
-  i: '[iíìïî]',
-  o: '[oóòöôõ]',
-  u: '[uúùüû]',
-  n: '[nñ]'
-};
-
-function escapePattern(value) {
-  return value.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
-}
+const accentPatterns = { a: '[aáàäâãå]', e: '[eéèëê]', i: '[iíìïî]', o: '[oóòöôõ]', u: '[uúùüû]', n: '[nñ]' };
 
 // The children of an element: the text, with a <mark> around each term.
 function highlighted(text, terms) {
   const patterns = terms
     .toSorted((left, right) => right.length - left.length)
-    .map((term) => Array.from(term, (character) => accentPatterns[character] || escapePattern(character)).join(''));
+    .map((term) => Array.from(term, (character) => accentPatterns[character] || character.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join(''));
   // Split at a group, the text and the matches take turns.
   return text.split(new RegExp('(' + patterns.join('|') + ')', 'giu')).map((part, index) => (index % 2 ? node('mark', {}, part) : part));
 }
 
-function searchKindLabel(kind) {
-  return t({
-    guide: 'Guía',
-    tool: 'Herramienta',
-    announcement: 'Anuncio',
-    release: 'Versión',
-    page: 'Página',
-    download: 'Descarga',
-    pdf: 'PDF'
-  }[kind] || kind);
-}
+const KIND_LABELS = { guide: 'Guía', tool: 'Herramienta', announcement: 'Anuncio', release: 'Versión', page: 'Página', download: 'Descarga', pdf: 'PDF' };
 
 function createSearchState(title, text, ...actions) {
   return node('section', { class: 'empty framed' },
@@ -624,12 +585,12 @@ function createSearchState(title, text, ...actions) {
 
 const stateLink = (label, href) => node('a', { class: 'btn', 'data-variant': 'outline', href }, label);
 
-// Contract 7: a topic chip opens its Guías topic only when a guide in the index has the tag (compared by topic key);
+// A topic chip opens its Guías topic only when a guide in the index has the tag (compared by topic key);
 // any other tag searches Athena. The guide topic keys are built once per loaded index.
 const guideTopicKeys = new WeakMap();
 function chipHref(tag, index) {
   if (!guideTopicKeys.has(index)) {
-    guideTopicKeys.set(index, new Set(index.filter((item) => item.kind === 'guide').flatMap((item) => (item.tags || []).filter(isTopicTag).map(normalize))));
+    guideTopicKeys.set(index, new Set(index.filter((item) => item.kind === 'guide').flatMap((item) => item.tags.filter(isTopicTag).map(normalize))));
   }
   const key = normalize(tag);
   return guideTopicKeys.get(index).has(key) ? '#/guides?id=' + guideTopicId(key) : buildSearchHash(tag, '');
@@ -765,13 +726,13 @@ async function renderSearchPage() {
   }
 }
 
-// The page-scope chip and the field placeholder per filtered page; the scope is also the search type on submit.
-const SCOPE_LABELS = {
-  guide: ['En Guías', 'Filtrar guías'],
-  download: ['En Descargas', 'Filtrar descargas'],
-  tool: ['En Herramientas', 'Filtrar herramientas'],
-  update: ['En Actualizaciones', 'Filtrar actualizaciones']
-};
+// The pages whose list the search field filters: the list, the chip in the field, its placeholder, and the search type on submit.
+const SCOPES = [
+  { path: '/guides', list: '.guide-library', type: 'guide', chip: 'En Guías', placeholder: 'Filtrar guías' },
+  { path: '/downloads', list: '#download-count', type: 'download', chip: 'En Descargas', placeholder: 'Filtrar descargas' },
+  { path: '/tools', list: '.library-grid .library-card', type: 'tool', chip: 'En Herramientas', placeholder: 'Filtrar herramientas' },
+  { path: '/updates', list: '.timeline .library-card', type: 'update', chip: 'En Actualizaciones', placeholder: 'Filtrar actualizaciones' }
+];
 
 function syncSearch() {
   const input = document.querySelector('#athena-search-input');
@@ -781,10 +742,7 @@ function syncSearch() {
   const page = document.querySelector('.guide-library, #download-count, .markdown-section .library-grid, .markdown-section .timeline');
   // Docsify syncs before and after rendering, and again when the language changes.
   if (path !== searchPath || page !== searchPageNode) {
-    searchScope = path === '/guides' && document.querySelector('.guide-library') ? 'guide'
-      : path === '/downloads' && document.querySelector('#download-count') ? 'download'
-        : path === '/tools' && document.querySelector('.library-grid .library-card') ? 'tool'
-          : path === '/updates' && document.querySelector('.timeline .library-card') ? 'update' : '';
+    searchScope = SCOPES.find((item) => item.path === path && document.querySelector(item.list))?.type || '';
     if (path !== '/search') input.value = '';
     searchPath = path;
     searchPageNode = page;
@@ -793,13 +751,13 @@ function syncSearch() {
   if (path === '/search' && input.value !== (params.get('q') || '')) input.value = params.get('q') || '';
   scope.hidden = !searchScope;
   updateSearchHint();
-  const [chip, placeholder] = SCOPE_LABELS[searchScope] || ['', 'Buscar en Athena'];
+  const { chip, placeholder } = SCOPES.find((item) => item.type === searchScope) || { chip: '', placeholder: 'Buscar en Athena' };
   scope.querySelector('span').textContent = chip;
   input.placeholder = placeholder;
   document.querySelector('#athena-search kbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 }
 
-// The server and legacy build mark the article's attachment, apart from PDF citations.
+// The server marks the article's attachment (.article-pdf), apart from PDF citations.
 function buildPdfViewer() {
   const route = getRouteState().path;
   if (!route.startsWith('/content/') || document.querySelector('.markdown-section .pdf-viewer')) return;
@@ -829,17 +787,17 @@ function buildPdfViewer() {
   if (article && !text) article.querySelector('.article-actions button.copy-page:not(.copy-link)')?.remove();
 }
 
-// One meta line under the article title, from the reader's search index (drafts are not in it, so they get none).
 // One meta order in the reader (article head and search results): type · author · Actualizado <date>.
 function metaItems(entry) {
   return [
-    node('span', {}, searchKindLabel(entry.kind)),
+    node('span', {}, t(KIND_LABELS[entry.kind] || entry.kind)),
     entry.author && node('span', { lang: 'es' }, entry.author),
     Number.isFinite(entry.size) && node('span', {}, fileSize(entry.size)),
     entry.date && node('span', {}, node('span', {}, t('Actualizado')), ' ', node('time', { datetime: entry.date }, formatDate(entry.date)))
   ].filter(Boolean);
 }
 
+// One meta line under the article title, from the reader's search index (drafts are not in it, so they get none).
 async function buildArticleMeta() {
   const route = getRouteState().path;
   const heading = document.querySelector('.markdown-section h1');
@@ -862,7 +820,7 @@ async function buildArticleMeta() {
   // Every sync (route, language) rebuilds the line; only the newest one stays.
   heading.parentElement.querySelectorAll(':scope > .article-meta').forEach((old) => old.remove());
   heading.after(meta);
-  // Contract 2: a Versión article whose file is in Descargas (signed-in readers) links its file row, beside the other actions.
+  // A Versión article whose file is in Descargas (signed-in readers) links its file row, beside the other actions.
   const actions = document.querySelector('.markdown-section .article-actions');
   if (entry.download && actions && !actions.querySelector('a[href^="#/downloads"]')) {
     // A place to go, not a file: the arrow-right navigation icon (the download icon stays on real downloads).
@@ -873,8 +831,8 @@ async function buildArticleMeta() {
   buildGuideMore(entry, index);
 }
 
-// Contract 5: after a guide body, up to 3 other guides of its first topic tag (index order, rows of the kit), then the
-// link to all of them. Nothing when no other guide has the tag. The search index is already loaded (no new request).
+// After a guide body, up to 3 other guides of its first topic tag (index order, rows of the kit), then the link
+// to all of them. Nothing when no other guide has the tag. The search index is already loaded (no new request).
 function buildGuideMore(entry, index) {
   const article = document.querySelector('.markdown-section');
   if (!article) return;
@@ -882,7 +840,7 @@ function buildGuideMore(entry, index) {
   const tag = entry.kind === 'guide' && !article.querySelector('.html-article, .html-article-frame') && entry.tags.find(isTopicTag);
   if (!tag) return;
   const key = normalize(tag);
-  const guides = index.filter((item) => item.kind === 'guide' && (item.tags || []).some((value) => isTopicTag(value) && normalize(value) === key));
+  const guides = index.filter((item) => item.kind === 'guide' && item.tags.some((value) => isTopicTag(value) && normalize(value) === key));
   const others = guides.filter((item) => item.route !== entry.route).slice(0, 3);
   if (!others.length) return;
   const row = (other) => node('article', { class: 'item', 'data-variant': 'outline' }, node('section', {},
