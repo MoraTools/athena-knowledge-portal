@@ -9,7 +9,7 @@ class Element {
       classList: { toggle() {} }, textContent: '' });
   }
   append(...items) { this.children.push(...items); }
-  before(item) { this.wrapper = item; }
+  after(item) { this.tools = item; }
   setAttribute(name, value) { this.attributes[name] = value; }
   getAttribute(name) { return this.attributes[name] || null; }
   removeAttribute(name) { delete this.attributes[name]; }
@@ -50,7 +50,7 @@ function setup() {
   });
   handlers.DOMContentLoaded();
   return { textarea, form, submit, requests, timers, handlers,
-    status: textarea.wrapper.children[1].children[2], peak: () => peak };
+    status: textarea.tools.children[2], peak: () => peak };
 }
 
 const file = name => ({ name, type: 'image/png', size: 123 });

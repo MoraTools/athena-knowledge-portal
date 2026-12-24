@@ -14,7 +14,7 @@ class Element {
     this.textContent = '';
   }
   append(...items) { this.children.push(...items); }
-  before(item) { this.wrapper = item; }
+  after(item) { this.tools = item; }
   setAttribute(name, value) { this.attributes[name] = value; }
   getAttribute(name) { return this.attributes[name] || null; }
   removeAttribute(name) { delete this.attributes[name]; }
@@ -57,7 +57,7 @@ function setup({ disabled = false, format = 'markdown' } = {}) {
   });
   vm.runInContext(source, context);
   handlers.DOMContentLoaded();
-  const tools = textarea.wrapper?.children[1];
+  const tools = textarea.tools;
   const [button, picker, status] = tools?.children || [];
   return { textarea, form, submits, requests, button, picker, status, handlers };
 }

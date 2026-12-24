@@ -4,10 +4,6 @@
     const form = textarea.form;
     const url = textarea.dataset.imageUploadUrl;
     if (!form || !url || textarea.disabled || textarea.readOnly) return;
-    const editor = document.createElement('div');
-    editor.className = 'article-image-editor';
-    textarea.before(editor);
-    editor.append(textarea);
     const tools = document.createElement('div');
     tools.className = 'article-image-tools';
     const button = document.createElement('button');
@@ -26,7 +22,7 @@
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     tools.append(button, picker, status);
-    editor.append(tools);
+    textarea.after(tools);  // The field itself is never moved: a moved field is drawn again and loses the cursor.
     textarea.setAttribute('aria-describedby', [textarea.getAttribute('aria-describedby'), status.id].filter(Boolean).join(' '));
 
     let pending = 0;
