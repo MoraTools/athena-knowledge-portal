@@ -175,7 +175,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
 .item > .search-result__tail { flex-basis: 100%; }
 .item > .item-meta, .item > .search-result__meta { flex-basis: calc(100% + var(--separator)); }
-.guide-library .item-meta__kind { display: none; }
 
 .tag-list, .article-meta__tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list:empty { display: none; }
@@ -197,6 +196,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .timeline-month > h2::first-letter { text-transform: uppercase; }
+.timeline-month:not(:has(.timeline-post:not([hidden]))) { display: none; } /* The filter hid all its cards. */
 .timeline-post > time { display: block; margin-bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* The filter can hide the last rows: the line ends at the last one that shows. */
 .history-timeline > .timeline-post:nth-last-child(1 of :not([hidden]))::after { display: none; }

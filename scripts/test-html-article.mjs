@@ -26,12 +26,17 @@ function fakeElement(tag) {
       contains(value) { return this.values.has(value); },
       toggle(value, force) { if (force ?? !this.values.has(value)) this.values.add(value); else this.values.delete(value); }
     },
-    setAttribute(name, value) { this.attributes[name] = String(value); },
+    // As in a browser, an attribute is also the property or the data value of its element.
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
+      if (name.startsWith('data-')) this.dataset[name.slice(5)] = value;
+      else if (!name.startsWith('aria-')) this[name === 'class' ? 'className' : name] = value;
+    },
     getAttribute(name) { return this.attributes[name] ?? null; },
     removeAttribute(name) { delete this.attributes[name]; if (name === 'src') delete this.src; },
     addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
     dispatch(type, event = {}) { for (const handler of this.listeners[type] || []) handler({ target: this, preventDefault() { this.prevented = true; }, ...event }); },
-    append(...nodes) { this.children.push(...nodes); },
+    append(...nodes) { for (const part of nodes) { if (typeof part === 'string') this.textContent += part; else this.children.push(part); } },
     querySelector(selector) { for (const child of this.children) { if (child.tagName === selector) return child; const found = child.querySelector?.(selector); if (found) return found; } return null; },
     remove() { if (queries['.page-tree'] === this) delete queries['.page-tree']; },
     focus() { activeElement = this; },

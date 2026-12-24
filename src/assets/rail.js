@@ -9,13 +9,6 @@
   const STATES = ['expanded', 'compact', 'hidden'];
   const root = document.documentElement;
   const narrow = matchMedia('(max-width: 1024px)');
-  // Icons follow the link label from /_sidebar.md and the admin model names.
-  const LABEL_ICONS = {
-    Home: 'house', Guides: 'book-open', Updates: 'clock', Tools: 'briefcase', Downloads: 'download', Contribute: 'plus', 'My account': 'user', 'Sign in': 'user', Administration: 'settings', 'API for agents': 'code', Articles: 'file-text', 'API keys': 'key-round', 'Download files': 'folder', 'Logged downloads': 'list', Users: 'users',
-    Inicio: 'house', 'Guías': 'book-open', Actualizaciones: 'clock', Herramientas: 'briefcase', Descargas: 'download',
-    Contribuir: 'plus', 'Mi cuenta': 'user', Ingresar: 'user', 'Administración': 'settings', 'API para agentes': 'code',
-    'Artículos': 'file-text', 'Claves de API': 'key-round', 'Archivos de descarga': 'folder', 'Descargas registradas': 'list', Usuarios: 'users'
-  };
   const tip = document.createElement('div');
   tip.className = 'rail-tip';
   tip.setAttribute('aria-hidden', 'true');
@@ -106,13 +99,6 @@
     if (state === 'hidden' && rail?.contains(document.activeElement)) document.querySelector('.rail-reveal')?.focus();
   }
 
-  function decorate(scope = document) {
-    scope.querySelectorAll('#rail li > a').forEach((link) => {
-      if (link.querySelector(':scope > svg')) return;
-      link.insertAdjacentHTML('afterbegin', athenaIcon(LABEL_ICONS[link.textContent.trim()] || 'circle'));
-    });
-  }
-
   function showTip(event) {
     const item = event.target.closest?.('#rail li > a, #rail .rail-toggle');
     if (!item || root.dataset.rail !== 'compact') return hideTip();
@@ -127,7 +113,6 @@
   setWidth(preferred, false);
 
   document.addEventListener('DOMContentLoaded', () => {
-    decorate();
     document.querySelector('#rail')?.append(handle); // Beside the nav, whose scroll area would clip it.
     document.body.append(tip);
     set(root.dataset.rail, false);
@@ -167,5 +152,5 @@
     // Docsify removes inert from the page when the window crosses its own width limit, just after this event.
     if (inert) requestAnimationFrame(() => { if (inert) { inert = false; setInert(true); } });
   });
-  window.athenaRail = { decorate, set, closeDrawer() { if (narrow.matches) set('hidden', false); } };
+  window.athenaRail = { set, closeDrawer() { if (narrow.matches) set('hidden', false); } };
 })();
