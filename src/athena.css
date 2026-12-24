@@ -32,18 +32,11 @@ html.suite-translating body { visibility: hidden; }
 /* Django's own variables, for the widgets that keep its CSS (django.css). */
 :root {
   --body-fg: var(--foreground); --body-bg: var(--background); --body-quiet-color: var(--muted-foreground);
-  --body-medium-color: var(--muted-foreground); --body-loud-color: var(--foreground); --primary-fg: var(--primary-foreground);
-  --link-fg: var(--link-text); --link-hover-color: var(--foreground); --link-selected-fg: var(--link-text);
+  --body-medium-color: var(--muted-foreground); --primary-fg: var(--primary-foreground);
+  --link-fg: var(--link-text); --link-hover-color: var(--foreground);
   --hairline-color: var(--border); --border-color: var(--input); --darkened-bg: var(--muted); --selected-bg: var(--muted);
-  --selected-row: color-mix(in oklab, var(--primary) 12%, var(--card)); --error-fg: var(--destructive);
-  --button-fg: var(--foreground); --button-bg: var(--card); --button-hover-bg: var(--muted);
-  --default-button-bg: var(--primary); --default-button-hover-bg: var(--primary);
+  --error-fg: var(--destructive); --button-fg: var(--foreground); --button-bg: var(--card); --button-hover-bg: var(--muted);
   --close-button-bg: var(--card); --close-button-hover-bg: var(--muted);
-  --delete-button-bg: var(--destructive); --delete-button-hover-bg: var(--destructive);
-  --object-tools-fg: var(--foreground); --object-tools-bg: var(--card); --object-tools-hover-bg: var(--muted);
-  --message-success-bg: color-mix(in oklab, var(--status-ok) 10%, var(--card));
-  --message-warning-bg: color-mix(in oklab, var(--status-warning) 10%, var(--card));
-  --message-error-bg: color-mix(in oklab, var(--destructive) 10%, var(--card));
   --font-family-primary: var(--font-sans); --font-family-monospace: var(--font-mono);
 }
 
@@ -353,7 +346,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 [aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
 
 /* An image is a button that opens the viewer. */
-.reading-text video { display: block; width: 100%; border-radius: var(--radius); }
+.reading-text video { width: 100%; border-radius: var(--radius); }
 .figure-zoom { display: block; max-width: 100%; cursor: zoom-in; }
 
 /* Article head: actions, facts, topics. The dots are drawn; the one that starts a row is cut off. */
@@ -395,9 +388,9 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* The PDF and the HTML article use the full width of the reader. */
 .pdf-viewer > * + * { margin-top: 8px; }
 .pdf-viewer__meta { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
-.pdf-viewer iframe { display: block; width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.pdf-viewer iframe { width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
 /* The sandboxed frame grows to the height that its bridge reports, and stays hidden until then. */
-.html-article-frame { display: block; width: 100%; height: 240px; background: var(--background); visibility: hidden; }
+.html-article-frame { width: 100%; height: 240px; background: var(--background); visibility: hidden; }
 .html-article-frame.is-ready { visibility: visible; }
 /* A narrow reader: the place of the closed page tree (16 + 44 + 16 px) until the frame has reported its headings. */
 @container page (width < 52rem) { .reading-text:has(> [data-outline="pending"]) > .article-actions { margin-top: 76px; } }
@@ -405,7 +398,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* Image viewer: a modal dialog over the whole window. The image area is dark in both themes, the bar and the foot follow
    the theme (app.js sets data-theme on these parts; color-scheme picks the value of each variable). */
 html:has(.image-viewer[open]) { overflow: hidden; }
-.image-viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; grid-template: "bar bar bar" auto "previous stage next" minmax(0, 1fr) "caption caption caption" auto / 72px minmax(0, 1fr) 72px; background: var(--sidebar); color: var(--foreground); overscroll-behavior: contain; }
+.image-viewer { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; grid-template: "bar bar bar" auto "previous stage next" minmax(0, 1fr) "caption caption caption" auto / 72px minmax(0, 1fr) 72px; background: var(--sidebar); color: var(--foreground); overscroll-behavior: contain; }
 .image-viewer[open] { display: grid; }
 .image-viewer::backdrop { background: transparent; }
 .image-viewer [data-theme="light"] { color-scheme: light; }
@@ -420,21 +413,21 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .image-viewer__prev { grid-area: previous; }
 .image-viewer__next { grid-area: next; }
 .image-viewer__stage { grid-area: stage; display: flex; min-width: 0; min-height: 0; padding-block: 16px; overflow: hidden; touch-action: pinch-zoom; }
-.image-viewer__image { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; cursor: zoom-in; user-select: none; }
+.image-viewer__image { max-height: 100%; margin: auto; object-fit: contain; cursor: zoom-in; user-select: none; }
 .image-viewer__stage.is-loading .image-viewer__image { opacity: 0; }
 .image-viewer__stage:has(.image-viewer__error:not([hidden])) .image-viewer__image { display: none; }
 .image-viewer__error { max-width: 40ch; margin: auto; color: var(--muted-foreground); text-align: center; }
 .image-viewer.is-real .image-viewer__stage { padding: 0; overflow: auto; cursor: grab; touch-action: auto; }
 .image-viewer.is-real .image-viewer__stage.is-dragging { cursor: grabbing; }
 .image-viewer.is-real .image-viewer__image { max-width: none; max-height: none; cursor: inherit; }
-.image-viewer__caption { grid-area: caption; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); color: var(--foreground); text-align: center; text-wrap: pretty; }
+.image-viewer__caption { grid-area: caption; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--card); text-align: center; text-wrap: pretty; }
 @media (width < 48rem) {
   .image-viewer { grid-template: "bar" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
   .image-viewer__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Without its label a button is as narrow as its icon. */
   .image-viewer .btn { min-width: 44px; }
   .image-viewer__stage { padding: 8px; }
-  .image-viewer__foot { grid-area: foot; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+  .image-viewer__foot { grid-area: foot; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); background: var(--card); }
   .image-viewer__next { margin-inline-start: auto; }
   .image-viewer__caption { flex: 1; min-width: 0; padding: 0; border: 0; }
 }
@@ -461,7 +454,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
 @media (width < 48rem) { .bulk-action-bar > output { flex-basis: 100%; } }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
-.list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); box-shadow: inset 1px 0 var(--border); }
+.list-panel .action-cell { position: sticky; right: 0; background: var(--card); box-shadow: inset 1px 0 var(--border); }
 @media (hover: hover) { .list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); } }
 .list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
 .list-panel .wrapping-cell { min-width: 10rem; }
@@ -470,16 +463,16 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .sort-controls > .btn + .sort-priority { margin-inline: 4px; }
 .sort-priority { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
 .state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.state-next { color: var(--muted-foreground); font-weight: 400; }
+.state-next { color: var(--muted-foreground); }
 td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-space: normal; }
-.page-facts :is(a, code) { color: var(--link-text); }
-.page-facts code { color: inherit; font-family: var(--font-mono); font-size: 13px; }
+.page-facts a { color: var(--link-text); }
+.page-facts code { font-size: 13px; }
 /* A menu of links: the filters of a list, the other actions of the editor */
 .menu > summary { list-style: none; }
 .menu:not(.desk-overflow) > summary { justify-content: space-between; max-width: 240px; }
 .menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
 @media (width < 22.5rem) { .list-filters > .filter-field { flex-basis: 100%; } } /* Two in a row cut the values. */
-.menu > [data-popover] { display: grid; gap: 0; width: max-content; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
+.menu > [data-popover] { display: grid; gap: 0; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
 .menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
 .menu [aria-current] { background: color-mix(in oklab, var(--primary) 15%, transparent); }
 @media (forced-colors: active) { .menu [aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; } }
@@ -495,15 +488,14 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 .admin-form > :is(.form-fields, fieldset:not(.form-section)) { max-width: 44rem; }
 .form-fields > .field:has(textarea, .selector, .related-widget-wrapper, [type="file"], [type="checkbox"]), .form-fields > .field-sha256 { grid-column: 1 / -1; }
 /* "form-row" is a hook of article-editor.js and Django's scripts; Django's frame around it goes. */
-.field.form-row { padding: 0; border: 0; overflow: visible; font-size: inherit; }
-.field.form-row[hidden] { display: none; }
+.form-row { border: 0; overflow: visible; }
+.field.form-row { font-size: inherit; }
 .field[data-orientation="horizontal"]:has(> .field-help) { flex-wrap: wrap; }
 .field[data-orientation="horizontal"] > :is(.field-help, .field-errors) { flex: 1 0 100%; }
 .field > .readonly { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
 .field-sha256 > .readonly { font-family: var(--font-mono); }
 .field-help { font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .field .related-widget-wrapper { display: flex; align-items: center; gap: 4px; }
-.field .related-widget-wrapper > select:not([multiple]) { flex: 1; min-width: 0; }
 .form-action-bar { flex-wrap: wrap; }
 @media (width < 48rem) { .form-action-bar:has(> :nth-child(3)) { position: static; } }
 form:has(#id_usable_password input[value="true"]:checked) .unset-password,
@@ -512,9 +504,6 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 /* Django's two-list and date widgets keep their CSS; here are the parts with a fixed color or a variable that the kit uses otherwise. */
 .selector { gap: 8px; }
 .selector-chosen-title, .selector-chosen-title label { background: var(--muted); color: var(--foreground); }
-.selector :is(select, .selector-filter input) { font-size: inherit; }
-.selector .list-footer-display { color: var(--primary-foreground); }
-.selector-add:enabled, .selector-remove:enabled, .selector-chooseall:enabled, .selector-clearall:enabled { opacity: 1; }
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
 .datetimeshortcuts > a { color: var(--link-text); }
 .calendarbox, .clockbox { background: var(--card); }
@@ -545,10 +534,8 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
    wide page the form is in view already, so the page does not move for it. */
 .directory > .card { display: flex; }
 .directory-panel > section { display: grid; gap: 16px; }
-.directory-panel > header > h2 { font-size: 16px; line-height: 24px; }
-.directory-facts { color: var(--muted-foreground); }
+.directory-panel > header > h2 { line-height: 24px; }
 .directory-panel .form-fields > .field:has(#id_username, #id_password1, #id_password2) { grid-column: 1 / -1; }
-.directory-table tbody th { font-weight: 500; }
 /* On the phone a name is as high as its row: room for its focus ring above the edge of the card. */
 @media (width < 48rem), (pointer: coarse) {
   .directory-table tbody tr:nth-last-child(1 of :not([hidden])) > th { padding-block-end: 4px; }
@@ -566,7 +553,6 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .directory-panel:not(:has(input[name="role"][value="admin"]:checked)) :is(.directory-edits, .directory-edit-area:not(:has(.field-errors))) { display: none; }
 .card > .directory-actions { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px; }
 .directory-actions > .directory-delete { color: var(--destructive); }
-.email-unavailable, .email-unavailable > input { width: 100%; }
 @container page (width >= 60rem) {
   .directory { grid-template-columns: minmax(0, 1fr) 360px; }
   .directory-panel { scroll-margin-top: 100dvh; }
@@ -575,14 +561,12 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
   .directory-scroll-hint { display: flex; align-items: center; justify-content: space-between; }
 }
 
-
 /* ---------- Editor ---------- */
 /* The page has the height of the window: the toolbar, two panes that scroll, the image tools. On a phone the page scrolls. */
 .article-desk .work-area { min-height: 640px; }
 .article-desk.popup { --top-bar-height: 0px; }
 .desk-form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .article-desk .work-area .alert { flex: none; width: auto; margin: 8px var(--page-padding); }
-.article-desk .form-row { padding: 0; border: 0; overflow: visible; }
 
 /* Toolbar */
 .desk-title .form-row { display: flex; align-items: center; gap: 12px; }
@@ -600,7 +584,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 @container work-area (width >= 72rem) { .desk-save-state, .desk-save-state:empty { display: inline; min-width: 19ch; text-align: end; } }
 .work-area-tools > .desk-state-button { height: auto; min-height: 32px; font-weight: 400; }
 .desk-overflow > .desk-menu { max-height: min(560px, calc(100dvh - 140px)); min-width: 232px; }
-.desk-menu > hr { margin: 4px 0; border-top: 1px solid var(--border); }
+.desk-menu > hr { margin: 4px 0; }
 .desk-user { padding: 6px 10px; overflow-wrap: anywhere; }
 .desk-menu .desk-danger { color: var(--destructive); }
 
@@ -617,11 +601,10 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-source-field, .desk-source-field > .form-row { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .desk-source-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .desk-source-field .field-errors { order: -1; padding: 8px var(--page-padding); }
-#id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; border-radius: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); tab-size: 4; }
+#id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); }
 #id_body:focus-visible { outline-offset: -2px; }
 .desk-preview-content { flex: 1; min-height: 0; padding: 24px var(--page-padding); overflow: auto; background: var(--background); }
 .desk-preview-content:focus-visible { outline-offset: -2px; }
-.desk-preview-content--html > .reading-text { padding: 0; }
 .desk-image-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 49px; padding: 8px var(--page-padding); border-top: 1px solid var(--border); }
 .desk-image-footer:empty { display: none; }
 .desk-image-footer > .article-image-tools { display: contents; }
@@ -634,7 +617,6 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-dialog > div { top: 24px; translate: -50% 0; max-width: min(576px, calc(100% - 16px)); max-height: calc(100dvh - 48px); }
 .desk-dialog > div > footer { flex-direction: row; justify-content: flex-end; }
 .desk-dialog-body { container: page / inline-size; flex: 1; display: grid; align-content: start; gap: 16px; min-height: 0; margin-inline: -16px; padding: 2px 16px; overflow-y: auto; }
-.desk-detail-panel[hidden] { display: none; }
 .desk-dialog[data-enhanced] .desk-detail-panel > h3 { display: none; }
 .desk-dialog:not([data-enhanced]) .desk-detail-tabs { display: none; }
 .desk-detail-panel, .desk-detail-fields, .share-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -644,16 +626,14 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 }
 .desk-detail-fields > :is(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { align-self: start; }
 .desk-release a { color: var(--link-text); }
-.desk-release[hidden] { display: none; }
 .desk-tool-fields { padding-top: 8px; border-top: 1px solid var(--border); }
 .desk-tool-fields > .desk-detail-fields { margin-top: 8px; }
 /* Share image: the crop that chat apps show (1.91:1), then the link to copy. */
 .share-image { display: grid; justify-items: start; gap: 8px; }
 .share-image-preview { width: min(100%, 360px); aspect-ratio: 1200 / 630; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); }
 .share-image-tools, .share-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.share-image-preview[hidden], .share-image-tools > [hidden], .share-link-row > [hidden] { display: none; }
 .share-link { gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
-.share-link-row > input { flex: 1 1 16rem; min-width: 0; font-family: var(--font-mono); }
+.share-link-row > input { flex: 1 1 16rem; font-family: var(--font-mono); }
 .share-image-status, .share-link-status { color: var(--muted-foreground); font-size: 13px; }
 
 /* Without script the details stand in the page, below the text; with it they stay hidden until they open. */
