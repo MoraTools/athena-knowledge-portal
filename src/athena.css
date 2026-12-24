@@ -5,7 +5,6 @@
 /* In the base layer: elements of the kit with their own rule win. */
 @layer base {
   html { background: var(--background); }
-  body, body * { transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out; }
   :where(a, button, input, select, textarea, summary, [tabindex], [contenteditable]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   /* Django styles these elements without a class; the text of their parent is the right one. */
   li, dt, dd, th, td { font-size: inherit; line-height: inherit; }

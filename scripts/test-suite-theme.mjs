@@ -180,6 +180,7 @@ assert(/suite-i18n\.js[\s\S]*suite\.js[\s\S]*admin-lang\.js[\s\S]*<\/body>/.test
   const kit = read('src/ui-kit/ui-kit.css');
   const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
   for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert(own.has(name) || kit.includes(name + ':') || name === '--rail-drag', 'athena.css: ' + name + ' is not a variable of the kit');
+  assert(!/\*\s*\{[^{}]*\btransition(?:-\w+)*:(?!\s*none)/.test(css), 'athena.css: a transition on every element; with the borders of the kit a theme change then stops a long article for a second');
 }
 const tokenSource = read('src/assets/suite-tokens.css');
 const nonTokenSource = tokenSource.replace(/(?:@media[^{}]*\{)?[^{}]*\{[^{}]*--(?:rail|bg):[^{}]*\}/g, '');
