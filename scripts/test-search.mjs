@@ -344,6 +344,28 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
   context.athenaIcon = athenaIcon;
 }
 
+// Which button copies what. A code block and a link button also have the class of the page button.
+{
+  const pre = { textContent: 'lang code', querySelector: () => ({ textContent: 'code' }) };
+  const kinds = {
+    'code-copy copy-page': ['code', 'Copiar', 'Código copiado'], 'permalink-copy': ['https://athena.test/latest', 'Copiar enlace', 'Enlace copiado'],
+    'copy-page copy-link': ['https://athena.moratechnology.com/s/guide', 'Copiar enlace', 'Enlace copiado'], 'copy-page': ['# Guide\n', 'Copiar página', 'Página copiada']
+  };
+  const { copyWith, fetch } = context;
+  const calls = [];
+  context.location.hash = '#/content/guide';
+  context.copyWith = async (button, getText, ...texts) => { calls.push([await getText(button), ...texts]); };
+  context.fetch = async (url) => ({ ok: url === '/content/guide.md', text: async () => '# Guide\n\n<div class="article-tools"><a>Editar</a></div>\n' });
+  for (const classes of Object.keys(kinds)) {
+    const button = { parentElement: { querySelector: () => ({ href: 'https://athena.test/latest' }) },
+      closest: (selector) => (selector === '.code-block' ? { querySelector: () => pre } : classes.split(' ').some((name) => selector === 'button.' + name) ? button : null) };
+    await handlers.click({ target: button });
+  }
+  assert.deepEqual(calls, Object.values(kinds));
+  Object.assign(context, { copyWith, fetch });
+  context.location.hash = '#/';
+}
+
 // Crumb parents come from the article kind, not from the current section. Round 5 #36: an article's crumbs end at its
 // parent section (the h1 and document.title carry the title), so the title is not repeated in the bar.
 for (const [kind, parent] of [['guide', '#/guides'], ['tool', '#/tools'], ['announcement', '#/updates'], ['release', '#/updates']]) {
@@ -1049,15 +1071,15 @@ assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ co
 // Round 5 #9: Herramientas and Actualizaciones count their items; "resultados" only while the filter has text.
 {
   const querySelector = context.document.querySelector;
-  const card = (text) => ({ dataset: { search: text }, closest: () => null, hidden: false });
+  const card = (text) => ({ dataset: { search: text }, hidden: false });
   const input = { value: '' };
   for (const [updates, single, plural] of [[false, 'herramienta', 'herramientas'], [true, 'actualización', 'actualizaciones']]) {
     const count = { textContent: '' };
     const empty = { hidden: true, querySelector: () => null };
     const cards = [card('Cola de facturas'), card('Monitor de bots')];
-    const list = { matches: (selector) => updates && selector === '.timeline', nextElementSibling: empty,
-      querySelectorAll: (selector) => (selector === '.library-card' ? cards : []) };
-    context.document.querySelector = (selector) => ({ '.markdown-section .library-grid, .markdown-section .timeline': list, '#library-count': count, '#athena-search-input': input })[selector] || null;
+    const list = { matches: (selector) => updates && selector === '.timeline',
+      querySelectorAll: (selector) => (selector === (updates ? '.timeline-post' : '.library-card') ? cards : []) };
+    context.document.querySelector = (selector) => ({ '.markdown-section .library-grid, .markdown-section .timeline': list, '#library-count': count, '.library-empty': empty, '#athena-search-input': input })[selector] || null;
     vm.runInContext(`searchScope = '${updates ? 'update' : 'tool'}'`, context);
     input.value = '';
     context.filterLibrary();
@@ -1073,10 +1095,10 @@ assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ co
   {
     const count = { textContent: '' };
     const meta = { textContent: 'Anuncio Marta Ríos' };
-    const card = { dataset: {}, closest: () => null, hidden: false, querySelectorAll: (selector) => (selector.split(', ').includes('.item-meta') ? [meta] : []) };
-    const list = { matches: (selector) => selector === '.timeline', nextElementSibling: { hidden: true, querySelector: () => null, append() {} },
-      querySelectorAll: (selector) => (selector === '.library-card' ? [card] : []) };
-    context.document.querySelector = (selector) => ({ '.markdown-section .library-grid, .markdown-section .timeline': list, '#library-count': count, '#athena-search-input': input })[selector] || null;
+    const empty = { hidden: true, querySelector: () => null, append() {} };
+    const card = { dataset: {}, hidden: false, querySelectorAll: (selector) => (selector.split(', ').includes('.item-meta') ? [meta] : []) };
+    const list = { matches: (selector) => selector === '.timeline', querySelectorAll: (selector) => (selector === '.timeline-post' ? [card] : []) };
+    context.document.querySelector = (selector) => ({ '.markdown-section .library-grid, .markdown-section .timeline': list, '#library-count': count, '.library-empty': empty, '#athena-search-input': input })[selector] || null;
     vm.runInContext("searchScope = 'update'", context);
     input.value = 'marta';
     context.filterLibrary();

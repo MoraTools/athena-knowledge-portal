@@ -2,7 +2,8 @@
 // t() is only for what it does not reach: text in an article, a text put together with a number or a name, the window title.
 const t = (text) => window.AthenaI18n?.t(text) || text;
 const currentLang = () => document.documentElement.lang || 'es';
-const countLabel = (count, single, plural) => new Intl.NumberFormat(currentLang()).format(count) + ' ' + t(count === 1 ? single : plural);
+const formatNumber = (value) => new Intl.NumberFormat(currentLang()).format(value);
+const countLabel = (count, single, plural) => formatNumber(count) + ' ' + t(count === 1 ? single : plural);
 const formatDate = (value) => new Intl.DateTimeFormat(currentLang(), { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'));
 
 let pageTreeItems = [];
@@ -198,7 +199,6 @@ function buildGuideTopics(section, rows) {
   const rest = tagged.slice(GUIDE_TOP_PILLS).sort(byLabel);
   if (byKey.has('')) rest.push(byKey.get(''));
 
-  const formatCount = (count) => new Intl.NumberFormat(currentLang()).format(count);
   const topicLink = (topic, className, variant, ...children) => {
     topic.link = node('a', { class: 'btn ' + className, 'data-variant': variant, 'data-size': 'sm', href: topic === all ? '#/guides' : '#/guides?id=' + topic.id,
       ...(topic === all && { 'data-all': 'true' }), ...(topic.key && { 'data-topic': 'true' }) }, ...children);
@@ -206,7 +206,7 @@ function buildGuideTopics(section, rows) {
   };
   section.before(node('nav', { class: 'guide-topic-bar', 'aria-label': 'Temas de las guías' },
     node('div', { class: 'guide-topic-pills' }, ...top.map((topic) => topicLink(topic, 'guide-topic-pill', 'outline',
-      node('span', {}, topic.label), node('span', { class: 'topic-count' }, formatCount(topic.count))))),
+      node('span', {}, topic.label), node('span', { class: 'topic-count' }, formatNumber(topic.count))))),
     rest.length && node('details', { class: 'guide-topic-more-menu' },
       node('summary', { class: 'btn disclosure-button', 'data-variant': 'ghost', 'data-size': 'sm' },
         node('span', {}, rest.length + (rest.length === 1 ? ' tema más' : ' temas más')), iconNode('chevron-down', 'span', { class: 'icon' })),
@@ -223,21 +223,41 @@ function updateGuideTopicsLayout() {
   picker.open = layout === 'row';
 }
 
+// Guías, Descargas, Herramientas and Actualizaciones filter their rows as the reader types. The words count only while the
+// chip (searchScope) stands in the search field.
+const filterWords = () => (searchScope ? normalize(document.querySelector('#athena-search-input')?.value) : '');
+
+// Shows the rows that have the words and match, hides the others, and gives the number of rows that show.
+function showRows(rows, words, matches = () => true) {
+  rows.forEach((item) => { item.row.hidden = !item.search.includes(words) || !matches(item); });
+  return rows.filter((item) => !item.row.hidden).length;
+}
+
+// The count of a list, and for a list without a row its message with two ways out: the same words in all of Athena, or no filter.
+function showFilterResult(count, visible, names) {
+  count.textContent = countLabel(visible, ...names);
+  const empty = document.querySelector('.library-empty');
+  empty.hidden = visible > 0;
+  empty.querySelector('.state-actions')?.remove();
+  const query = document.querySelector('#athena-search-input')?.value.trim();
+  if (visible || !query) return;
+  empty.append(node('footer', { class: 'state-actions' },
+    node('a', { class: 'btn', 'data-variant': 'outline', href: buildSearchHash(query, '') }, 'Buscar «' + query + '» en todo Athena'),
+    node('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-clear-filter': '' }, 'Quitar filtro')));
+}
+
+const FILTER_RESULTS = ['resultado', 'resultados']; // Only while a filter is on; a whole list counts its items by their name.
+
 function filterGuides() {
   const library = document.querySelector('.guide-library');
   if (!library) return;
   const state = prepareGuideLibrary(library);
   const { rows, topics, section, heading } = state;
-  const query = normalize(searchScope === 'guide' ? document.querySelector('#athena-search-input')?.value || '' : '');
+  const words = filterWords();
   // A topic link (#/guides?id=<topic>, from the topic bar or an article tag) filters to every guide with that tag.
   const id = getRouteState().params.get('id');
   const topic = topics.find((item) => item.id === id);
-  let visible = 0;
-  rows.forEach(({ row, search, tags }) => {
-    const inTopic = !topic || (topic.key ? tags.has(topic.key) : !tags.size);
-    row.hidden = !inTopic || !search.includes(query);
-    if (!row.hidden) visible += 1;
-  });
+  const visible = showRows(rows, words, ({ tags }) => !topic || (topic.key ? tags.has(topic.key) : !tags.size));
   section.hidden = visible === 0;
   heading.id = topic ? topic.id : 'guide-list-heading';
   section.setAttribute('aria-labelledby', heading.id);
@@ -262,79 +282,51 @@ function filterGuides() {
       heading.scrollIntoView({ block: 'start' });
     }
   }
-  const count = document.querySelector('#guide-count');
-  const empty = document.querySelector('.library-empty');
-  // "resultados" only while a filter is on; the whole list counts its guides.
-  if (count) count.textContent = query || topic ? countLabel(visible, 'resultado', 'resultados') : countLabel(visible, 'guía', 'guías');
-  if (empty) {
-    empty.hidden = visible !== 0;
-    showFilterActions(empty);
-  }
-}
-
-// An empty page filter offers the same words to all of Athena, or the unfiltered page.
-function showFilterActions(empty) {
-  empty.querySelector('.state-actions')?.remove();
-  const query = document.querySelector('#athena-search-input')?.value.trim() || '';
-  if (empty.hidden || !query) return;
-  empty.append(node('footer', { class: 'state-actions' },
-    node('a', { class: 'btn', 'data-variant': 'outline', href: buildSearchHash(query, '') }, 'Buscar «' + query + '» en todo Athena'),
-    node('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-clear-filter': '' }, 'Quitar filtro')));
+  showFilterResult(document.querySelector('#guide-count'), visible, words || topic ? FILTER_RESULTS : ['guía', 'guías']);
 }
 
 function filterDownloads() {
-  if (!document.querySelector('#download-count')) return;
-  queueMeasure(); // updateGuideTopicsLayout: the section row is the Guías phone box (downloads.md).
-  const query = normalize(searchScope === 'download' ? document.querySelector('#athena-search-input')?.value || '' : '');
-  let visible = 0;
-  document.querySelectorAll('.download-section').forEach((block) => {
-    let shown = 0;
-    block.querySelectorAll('.catalog-item').forEach((item) => {
-      item.hidden = Boolean(query && !normalize(item.dataset.search || '').includes(query));
-      if (!item.hidden) shown += 1;
-    });
-    block.hidden = shown === 0;
-    // Versiones anteriores opens when a match is inside it.
-    const archive = block.querySelector('.download-archive');
-    if (archive && query) archive.open = shown > 0;
-    // The section row counts the files the filter shows, like the Guías topics.
-    const jump = document.querySelector(`[data-download-jump="${block.dataset.section}"]`);
-    if (jump) {
-      jump.hidden = !shown;
-      jump.querySelector('.topic-count').textContent = new Intl.NumberFormat(currentLang()).format(shown);
-    }
-    visible += shown;
-  });
   const count = document.querySelector('#download-count');
-  const empty = document.querySelector('.download-empty');
-  if (count) count.textContent = countLabel(visible, 'archivo', 'archivos');
-  if (empty) {
-    empty.hidden = visible !== 0;
-    showFilterActions(empty);
-  }
+  if (!count) return;
+  queueMeasure(); // updateGuideTopicsLayout: the section row is the Guías phone box (downloads.md).
+  const words = filterWords();
+  let total = 0;
+  document.querySelectorAll('.download-section').forEach((section) => {
+    const rows = [...section.querySelectorAll('.catalog-item')].map((row) => ({ row, search: normalize(row.dataset.search) }));
+    const visible = showRows(rows, words);
+    section.hidden = visible === 0;
+    // Versiones anteriores opens when a match is inside it.
+    const archive = section.querySelector('.download-archive');
+    if (archive && words) archive.open = visible > 0;
+    // The section row counts the files the filter shows, like the Guías topics.
+    const jump = document.querySelector(`[data-download-jump="${section.dataset.section}"]`);
+    jump.hidden = visible === 0;
+    jump.querySelector('.topic-count').textContent = formatNumber(visible);
+    total += visible;
+  });
+  showFilterResult(count, total, ['archivo', 'archivos']);
 }
 
-// Herramientas and Actualizaciones: the same page-scope filter and live count as Guías (title, summary, author and tags).
+// Herramientas and Actualizaciones. A card of the time line has no data-search: its words are its texts.
 function filterLibrary() {
   const list = document.querySelector('.markdown-section .library-grid, .markdown-section .timeline');
-  const cards = list ? [...list.querySelectorAll('.library-card')] : [];
   const count = document.querySelector('#library-count');
-  if (!cards.length || !count) return;
+  if (!list || !count) return;
   const updates = list.matches('.timeline');
-  const query = normalize(searchScope === 'tool' || searchScope === 'update' ? document.querySelector('#athena-search-input')?.value || '' : '');
-  let visible = 0;
-  cards.forEach((card) => {
-    const item = card.closest('.timeline-post') || card;
-    const text = card.dataset.search || [...card.querySelectorAll('h2, h3, .post-summary, .item-meta, .tag-list span:not(.sr-only)')].map((node) => node.textContent).join(' ');
-    item.hidden = Boolean(query && !normalize(text).includes(query));
-    if (!item.hidden) visible += 1;
-  });
-  list.querySelectorAll('.timeline-month').forEach((month) => { month.hidden = !month.querySelector('.timeline-post:not([hidden])'); });
-  count.textContent = query ? countLabel(visible, 'resultado', 'resultados')
-    : updates ? countLabel(visible, 'actualización', 'actualizaciones') : countLabel(visible, 'herramienta', 'herramientas');
-  const empty = list.nextElementSibling;
-  empty.hidden = visible !== 0;
-  showFilterActions(empty);
+  const words = filterWords();
+  const rows = [...list.querySelectorAll(updates ? '.timeline-post' : '.library-card')].map((row) => ({
+    row,
+    search: normalize(row.dataset.search
+      || [...row.querySelectorAll('h3, .post-summary, .item-meta, .tag-list span:not(.sr-only)')].map((part) => part.textContent).join(' '))
+  }));
+  showFilterResult(count, showRows(rows, words), words ? FILTER_RESULTS
+    : updates ? ['actualización', 'actualizaciones'] : ['herramienta', 'herramientas']);
+}
+
+function filterPage() {
+  filterGuides();
+  filterDownloads();
+  filterLibrary();
 }
 
 // A table wider than its container is a keyboard stop (athena.css draws the right-edge cue).
@@ -697,7 +689,7 @@ const SEARCH_TYPE_LABELS = { '': 'Todo', guide: 'Guías', tool: 'Herramientas', 
 function labelSearchTypes(select, found) {
   [...select.options].forEach((option) => {
     const label = t(SEARCH_TYPE_LABELS[option.value] ?? option.textContent);
-    option.textContent = found ? label + ' (' + new Intl.NumberFormat(currentLang()).format(found.filter((entry) => matchesSearchType(entry, option.value)).length) + ')' : label;
+    option.textContent = found ? label + ' (' + formatNumber(found.filter((entry) => matchesSearchType(entry, option.value)).length) + ')' : label;
   });
 }
 
@@ -902,7 +894,7 @@ function buildGuideMore(entry, index) {
     node('h2', { id: 'guide-more-title' }, node('span', { lang: currentLang() }, t('Más en') + ' '), node('span', { lang: 'es' }, tag)),
     node('div', { class: 'item-group' }, ...others.map(row)),
     node('p', { class: 'guide-topic-more' }, node('a', { class: 'text-link', href: '#/guides?id=' + guideTopicId(key) },
-      t('Ver las ' + new Intl.NumberFormat(currentLang()).format(guides.length) + ' guías de ' + tag)))));
+      t('Ver las ' + formatNumber(guides.length) + ' guías de ' + tag)))));
 }
 
 // The interface may be English; articles, their titles, excerpts and tags are Spanish. A file row's size · date line, with
@@ -1410,9 +1402,7 @@ function syncView() {
   buildTableSorting();
   markRail();
   syncSearch();
-  filterGuides();
-  filterDownloads();
-  filterLibrary();
+  filterPage();
   // The viewer's "PDF original" heading is a page tree entry.
   buildPdfViewer();
   buildPageTree();
@@ -1540,9 +1530,7 @@ document.addEventListener('click', async (event) => {
   if (event.target.closest('#search-scope')) {
     searchScope = '';
     syncSearch();
-    filterGuides();
-    filterDownloads();
-    filterLibrary();
+    filterPage();
     document.querySelector('#athena-search-input').focus();
   }
   document.querySelectorAll('.crumb-collapse > details[open]').forEach((menu) => { if (!menu.contains(event.target)) menu.open = false; });
@@ -1564,34 +1552,41 @@ document.addEventListener('click', async (event) => {
     }
   }
 
-  const codeButton = event.target.closest('button.code-copy');
-  if (codeButton) {
-    const pre = codeButton.closest('.code-block').querySelector('pre');
-    copyWith(codeButton, async () => (pre.querySelector('code') || pre).textContent, 'Copiar', 'Código copiado');
-    return;
+  for (const [selector, getText, idle, done] of COPY_BUTTONS) {
+    const button = event.target.closest(selector);
+    if (button) return copyWith(button, getText, idle, done);
   }
-  const permalinkButton = event.target.closest('button.permalink-copy');
-  if (permalinkButton) {
-    copyWith(permalinkButton, async () => permalinkButton.parentElement.querySelector('a').href, 'Copiar enlace', 'Enlace copiado');
-    return;
-  }
-  const linkButton = event.target.closest('button.copy-link');
-  if (linkButton) {
-    // /s/<slug> exists for every article: it shows a link preview or redirects to the reader, and reveals nothing else.
-    copyWith(linkButton, async () => location.origin + '/s/' + getRouteState().path.replace(/^\/content\//, ''), 'Copiar enlace', 'Enlace copiado');
-    return;
-  }
-  const copyButton = event.target.closest('button.copy-page');
-  if (!copyButton) return;
-  copyWith(copyButton, async () => {
-    const route = getRouteState().path;
-    // An HTML article copies its saved HTML source, not the reader's marker.
-    const source = document.querySelector('.markdown-section .html-article-frame')?.dataset.source;
-    const response = await fetch(source || (route.endsWith('.md') ? route : route + '.md'));
-    if (!response.ok) throw new Error('Article request failed: ' + response.status);
-    return source ? await response.text() : (await response.text()).replace(/\n*<div class="article-tools">.*<\/div>\n?$/, '\n').replace(/\n*<span class="article-context"[^>]*><\/span>\n?/, '\n').replace(/\n*<p class="article-access">[^<]*<\/p>\n?/, '\n');
-  }, 'Copiar página', 'Página copiada');
 });
+
+const copyPermalink = (button) => button.parentElement.querySelector('a').href;
+// /s/<slug> exists for every article: it shows a link preview or redirects to the reader, and reveals nothing else.
+const copyArticleLink = () => location.origin + '/s/' + getRouteState().path.replace(/^\/content\//, '');
+
+function copyCode(button) {
+  const pre = button.closest('.code-block').querySelector('pre');
+  return (pre.querySelector('code') || pre).textContent;
+}
+
+async function copyArticle() {
+  const route = getRouteState().path;
+  // An HTML article copies its saved HTML source, not the reader's marker.
+  const source = document.querySelector('.markdown-section .html-article-frame')?.dataset.source;
+  const response = await fetch(source || (route.endsWith('.md') ? route : route + '.md'));
+  if (!response.ok) throw new Error('Article request failed: ' + response.status);
+  const text = await response.text();
+  if (source) return text;
+  // Without the lines that the server adds for the reader (views.py article_markdown).
+  return text.replace(/\n*<div class="article-tools">.*<\/div>\n?$/, '\n').replace(/\n*<span class="article-context"[^>]*><\/span>\n?/, '\n')
+    .replace(/\n*<p class="article-access">[^<]*<\/p>\n?/, '\n');
+}
+
+// Each copy button: what it copies, its text, and its message. Every one but the permalink also has the class of the last.
+const COPY_BUTTONS = [
+  ['button.code-copy', copyCode, 'Copiar', 'Código copiado'],
+  ['button.permalink-copy', copyPermalink, 'Copiar enlace', 'Enlace copiado'],
+  ['button.copy-link', copyArticleLink, 'Copiar enlace', 'Enlace copiado'],
+  ['button.copy-page', copyArticle, 'Copiar página', 'Página copiada']
+];
 
 // One copy flow for page, link and code: the button shows "Copiado" and a check icon for 2 s; #copy-status announces it.
 async function copyWith(button, getText, idle, done) {
@@ -1604,7 +1599,7 @@ async function copyWith(button, getText, idle, done) {
   const drawIcon = (html) => { const icon = button.querySelector('.icon'); if (icon) icon.outerHTML = html; };
   const idleIcon = button.querySelector('.icon')?.outerHTML;
   try {
-    await navigator.clipboard.writeText(await getText());
+    await navigator.clipboard.writeText(await getText(button));
     button.classList.add('copied');
     drawIcon(athenaIcon('check'));
     write('Copiado');
@@ -1642,9 +1637,7 @@ document.addEventListener('submit', (event) => {
 
 document.addEventListener('input', (event) => {
   if (!event.target.matches('#athena-search-input')) return;
-  filterGuides();
-  filterDownloads();
-  filterLibrary();
+  filterPage();
   updateSearchHint();
   if (getRouteState().path === '/search') {
     const type = document.querySelector('#athena-search-type')?.value || '';

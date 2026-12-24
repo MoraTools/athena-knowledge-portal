@@ -200,6 +200,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .timeline, .timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .timeline { gap: 24px; }
 .timeline-month > h2::first-letter { text-transform: uppercase; }
+.timeline-month:not(:has(.timeline-post:not([hidden]))) { display: none; } /* The filter hid all its cards. */
 .timeline-post > time { display: block; margin-bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* The filter can hide the last rows: the line ends at the last one that shows. */
 .history-timeline > .timeline-post:not(:has(~ .timeline-post:not([hidden])))::after { display: none; }
