@@ -17,6 +17,27 @@ const normalize = (value) => String(value || '')
   .replace(/\s+/g, ' ')
   .trim();
 
+// One element: its attributes, then its children. A text stays text; an empty text or a missing part adds nothing.
+function node(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  element.append(...children.filter(Boolean));
+  return element;
+}
+
+// The same, or nothing when all its parts are missing.
+const nodeWithContent = (tag, attributes, ...children) => children.some(Boolean) && node(tag, attributes, ...children);
+
+// One element that starts with an icon of the UI kit.
+function iconNode(icon, tag, attributes, ...children) {
+  const element = node(tag, attributes);
+  element.innerHTML = athenaIcon(icon);
+  element.append(...children);
+  return element;
+}
+
+const NEW_TAB = { target: '_blank', rel: 'noreferrer' };
+
 // 'primeros-pasos' places an article on the home (Primeros pasos); it is not a subject, so it is no topic and no chip.
 const PLACEMENT_TAGS = new Set(['primeros-pasos']);
 const isTopicTag = (tag) => Boolean(normalize(tag)) && !PLACEMENT_TAGS.has(normalize(tag));
@@ -97,32 +118,16 @@ function buildPageTree() {
   }
   if (!entries.length) return;
 
-  const nav = document.createElement('nav');
-  nav.className = 'page-tree on-this-page';
-  nav.setAttribute('aria-label', t('En esta página'));
-
-  const details = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.className = 'btn disclosure-button';
-  summary.dataset.variant = 'ghost';
-  summary.textContent = t('En esta página');
+  const title = t('En esta página');
+  const summary = node('summary', { class: 'btn disclosure-button', 'data-variant': 'ghost' }, title);
   summary.insertAdjacentHTML('beforeend', athenaIcon('chevron-down'));
-  const list = document.createElement('ol');
-  list.lang = route === '/api' ? 'en' : 'es';
-
-  entries.forEach((entry) => {
-    const item = document.createElement('li');
-    item.className = 'page-tree__level-' + entry.level;
-    const link = document.createElement('a');
-    link.href = entry.href;
-    link.textContent = entry.text;
-    item.append(link);
-    list.append(item);
-    pageTreeItems.push({ ...entry, link });
+  const list = node('ol', { lang: route === '/api' ? 'en' : 'es' });
+  pageTreeItems = entries.map((entry) => {
+    const link = node('a', { href: entry.href }, entry.text);
+    list.append(node('li', { class: 'page-tree__level-' + entry.level }, link));
+    return { ...entry, link };
   });
-
-  details.append(summary, list);
-  nav.append(details);
+  const nav = node('nav', { class: 'page-tree on-this-page', 'aria-label': title }, node('details', {}, summary, list));
   article.before(nav);
   document.body.classList.add('has-page-tree');
   updatePageTreeLayout();
@@ -361,21 +366,9 @@ function showFilterActions(empty) {
   empty.querySelector('.state-actions')?.remove();
   const query = document.querySelector('#athena-search-input')?.value.trim() || '';
   if (empty.hidden || !query) return;
-  const actions = document.createElement('footer');
-  actions.className = 'state-actions';
-  const search = document.createElement('a');
-  search.className = 'btn';
-  search.dataset.variant = 'outline';
-  search.href = buildSearchHash(query, '');
-  search.textContent = t('Buscar «' + query + '» en todo Athena');
-  const clear = document.createElement('button');
-  clear.type = 'button';
-  clear.className = 'btn';
-  clear.dataset.variant = 'ghost';
-  clear.dataset.clearFilter = '';
-  clear.textContent = t('Quitar filtro');
-  actions.append(search, clear);
-  empty.append(actions);
+  empty.append(node('footer', { class: 'state-actions' },
+    node('a', { class: 'btn', 'data-variant': 'outline', href: buildSearchHash(query, '') }, t('Buscar «' + query + '» en todo Athena')),
+    node('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-clear-filter': '' }, t('Quitar filtro'))));
 }
 
 function filterDownloads() {
@@ -462,8 +455,7 @@ function buildTableSorting() {
       table.classList.add('table');
       let container = table.closest('.table-container');
       if (!container) {
-        container = document.createElement('div');
-        container.className = 'table-container table-scroll-area';
+        container = node('div', { class: 'table-container table-scroll-area' });
         table.replaceWith(container);
         container.append(table);
       }
@@ -494,21 +486,9 @@ function buildTableSorting() {
       header.setAttribute('scope', 'col');
       if (rows.length <= 3) return; // Three rows or fewer can be read at a glance: no sort control.
       header.setAttribute('aria-sort', 'none');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn table-sort';
-      button.dataset.variant = 'ghost';
-      const before = document.createElement('span');
-      const text = document.createElement('span');
-      text.lang = 'es';
-      text.append(...header.childNodes);
-      const after = document.createElement('span');
-      before.className = after.className = 'sr-only';
-      const indicator = document.createElement('span');
-      indicator.className = 'table-sort-direction';
-      indicator.setAttribute('aria-hidden', 'true');
-      indicator.innerHTML = athenaIcon('arrow-up-down');
-      button.append(before, text, after, indicator);
+      const indicator = iconNode('arrow-up-down', 'span', { class: 'table-sort-direction', 'aria-hidden': 'true' });
+      const button = node('button', { type: 'button', class: 'btn table-sort', 'data-variant': 'ghost' },
+        node('span', { class: 'sr-only' }), node('span', { lang: 'es' }, ...header.childNodes), node('span', { class: 'sr-only' }), indicator);
       setSortName(button);
       header.append(button);
       button.addEventListener('click', () => {
@@ -759,25 +739,13 @@ function escapePattern(value) {
   return value.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&');
 }
 
-function appendHighlighted(target, text, terms) {
+// The children of an element: the text, with a <mark> around each term.
+function highlighted(text, terms) {
   const patterns = terms
     .toSorted((left, right) => right.length - left.length)
     .map((term) => Array.from(term, (character) => accentPatterns[character] || escapePattern(character)).join(''));
-  if (!patterns.length) {
-    target.textContent = text;
-    return;
-  }
-  const pattern = new RegExp('(' + patterns.join('|') + ')', 'giu');
-  let lastIndex = 0;
-  let match;
-  while ((match = pattern.exec(text))) {
-    target.append(document.createTextNode(text.slice(lastIndex, match.index)));
-    const mark = document.createElement('mark');
-    mark.textContent = match[0];
-    target.append(mark);
-    lastIndex = match.index + match[0].length;
-  }
-  target.append(document.createTextNode(text.slice(lastIndex)));
+  // Split at a group, the text and the matches take turns.
+  return text.split(new RegExp('(' + patterns.join('|') + ')', 'giu')).map((part, index) => (index % 2 ? node('mark', {}, part) : part));
 }
 
 function searchKindLabel(kind) {
@@ -793,34 +761,12 @@ function searchKindLabel(kind) {
 }
 
 function createSearchState(title, text, ...actions) {
-  const state = document.createElement('section');
-  state.className = 'empty framed';
-  const header = document.createElement('header');
-  const heading = document.createElement('h2');
-  heading.textContent = t(title);
-  const copy = document.createElement('p');
-  copy.textContent = t(text);
-  header.append(heading, copy);
-  state.append(header);
-  if (actions.length) {
-    const row = document.createElement('footer');
-    row.className = 'state-actions';
-    actions.forEach((action) => {
-      action.className = 'btn';
-      action.dataset.variant = 'outline';
-    });
-    row.append(...actions);
-    state.append(row);
-  }
-  return state;
+  return node('section', { class: 'empty framed' },
+    node('header', {}, node('h2', {}, t(title)), node('p', {}, t(text))),
+    nodeWithContent('footer', { class: 'state-actions' }, ...actions));
 }
 
-function stateLink(label, href) {
-  const link = document.createElement('a');
-  link.href = href;
-  link.textContent = t(label);
-  return link;
-}
+const stateLink = (label, href) => node('a', { class: 'btn', 'data-variant': 'outline', href }, t(label));
 
 // Contract 7: a topic chip opens its Guías topic only when a guide in the index has the tag (compared by topic key);
 // any other tag searches Athena. The guide topic keys are built once per loaded index.
@@ -833,103 +779,37 @@ function chipHref(tag, index) {
   return guideTopicKeys.get(index).has(key) ? '#/guides?id=' + guideTopicId(key) : buildSearchHash(tag, '');
 }
 
-// Contract 2 (round 6): after the tag, hidden words say where the chip goes, for screen readers.
-function chipDestination(href) {
-  const words = document.createElement('span');
-  words.className = 'sr-only';
-  words.textContent = t(href.startsWith('#/guides') ? ', tema de Guías' : ', buscar en Athena');
-  return words;
+// After the tag, hidden words say where the chip goes, for screen readers.
+function topicChip(tag, index, className) {
+  const chip = node('a', { class: className, 'data-variant': 'outline', href: chipHref(tag, index) }, node('span', { lang: 'es' }, tag));
+  chip.append(node('span', { class: 'sr-only' }, t(chip.href.startsWith('#/guides') ? ', tema de Guías' : ', buscar en Athena')));
+  return chip;
 }
 
 function createSearchResult(entry, terms, index) {
-  const article = document.createElement('article');
-  article.className = 'item search-result';
-
-  const meta = document.createElement('p');
-  meta.className = 'search-result__meta';
-  const items = metaItems(entry);
-  items[0].className = 'item-meta__kind';
-  meta.append(...items);
-  const tail = document.createElement('p');
-  tail.className = 'search-result__tail';
-  const chips = entry.tags.filter(isTopicTag);
-  if (chips.length) {
-    const tags = document.createElement('span');
-    tags.className = 'tag-list';
-    chips.forEach((value) => {
-      const tag = document.createElement('span');
-      tag.lang = 'es';
-      tag.textContent = value;
-      const badge = entry.kind === 'download' ? tag : document.createElement('a');
-      badge.className = entry.kind === 'download' ? 'badge' : 'badge tag-chip';
-      badge.dataset.variant = 'outline';
-      // Contracts 4 and 7: a chip is a link to its topic or a search; a download's section and file type are no topics.
-      if (entry.kind === 'download') return tags.append(tag);
-      badge.href = chipHref(value, index);
-      badge.append(tag, chipDestination(badge.href));
-      tags.append(badge);
-    });
-    tail.append(tags);
-  }
-
-  const body = document.createElement('section');
-  body.className = 'search-result__body';
-  const title = document.createElement('h2');
-  const titleLink = document.createElement('a');
-  titleLink.href = entry.route;
-  appendHighlighted(titleLink, entry.title, terms);
-  if (entry.kind === 'pdf') {
-    titleLink.target = '_blank';
-    titleLink.rel = 'noreferrer';
-  }
-  title.append(titleLink);
-  title.lang = 'es';
-  const summary = document.createElement('p');
-  summary.className = 'search-result__summary';
-  // A download summary is one fixed interface sentence (contract 6), so it follows the interface language.
-  summary.lang = entry.kind === 'download' ? currentLang() : 'es';
-  appendHighlighted(summary, entry.kind === 'download' ? t(entry.summary) : entry.summary, terms);
-  body.append(title, summary);
-
+  const download = entry.kind === 'download';
+  const meta = metaItems(entry);
+  meta[0].className = 'item-meta__kind';
+  // A chip is a link to its topic or a search; a download's section and file type are no topics.
+  const chips = entry.tags.filter(isTopicTag).map((tag) => (download
+    ? node('span', { class: 'badge', 'data-variant': 'outline', lang: 'es' }, tag) : topicChip(tag, index, 'badge tag-chip')));
   const snippet = findSnippet(entry, terms);
-  if (snippet.text) {
-    const excerpt = document.createElement('p');
-    excerpt.className = 'search-result__excerpt';
-    excerpt.lang = 'es';
-    appendHighlighted(excerpt, snippet.text, terms);
-    body.append(excerpt);
-  }
-  if (snippet.source) {
-    const source = document.createElement('p');
-    source.textContent = snippet.source;
-    body.append(source);
-  }
-
-  const actions = document.createElement('span');
-  actions.className = 'search-result__actions';
-  if (snippet.heading && entry.route.startsWith('#/')) {
-    const section = document.createElement('a');
-    section.className = 'text-link';
-    section.href = entry.route + '?id=' + encodeURIComponent(snippet.heading.id);
-    section.textContent = t('Ir a:') + ' ' + snippet.heading.title;
-    actions.append(section);
-  }
-  if (entry.pdf && entry.kind !== 'pdf') {
-    const pdf = document.createElement('a');
-    pdf.className = 'text-link';
-    pdf.href = entry.pdf;
-    pdf.target = '_blank';
-    pdf.rel = 'noreferrer';
-    pdf.textContent = t('Abrir PDF original');
-    actions.append(pdf);
-  }
-  if (actions.children.length) tail.append(actions);
-
   // One order in every list row: title and summary, chips, then the meta line.
-  article.append(body);
-  if (tail.children.length) article.append(tail);
-  article.append(meta);
-  return article;
+  return node('article', { class: 'item search-result' },
+    node('section', { class: 'search-result__body' },
+      node('h2', { lang: 'es' }, node('a', { href: entry.route, ...(entry.kind === 'pdf' && NEW_TAB) }, ...highlighted(entry.title, terms))),
+      // A download summary is one fixed interface sentence, so it follows the interface language.
+      node('p', { class: 'search-result__summary', lang: download ? currentLang() : 'es' },
+        ...highlighted(download ? t(entry.summary) : entry.summary, terms)),
+      snippet.text && node('p', { class: 'search-result__excerpt', lang: 'es' }, ...highlighted(snippet.text, terms)),
+      snippet.source && node('p', {}, snippet.source)),
+    nodeWithContent('p', { class: 'search-result__tail' },
+      nodeWithContent('span', { class: 'tag-list' }, ...chips),
+      nodeWithContent('span', { class: 'search-result__actions' },
+        snippet.heading && entry.route.startsWith('#/')
+          && node('a', { class: 'text-link', href: entry.route + '?id=' + encodeURIComponent(snippet.heading.id) }, t('Ir a:') + ' ' + snippet.heading.title),
+        entry.pdf && entry.kind !== 'pdf' && node('a', { class: 'text-link', href: entry.pdf, ...NEW_TAB }, t('Abrir PDF original')))),
+    node('p', { class: 'search-result__meta' }, ...meta));
 }
 
 // No results: under a type, the same words in all of Athena first; then the rail sections in rail order.
@@ -942,12 +822,8 @@ function noResultsState(query, type) {
     ...sections.map(([label, href]) => stateLink(label, href)));
   // A missing guide is a reason to contribute: one line to the existing Contribuir page, where the rail offers it.
   if (document.querySelector('#rail a[href="#/content/contributing"]')) {
-    const contribute = document.createElement('p');
-    contribute.className = 'search-contribute';
-    const link = stateLink('Cómo contribuir', '#/content/contributing');
-    link.className = 'text-link';
-    contribute.append(t('¿Falta una guía?') + ' ', link);
-    state.append(contribute);
+    state.append(node('p', { class: 'search-contribute' }, t('¿Falta una guía?') + ' ',
+      node('a', { class: 'text-link', href: '#/content/contributing' }, t('Cómo contribuir'))));
   }
   return state;
 }
@@ -1015,17 +891,13 @@ async function renderSearchPage() {
       results.replaceChildren(noResultsState(query, type));
       return;
     }
-    const list = document.createElement('div');
-    list.className = 'card table-panel item-list';
-    list.append(...matches.map(({ entry }) => createSearchResult(entry, terms, index)));
-    results.replaceChildren(list);
+    results.replaceChildren(node('div', { class: 'card table-panel item-list' },
+      ...matches.map(({ entry }) => createSearchResult(entry, terms, index))));
   } catch {
     if (version !== searchRenderVersion || !results.isConnected) return;
     labelSearchTypes(typeSelect, null);
     count.textContent = '';
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = t('Reintentar');
+    const retry = node('button', { type: 'button', class: 'btn', 'data-variant': 'outline' }, t('Reintentar'));
     // loadSearchIndex forgets a failed request, so this asks the server again. The button goes away, so keyboard
     // focus moves to the result count, a status that announces the outcome.
     retry.addEventListener('click', () => {
@@ -1079,47 +951,24 @@ function buildPdfViewer() {
   const link = [...document.querySelectorAll('.markdown-section .article-pdf a[href]')]
     .reverse().find((item) => item.getAttribute('href').replace(/^#/, '') === src);
   if (!link) return;
-  const viewer = document.createElement('section');
-  viewer.className = 'pdf-viewer';
   // One PDF action, the view's gold primary button, first in the article actions (one place for the actions): the viewer below
   // already opens the file (no "Abrir PDF original"), and the original is the PDF to keep, so the export of this guide
   // (Exportar PDF) leaves the actions. The download attribute gives it the phone word "PDF" (labelArticleActions).
-  const download = document.createElement('a');
-  download.className = 'btn copy-page download-link';
-  download.href = src + '?download=1';
-  download.setAttribute('download', '');
-  download.innerHTML = athenaIcon('download');
-  const label = document.createElement('span');
-  label.textContent = t('Descargar PDF original');
-  download.append(label);
   document.querySelectorAll(`.markdown-section a[href="${route}.pdf"]`).forEach((item) => item.remove());
-  (document.querySelector('.markdown-section .article-actions') || viewer).prepend(download);
-  const frame = document.createElement('iframe');
-  // Page width without the thumbnail pane: Chromium and Edge read view/navpanes, Firefox reads zoom/pagemode.
-  frame.src = src + '#zoom=page-width&pagemode=none&view=FitH&navpanes=0';
+  document.querySelector('.markdown-section .article-actions')?.prepend(iconNode('download', 'a',
+    { class: 'btn copy-page download-link', href: src + '?download=1', download: '' }, node('span', {}, t('Descargar PDF original'))));
   // The server marker may name the file and its size (data-name, data-size).
   const { name, size } = link.dataset;
-  frame.title = name || t('Documento PDF');
-  frame.loading = 'lazy';
   const marker = link.closest('.article-pdf') || link;
   const article = document.querySelector('.markdown-section');
   const head = ':is(h1,.article-meta,.article-access,.article-actions,.page-tree,.pdf-viewer,.article-tools,.article-context)';
-  const text = article && [...article.children].some((node) => node !== marker && !node.matches(head) && node.textContent.trim());
+  const text = article && [...article.children].some((part) => part !== marker && !part.matches(head) && part.textContent.trim());
   // After the guide's own text the attachment is a section of the page: a heading (a page tree entry) and its file line.
-  if (text) {
-    const heading = document.createElement('h2');
-    heading.id = 'pdf-original';
-    heading.textContent = t('PDF original');
-    viewer.append(heading);
-    if (name) {
-      const meta = document.createElement('p');
-      meta.className = 'pdf-viewer__meta secondary-text';
-      meta.textContent = name + (size ? ' · ' + fileSize(Number(size)) : '');
-      viewer.append(meta);
-    }
-  }
-  viewer.append(frame);
-  marker.replaceWith(viewer);
+  marker.replaceWith(node('section', { class: 'pdf-viewer' },
+    text && node('h2', { id: 'pdf-original' }, t('PDF original')),
+    text && name && node('p', { class: 'pdf-viewer__meta secondary-text' }, name + (size ? ' · ' + fileSize(Number(size)) : '')),
+    // Page width without the thumbnail pane: Chromium and Edge read view/navpanes, Firefox reads zoom/pagemode.
+    node('iframe', { src: src + '#zoom=page-width&pagemode=none&view=FitH&navpanes=0', title: name || t('Documento PDF'), loading: 'lazy' })));
   // A PDF-only guide has no text of its own, so it has no page to copy.
   if (article && !text) article.querySelector('.article-actions button.copy-page:not(.copy-link)')?.remove();
 }
@@ -1127,31 +976,12 @@ function buildPdfViewer() {
 // One meta line under the article title, from the reader's search index (drafts are not in it, so they get none).
 // One meta order in the reader (article head and search results): type · author · Actualizado <date>.
 function metaItems(entry) {
-  const kind = document.createElement('span');
-  kind.textContent = searchKindLabel(entry.kind);
-  const items = [kind];
-  if (entry.author) {
-    const author = document.createElement('span');
-    author.lang = 'es';
-    author.textContent = entry.author;
-    items.push(author);
-  }
-  if (Number.isFinite(entry.size)) {
-    const size = document.createElement('span');
-    size.textContent = fileSize(entry.size);
-    items.push(size);
-  }
-  if (entry.date) {
-    const updated = document.createElement('span');
-    const label = document.createElement('span');
-    label.textContent = t('Actualizado');
-    const date = document.createElement('time');
-    date.dateTime = entry.date;
-    date.textContent = formatDate(entry.date);
-    updated.append(label, ' ', date);
-    items.push(updated);
-  }
-  return items;
+  return [
+    node('span', {}, searchKindLabel(entry.kind)),
+    entry.author && node('span', { lang: 'es' }, entry.author),
+    Number.isFinite(entry.size) && node('span', {}, fileSize(entry.size)),
+    entry.date && node('span', {}, node('span', {}, t('Actualizado')), ' ', node('time', { datetime: entry.date }, formatDate(entry.date)))
+  ].filter(Boolean);
 }
 
 async function buildArticleMeta() {
@@ -1171,43 +1001,17 @@ async function buildArticleMeta() {
     delete heading.dataset.meta;
   }
   if (!entry || !heading.isConnected) return;
-  const meta = document.createElement('p');
-  meta.className = 'article-meta page-facts';
-  meta.append(...metaItems(entry));
-  const topicTags = entry.tags.filter(isTopicTag);
-  if (topicTags.length) {
-    // Contract 7: the tag's Guías topic when a guide has the tag, else a search of Athena.
-    const tags = document.createElement('span');
-    tags.className = 'article-meta__tags';
-    topicTags.forEach((tag) => {
-      const link = document.createElement('a');
-      link.className = 'badge';
-      link.dataset.variant = 'outline';
-      link.href = chipHref(tag, index);
-      const chip = document.createElement('span');
-      chip.lang = 'es';
-      chip.textContent = tag;
-      link.append(chip, chipDestination(link.href));
-      tags.append(link);
-    });
-    meta.append(tags);
-  }
+  const meta = node('p', { class: 'article-meta page-facts' }, ...metaItems(entry),
+    nodeWithContent('span', { class: 'article-meta__tags' }, ...entry.tags.filter(isTopicTag).map((tag) => topicChip(tag, index, 'badge'))));
   // Every sync (route, language) rebuilds the line; only the newest one stays.
   heading.parentElement.querySelectorAll(':scope > .article-meta').forEach((old) => old.remove());
   heading.after(meta);
   // Contract 2: a Versión article whose file is in Descargas (signed-in readers) links its file row, beside the other actions.
   const actions = document.querySelector('.markdown-section .article-actions');
   if (entry.download && actions && !actions.querySelector('a[href^="#/downloads"]')) {
-    const link = document.createElement('a');
-    link.className = 'btn copy-page';
-    link.dataset.variant = 'outline';
-    link.href = '#/downloads?id=' + entry.download;
     // A place to go, not a file: the arrow-right navigation icon (the download icon stays on real downloads).
-    link.innerHTML = athenaIcon('arrow-right');
-    const label = document.createElement('span');
-    label.textContent = t('Ver en Descargas');
-    link.append(label);
-    actions.prepend(link);
+    actions.prepend(iconNode('arrow-right', 'a',
+      { class: 'btn copy-page', 'data-variant': 'outline', href: '#/downloads?id=' + entry.download }, node('span', {}, t('Ver en Descargas'))));
     labelArticleActions();
   }
   buildGuideMore(entry, index);
@@ -1225,51 +1029,16 @@ function buildGuideMore(entry, index) {
   const guides = index.filter((item) => item.kind === 'guide' && (item.tags || []).some((value) => isTopicTag(value) && normalize(value) === key));
   const others = guides.filter((item) => item.route !== entry.route).slice(0, 3);
   if (!others.length) return;
+  const row = (other) => node('article', { class: 'item', 'data-variant': 'outline' }, node('section', {},
+    node('h3', {}, node('a', { href: other.route, lang: 'es' }, other.title)),
+    node('p', { lang: 'es' }, other.summary),
+    node('p', { class: 'article-meta page-facts' }, ...metaItems(other).slice(1)))); // The kind (Guía) repeats the block, as on Guías.
   // A complementary region after the body, named by its h2; the server builds Copiar página and the PDF, so it is in neither.
-  const section = document.createElement('aside');
-  section.className = 'guide-more';
-  section.setAttribute('aria-labelledby', 'guide-more-title');
-  const heading = document.createElement('h2');
-  heading.id = 'guide-more-title';
-  const words = document.createElement('span');
-  words.lang = currentLang();
-  words.textContent = t('Más en') + ' ';
-  const topic = document.createElement('span');
-  topic.lang = 'es';
-  topic.textContent = tag;
-  heading.append(words, topic);
-  const list = document.createElement('div');
-  list.className = 'item-group';
-  others.forEach((other) => {
-    const row = document.createElement('article');
-    row.className = 'item';
-    row.dataset.variant = 'outline';
-    const detail = document.createElement('section');
-    const title = document.createElement('a');
-    title.href = other.route;
-    title.lang = 'es';
-    title.textContent = other.title;
-    const name = document.createElement('h3');
-    name.append(title);
-    const summary = document.createElement('p');
-    summary.lang = 'es';
-    summary.textContent = other.summary || '';
-    const meta = document.createElement('p');
-    meta.className = 'article-meta page-facts';
-    meta.append(...metaItems(other).slice(1)); // The kind (Guía) repeats the block, as on Guías.
-    detail.append(name, summary, meta);
-    row.append(detail);
-    list.append(row);
-  });
-  const all = document.createElement('p');
-  all.className = 'guide-topic-more';
-  const link = document.createElement('a');
-  link.className = 'text-link';
-  link.href = '#/guides?id=' + guideTopicId(key);
-  link.textContent = t('Ver las ' + new Intl.NumberFormat(currentLang()).format(guides.length) + ' guías de ' + tag);
-  all.append(link);
-  section.append(heading, list, all);
-  article.append(section);
+  article.append(node('aside', { class: 'guide-more', 'aria-labelledby': 'guide-more-title' },
+    node('h2', { id: 'guide-more-title' }, node('span', { lang: currentLang() }, t('Más en') + ' '), node('span', { lang: 'es' }, tag)),
+    node('div', { class: 'item-group' }, ...others.map(row)),
+    node('p', { class: 'guide-topic-more' }, node('a', { class: 'text-link', href: '#/guides?id=' + guideTopicId(key) },
+      t('Ver las ' + new Intl.NumberFormat(currentLang()).format(guides.length) + ' guías de ' + tag)))));
 }
 
 // The interface may be English; articles, their titles, excerpts and tags are Spanish. A file row's size · date line, with
@@ -1407,18 +1176,19 @@ function watchHtmlStatus(frame) {
 function buildHtmlArticle() {
   const marker = document.querySelector('.markdown-section .html-article[data-src]');
   if (!marker || !marker.dataset.src.startsWith('/article-html/')) return;
-  const frame = document.createElement('iframe');
-  frame.className = 'html-article-frame';
-  frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
-  // Article videos can open full screen. "*" because the sandboxed frame has an opaque origin, which 'src' may not match.
-  frame.allow = 'fullscreen *';
-  frame.setAttribute('allowfullscreen', ''); // Older Firefox reads only this attribute.
-  frame.title = marker.dataset.title || document.querySelector('.markdown-section h1')?.textContent.trim() || 'Athena';
-  frame.dataset.source = marker.dataset.source || '';
-  frame.dataset.outline = 'pending';
-  frame.dataset.status = marker.dataset.src.replace('/article-html/', '/article-status/');
   const params = new URLSearchParams({ theme: document.documentElement.dataset.theme || 'light', lang: currentLang() });
-  frame.src = marker.dataset.src + '?' + params;
+  const frame = node('iframe', {
+    class: 'html-article-frame',
+    sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox',
+    // Article videos can open full screen. "*" because the sandboxed frame has an opaque origin, which 'src' may not match.
+    allow: 'fullscreen *',
+    allowfullscreen: '', // Older Firefox reads only this attribute.
+    title: marker.dataset.title || document.querySelector('.markdown-section h1')?.textContent.trim() || 'Athena',
+    'data-source': marker.dataset.source || '',
+    'data-outline': 'pending',
+    'data-status': marker.dataset.src.replace('/article-html/', '/article-status/'),
+    src: marker.dataset.src + '?' + params
+  });
   // Shown on the first height report, or on load if the document never reports.
   frame.addEventListener('load', () => frame.classList.add('is-ready'));
   marker.replaceWith(frame);
@@ -1458,54 +1228,28 @@ function viewerItems(items) {
 }
 
 function buildViewer() {
-  const node = (tag, className, text) => {
-    const element = document.createElement(tag);
-    element.className = className;
-    if (text) element.textContent = text;
-    return element;
-  };
-  const button = (className, label, icon, text) => {
-    const element = node('button', 'btn ' + className);
-    element.type = 'button';
-    element.dataset.variant = 'outline';
-    if (!text) element.dataset.size = 'icon';
-    if (label) element.setAttribute('aria-label', label);
-    element.innerHTML = athenaIcon(icon) + (text ? '<span class="image-viewer__label">' + text + '</span>' : '');
-    return element;
-  };
   // Spanish source strings; AthenaI18n translates them with the rest of the interface.
+  const tool = (icon, name, attributes, ...children) => iconNode(icon, 'button',
+    { type: 'button', class: 'btn image-viewer__' + name, 'data-variant': 'outline', ...attributes }, ...children);
+  const label = (text) => node('span', { class: 'image-viewer__label' }, text);
   const v = {
-    dialog: node('dialog', 'image-viewer'),
-    counter: node('span', 'image-viewer__counter'),
-    size: button('image-viewer__size', '', 'maximize', 'Tamaño real'),
-    original: node('a', 'btn image-viewer__original'),
-    close: Object.assign(button('image-viewer__close', 'Cerrar', 'x'), { type: 'submit' }),
-    stage: node('div', 'image-viewer__stage'),
-    image: node('img', 'image-viewer__image'),
-    error: node('p', 'image-viewer__error', 'No se pudo cargar la imagen. Use Abrir imagen original.'),
-    prev: button('image-viewer__step image-viewer__prev', 'Imagen anterior', 'chevron-left'),
-    next: button('image-viewer__step image-viewer__next', 'Imagen siguiente', 'chevron-right'),
-    caption: node('p', 'image-viewer__caption'),
+    counter: node('span', { class: 'image-viewer__counter' }),
+    size: tool('maximize', 'size', { 'aria-pressed': 'false' }, label('Tamaño real')),
+    original: iconNode('external-link', 'a',
+      { class: 'btn image-viewer__original', 'data-variant': 'outline', target: '_blank', rel: 'noopener noreferrer' }, label('Abrir imagen original')),
+    close: tool('x', 'close', { type: 'submit', 'data-size': 'icon', 'aria-label': 'Cerrar' }),
+    image: node('img', { class: 'image-viewer__image', draggable: 'false', decoding: 'async' }),
+    error: node('p', { class: 'image-viewer__error', hidden: '' }, 'No se pudo cargar la imagen. Use Abrir imagen original.'),
+    prev: tool('chevron-left', 'step image-viewer__prev', { 'data-size': 'icon', 'aria-label': 'Imagen anterior' }),
+    next: tool('chevron-right', 'step image-viewer__next', { 'data-size': 'icon', 'aria-label': 'Imagen siguiente' }),
+    caption: node('p', { class: 'image-viewer__caption', 'aria-live': 'polite' }),
     items: [], index: 0, frame: null, real: false, drag: null, swipe: null, tap: 0, touchToggle: 0
   };
-  v.dialog.setAttribute('aria-label', 'Visor de imágenes');
-  v.size.setAttribute('aria-pressed', 'false');
-  v.original.target = '_blank';
-  v.original.rel = 'noopener noreferrer';
-  v.original.dataset.variant = 'outline';
-  v.original.innerHTML = athenaIcon('external-link') + '<span class="image-viewer__label">Abrir imagen original</span>';
-  v.image.draggable = false;
-  v.image.decoding = 'async';
-  v.error.hidden = true;
-  v.caption.setAttribute('aria-live', 'polite');
-  v.bar = Object.assign(node('form', 'image-viewer__bar'), { method: 'dialog' });
-  v.bar.append(v.counter, v.size, v.original, v.close);
-  v.stage.append(v.image, v.error);
-  v.foot = node('div', 'image-viewer__foot');
-  v.foot.append(v.prev, v.caption, v.next);
-  v.dialog.append(v.bar, v.stage, v.foot);
+  v.bar = node('form', { class: 'image-viewer__bar', method: 'dialog' }, v.counter, v.size, v.original, v.close);
+  v.stage = node('div', { class: 'image-viewer__stage' }, v.image, v.error);
+  v.foot = node('div', { class: 'image-viewer__foot' }, v.prev, v.caption, v.next);
   // The scrim and the image area are always dark; the bar and the foot follow the Athena theme.
-  v.dialog.dataset.theme = 'dark';
+  v.dialog = node('dialog', { class: 'image-viewer', 'aria-label': 'Visor de imágenes', 'data-theme': 'dark' }, v.bar, v.stage, v.foot);
   document.body.append(v.dialog);
 
   v.prev.addEventListener('click', () => stepViewer(-1));
@@ -1611,7 +1355,7 @@ function renderViewer() {
   if (document.activeElement?.disabled) (v.prev.disabled ? v.next : v.prev).focus();
   v.stage.scrollLeft = v.stage.scrollTop = 0;
   for (const near of [v.items[v.index - 1], v.items[v.index + 1]]) {
-    if (near) document.createElement('img').src = near.src;
+    if (near) node('img', { src: near.src });
   }
 }
 
@@ -1691,12 +1435,9 @@ function placeArticleTools() {
 function labelArticleActions() {
   document.querySelectorAll('.markdown-section .article-actions .copy-page').forEach((button) => {
     if (button.querySelector('.copy-page__short')) return;
-    const word = document.createElement('span');
-    word.className = 'copy-page__short';
-    word.setAttribute('aria-hidden', 'true');
-    word.textContent = t(button.classList.contains('copy-link') ? 'Enlace' : button.hasAttribute('download') ? 'PDF'
-      : String(button.href).includes('#/downloads') ? 'Descargas' : button.tagName === 'A' ? 'Editar' : 'Copiar');
-    button.querySelector('span').before(word);
+    const word = button.classList.contains('copy-link') ? 'Enlace' : button.hasAttribute('download') ? 'PDF'
+      : String(button.href).includes('#/downloads') ? 'Descargas' : button.tagName === 'A' ? 'Editar' : 'Copiar';
+    button.querySelector('span').before(node('span', { class: 'copy-page__short', 'aria-hidden': 'true' }, t(word)));
   });
 }
 
@@ -1715,20 +1456,13 @@ function buildFigureZoom() {
     const em = next?.matches('p') && next.children.length === 1 && next.firstElementChild;
     const caption = em?.tagName === 'EM' && next.textContent.trim() === em.textContent.trim() ? em.textContent.trim() : '';
     const alone = paragraph.children.length === 1 && !paragraph.textContent.trim();
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'figure-zoom';
-    const name = document.createElement('span');
-    name.className = 'sr-only';
+    const name = node('span', { class: 'sr-only' });
     setZoomName(name, img.alt);
+    const button = node('button', { type: 'button', class: 'figure-zoom' }, name);
     img.replaceWith(button);
-    button.append(name, img);
+    button.append(img);
     if (caption && alone) {
-      const figure = document.createElement('figure');
-      const figcaption = document.createElement('figcaption');
-      figcaption.append(em);
-      paragraph.replaceWith(figure);
-      figure.append(button, figcaption);
+      paragraph.replaceWith(node('figure', {}, button, node('figcaption', {}, em)));
       next.remove();
     }
     button.addEventListener('click', () => {
@@ -1749,19 +1483,12 @@ function setZoomName(span, alt) {
 function buildPermalinkCopy() {
   const link = document.querySelector('.markdown-section .download-permalink a');
   if (!link || link.parentElement.querySelector('.permalink-copy')) return;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn permalink-copy';
-  Object.assign(button.dataset, { variant: 'outline', size: 'sm' });
-  button.innerHTML = athenaIcon('copy');
-  const label = document.createElement('span');
-  label.textContent = t('Copiar enlace');
-  button.append(label);
-  link.after(' ', button);
+  link.after(' ', iconNode('copy', 'button', { type: 'button', class: 'btn permalink-copy', 'data-variant': 'outline', 'data-size': 'sm' },
+    node('span', {}, t('Copiar enlace'))));
 }
 
 // "Copiar código python": the language tells the blocks apart in a list of buttons; the visible word comes first.
-const codeCopyName = (button) => t('Copiar código') + (button.dataset.lang ? ' ' + button.dataset.lang : '');
+const codeCopyName = (lang) => t('Copiar código') + (lang ? ' ' + lang : '');
 
 // The server writes file sizes as <data class="file-size" value="<bytes>"> (downloads.md); they follow the interface
 // number format, like the dates. Units as Django's filesizeformat: 1024 per step.
@@ -1779,35 +1506,18 @@ function fileSize(bytes) {
 // Each code block becomes the kit's element: a head row with its language and a 'Copiar' button above the scrolling code.
 function buildCodeCopy() {
   document.querySelectorAll('.markdown-section pre:not(.code-block > pre)').forEach((pre) => {
-    const block = document.createElement('div');
-    block.className = 'code-block';
-    const head = document.createElement('header');
+    const lang = pre.dataset.lang || '';
     pre.classList.add('scrollbar');
     // The scrolling box is the keyboard stop, as in the kit; Docsify puts it on the code inside.
     pre.tabIndex = 0;
     pre.querySelector('code')?.removeAttribute('tabindex');
-    if (pre.dataset.lang) {
-      const lang = document.createElement('span');
-      lang.className = 'code-lang';
-      lang.textContent = pre.dataset.lang;
-      head.append(lang);
-    }
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn copy-page code-copy';
-    button.dataset.variant = 'ghost';
-    button.dataset.size = 'sm';
-    button.dataset.lang = pre.dataset.lang || '';
-    button.setAttribute('aria-label', codeCopyName(button));
-    button.innerHTML = athenaIcon('copy');
-    const label = document.createElement('span');
-    label.textContent = t('Copiar');
-    button.append(label);
-    const actions = document.createElement('div');
-    actions.append(button);
-    head.append(actions);
+    const button = iconNode('copy', 'button', {
+      type: 'button', class: 'btn copy-page code-copy', 'data-variant': 'ghost', 'data-size': 'sm', 'data-lang': lang, 'aria-label': codeCopyName(lang)
+    }, node('span', {}, t('Copiar')));
+    const block = node('div', { class: 'code-block' },
+      node('header', {}, lang && node('span', { class: 'code-lang' }, lang), node('div', {}, button)));
     pre.before(block);
-    block.append(head, pre);
+    block.append(pre);
   });
 }
 
@@ -1891,47 +1601,21 @@ function updateCommand(path) {
   const last = levels.at(-1);
   // The phone back link goes to the nearest level that is a page. The home has no parent page: no back link.
   const parent = path === '/' ? null : (article ? levels : levels.slice(0, -1)).findLast((level) => level.href);
-  const text = (level) => {
-    const node = document.createElement(level.href ? 'a' : 'span');
-    if (level.href) node.href = level.href;
-    node.textContent = t(level.label);
-    return node;
-  };
-  const entry = (node, className = '') => {
-    const item = document.createElement('li');
-    item.className = className;
-    item.append(node);
-    return item;
-  };
-  const chevron = (className) => {
-    const item = document.createElement('li');
-    item.className = className || '';
-    item.setAttribute('aria-hidden', 'true');
-    item.innerHTML = athenaIcon('chevron-right');
-    return item;
-  };
+  const crumb = (level) => node(level.href ? 'a' : 'span', level.href ? { href: level.href } : {}, t(level.label));
+  const chevron = (className) => iconNode('chevron-right', 'li', { class: className, 'aria-hidden': 'true' });
   const items = levels.flatMap((level, index) => {
-    const node = text(level), middle = index > 0 && level !== last ? 'crumb-middle' : '';
+    const link = crumb(level), middle = index > 0 && level !== last ? 'crumb-middle' : '';
     // An article ends at its section, a page the reader is not on: a link, and no current crumb.
-    if (level === last && !article) node.setAttribute('aria-current', 'page');
-    const item = entry(node, level === parent ? (middle + ' breadcrumb-parent').trim() : middle);
+    if (level === last && !article) link.setAttribute('aria-current', 'page');
+    const item = node('li', { class: level === parent ? (middle + ' breadcrumb-parent').trim() : middle }, link);
     return index ? [chevron(middle), item] : [item];
   });
   const middle = levels.slice(1, -1);
   if (middle.length) {
     // Shown instead of the middle levels when the bar is too narrow (fitCommand).
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.className = 'btn';
-    summary.dataset.variant = 'ghost';
-    summary.dataset.size = 'icon';
-    summary.setAttribute('aria-label', t('Mostrar niveles ocultos'));
-    summary.innerHTML = athenaIcon('ellipsis');
-    const menu = document.createElement('div');
-    menu.className = 'crumb-menu';
-    menu.append(...middle.map(text));
-    details.append(summary, menu);
-    items.splice(1, 0, chevron('crumb-collapse'), entry(details, 'crumb-collapse'));
+    const summary = iconNode('ellipsis', 'summary', { class: 'btn', 'data-variant': 'ghost', 'data-size': 'icon', 'aria-label': t('Mostrar niveles ocultos') });
+    items.splice(1, 0, chevron('crumb-collapse'), node('li', { class: 'crumb-collapse' },
+      node('details', {}, summary, node('div', { class: 'crumb-menu' }, ...middle.map(crumb)))));
   }
   box.replaceChildren(...items);
   document.title = (article ? name : t(name)) + ' · Athena';
@@ -2154,7 +1838,7 @@ document.addEventListener('suite:lang', () => {
   document.querySelectorAll('.figure-zoom').forEach((button) => setZoomName(button.firstElementChild, button.querySelector('img').alt));
   // The translator leaves article bodies alone, so the code buttons relabel themselves.
   document.querySelectorAll('.code-copy:not(.copied)').forEach((button) => {
-    button.setAttribute('aria-label', codeCopyName(button));
+    button.setAttribute('aria-label', codeCopyName(button.dataset.lang));
     button.querySelector('span').textContent = t('Copiar');
   });
 });

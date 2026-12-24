@@ -8,6 +8,12 @@ import vm from 'node:vm';
 
 const handlers = {};
 const readerShell = {};
+// As in a browser, an attribute of an element is also its property or its data value.
+const PROPERTY_NAMES = { class: 'className', tabindex: 'tabIndex', datetime: 'dateTime' };
+function reflectAttribute(element, name, value) {
+  if (name.startsWith('data-')) element.dataset[name.slice(5).replace(/-./g, (part) => part[1].toUpperCase())] = value;
+  else if (!name.startsWith('aria-')) element[PROPERTY_NAMES[name] || name] = value;
+}
 let outlineResize;
 let outlineObserved;
 const context = vm.createContext({
@@ -353,7 +359,8 @@ assert.equal(context.commandLevels('/content/private', 'Artículo no disponible'
 {
   const [querySelector, createElement] = [context.document.querySelector, context.document.createElement];
   const node = (tag) => ({ tagName: tag.toUpperCase(), className: '', dataset: {}, attributes: {}, children: [],
-    setAttribute(name, value) { this.attributes[name] = value; }, append(...nodes) { this.children.push(...nodes); } });
+    setAttribute(name, value) { this.attributes[name] = value; reflectAttribute(this, name, value); },
+    append(...nodes) { nodes.forEach((part) => { if (typeof part === 'string') this.textContent = part; else this.children.push(part); }); } });
   let crumbs = [];
   const box = { replaceChildren(...nodes) { crumbs = nodes; }, classList: { remove() {}, toggle() {} }, querySelectorAll: () => [] };
   // athena.css shows only this level on phones.
@@ -484,7 +491,7 @@ class Element {
   get children() { return this.childNodes; }
   get rows() { return this.childNodes.filter((child) => child.tagName === 'TR'); }
   get cells() { return this.childNodes.filter((child) => ['TD', 'TH'].includes(child.tagName)); }
-  setAttribute(name, value) { this.attributes.set(name, value); }
+  setAttribute(name, value) { this.attributes.set(name, value); reflectAttribute(this, name, value); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   removeAttribute(name) { this.attributes.delete(name); if (name === 'tabindex') delete this.tabIndex; }
   get previousElementSibling() {
@@ -709,7 +716,8 @@ context.document.querySelectorAll = () => [];
     ['PDF', button('A', ['copy-page'], 'Exportar PDF', ['download'])], ['Editar', button('A', ['copy-page'], 'Editar artículo')],
     ['Descargas', Object.assign(button('A', ['copy-page'], 'Ver en Descargas'), { href: 'https://athena.test/#/downloads?id=download-file-x' })]];
   context.document.querySelectorAll = (selector) => selector === '.markdown-section .article-actions .copy-page' ? actions.map(([, item]) => item) : [];
-  context.document.createElement = (tag) => ({ tagName: tag.toUpperCase(), attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } });
+  context.document.createElement = (tag) => ({ tagName: tag.toUpperCase(), attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; reflectAttribute(this, name, value); }, append(text) { this.textContent = text; } });
   context.labelArticleActions?.();
   context.labelArticleActions?.();
   for (const [word, item] of actions) {
@@ -991,7 +999,7 @@ assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before 
   const created = [];
   const createElement = context.document.createElement;
   context.document.createElement = (tag) => {
-    const node = { tagName: tag.toUpperCase(), attributes: {}, listeners: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; },
+    const node = { tagName: tag.toUpperCase(), attributes: {}, listeners: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; reflectAttribute(this, name, value); },
       append(...nodes) { this.children.push(...nodes); }, addEventListener(name, handler) { this.listeners[name] = handler; } };
     created.push(node);
     return node;
@@ -1211,7 +1219,6 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
     'A tool tag that a guide has opens the topic; a tool tag with no guide searches.');
   // Search results use the same meta order as the article head.
   const loadedIndex = await vm.runInContext('loadSearchIndex()', context);
-  context.document.createTextNode = (text) => ({ textContent: text });
   const result = context.createSearchResult(context.prepareSearchEntry({ route: '#/content/guide', kind: 'guide', title: 'Guide', summary: 'S',
     author: 'Ana Pérez', date: '2026-11-15', tags: ['RPA', 'primeros-pasos', 'Colas'], text: '', prose: '', headings: [] }), ['guide'], loadedIndex);
   const resultMeta = result.children.find((node) => node.className === 'search-result__meta');
