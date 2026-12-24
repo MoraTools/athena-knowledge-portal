@@ -255,10 +255,7 @@
       const heading = element('h1', { className: 'page-title', textContent: title.value });
       heading.setAttribute('aria-level', '2');  // As the Markdown preview: the editor page has its own h1.
       htmlHead.replaceChildren(heading, metaLine());
-      if (fresh) {
-        preview.classList.add('desk-preview-content--html');
-        preview.replaceChildren(htmlHead, htmlFrame);
-      }
+      if (fresh) preview.replaceChildren(htmlHead, htmlFrame);
       clearTimeout(htmlTimer);
       // Typing waits for a pause; a switch to HTML or a view-only page loads at once.
       if (fresh || !htmlPreviewUrl) loadHtmlPreview();
@@ -325,7 +322,6 @@
       clearTimeout(htmlTimer);
       clearTimeout(heightTimer);
       previewStatus.textContent = '';
-      preview.classList.remove('desk-preview-content--html');
       if (!window.marked || !window.DOMPurify) {
         preview.textContent = 'No se pudo cargar la vista previa. Puede editar y guardar Markdown.';
         return;

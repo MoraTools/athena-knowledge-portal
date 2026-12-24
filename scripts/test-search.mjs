@@ -1412,7 +1412,7 @@ function guidePage(entries) {
     const meta = new Element('p');
     meta.className = 'item-meta';
     const author = new Element('span', entry.author);
-    author.className = 'item-meta__author guide-author';
+    author.className = 'item-meta__author';
     const date = new Element('span');
     date.className = 'item-meta__date';
     const time = new Element('time', entry.date);

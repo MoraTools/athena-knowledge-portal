@@ -658,7 +658,7 @@ class PortalTests(TestCase):
         private = self.client.get('/guides.md').content.decode()
         self.assertIn('href="#/downloads?id=download-file-approved-zip">Ver en Descargas', private)
         # Round 4 #3 (contract 1): the row meta line, without the kind: all rows are guides.
-        self.assertRegex(private, r'<p class="item-meta"><span class="item-meta__author guide-author">Equipo &lt;A&gt;</span>'
+        self.assertRegex(private, r'<p class="item-meta"><span class="item-meta__author">Equipo &lt;A&gt;</span>'
                                   r'<span class="item-meta__date">Actualizado <time datetime="\d{4}-\d{2}-\d{2}">')
         self.assertNotIn('data-guide-view', private)
         self.assertIn('aria-live="polite" aria-atomic="true">1 resultado', private)
