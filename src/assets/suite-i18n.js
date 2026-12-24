@@ -238,7 +238,7 @@
   const t = (text) => document.documentElement.lang === 'en' ? english(text) : text;
   function translateValue(source) {
     const trimmed = source.trim();
-    return trimmed ? source.replace(trimmed, t(trimmed)) : source;
+    return trimmed ? source.replace(trimmed, () => t(trimmed)) : source; // A function: a "$&" that a reader searches for stays as written.
   }
   function translateNode(node) {
     if (!eligible(node.parentElement)) return;
