@@ -11,10 +11,9 @@ from ..ui_files import address, load
 register = template.Library()
 # The icons that scripts draw: athenaIcon('name') and data-icon="name".
 SCRIPT_ICONS = [
-    'arrow-down', 'arrow-right', 'arrow-up', 'arrow-up-down', 'book-open', 'briefcase', 'check', 'chevron-down',
-    'chevron-left', 'chevron-right', 'circle', 'circle-question-mark', 'clock', 'code', 'copy', 'download', 'ellipsis',
-    'external-link', 'file-text', 'folder', 'house', 'info', 'key-round', 'link', 'list', 'maximize', 'pencil', 'plus',
-    'settings', 'trash-2', 'user', 'users', 'x']
+    'arrow-down', 'arrow-right', 'arrow-up', 'arrow-up-down', 'check', 'chevron-down', 'chevron-left', 'chevron-right',
+    'circle-question-mark', 'copy', 'download', 'ellipsis', 'external-link', 'file-text', 'info', 'link', 'list', 'maximize',
+    'pencil', 'plus', 'trash-2', 'x']
 
 
 @register.simple_tag
