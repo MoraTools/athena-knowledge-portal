@@ -1,27 +1,41 @@
 /* Native Markdown or HTML textarea: each pending image has its own replaceable marker. */
 (function () {
+  // Sends a file to the server and returns its answer; share-image.js uses this too. The advice ends the two connection errors.
+  window.athenaUploadFile = async (textarea, file, advice) => {
+    const data = new FormData();
+    data.append('file', file);
+    if (textarea.dataset.imageArticleId) data.append('article_id', textarea.dataset.imageArticleId);
+    const csrf = textarea.form.querySelector('input[name="csrfmiddlewaretoken"]');
+    let response;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        response = await fetch(textarea.dataset.imageUploadUrl, {
+          method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf ? csrf.value : '' }, body: data
+        });
+      } catch (_) {
+        throw new Error(`No se pudo conectar con el servidor. ${advice}`);
+      }
+      if (response.status !== 503 || attempt === 2) break;
+      const seconds = Number(response.headers.get('Retry-After')) || 2;
+      await new Promise(resolve => setTimeout(resolve, Math.min(10, Math.max(1, seconds)) * 1000));
+    }
+    let result;
+    try { result = await response.json(); } catch (_) {
+      throw new Error(`El servidor no respondió. ${advice}`);
+    }
+    if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'No se pudo subir la imagen. Intente de nuevo.');
+    return result;
+  };
+
   function attachArticleImages(textarea) {
     const form = textarea.form;
-    const url = textarea.dataset.imageUploadUrl;
-    if (!form || !url || textarea.disabled || textarea.readOnly) return;
+    if (!form || !textarea.dataset.imageUploadUrl || textarea.disabled || textarea.readOnly) return;
     const tools = document.createElement('div');
     tools.className = 'article-image-tools';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn';
-    button.setAttribute('data-variant', 'outline');
-    button.textContent = 'Insertar imagen';
-    const picker = document.createElement('input');
-    picker.type = 'file';
-    picker.accept = 'image/png,image/jpeg,image/webp,image/gif,video/mp4';
-    picker.multiple = true;
-    picker.hidden = true;
-    const status = document.createElement('span');
-    status.id = 'article-image-status';
-    status.className = 'article-image-status';
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    tools.append(button, picker, status);
+    tools.innerHTML = '<button type="button" class="btn" data-variant="outline">Insertar imagen</button>'
+      + '<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4" multiple hidden>'
+      + '<span id="article-image-status" class="article-image-status" role="status" aria-live="polite"></span>';
+    const [button, picker, status] = tools.children;
     textarea.after(tools);  // The field itself is never moved: a moved field is drawn again and loses the cursor.
     textarea.setAttribute('aria-describedby', [textarea.getAttribute('aria-describedby'), status.id].filter(Boolean).join(' '));
 
@@ -74,28 +88,7 @@
         if (!(allowedTypes.includes(file.type) || knownFile(file)) || !videoFile(file) && file.size > 10 * 1024 * 1024) {
           throw new Error('Use PNG, JPEG, WebP o GIF de hasta 10 MiB.');
         }
-        const data = new FormData();
-        data.append('file', file);
-        if (textarea.dataset.imageArticleId) data.append('article_id', textarea.dataset.imageArticleId);
-        const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]');
-        let response;
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          try {
-            response = await fetch(url, {
-              method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf ? csrf.value : '' }, body: data
-            });
-          } catch (_) {
-            throw new Error('No se pudo conectar con el servidor. Vuelva a insertar la imagen.');
-          }
-          if (response.status !== 503 || attempt === 2) break;
-          const seconds = Number(response.headers.get('Retry-After')) || 2;
-          await new Promise(resolve => setTimeout(resolve, Math.min(10, Math.max(1, seconds)) * 1000));
-        }
-        let result;
-        try { result = await response.json(); } catch (_) {
-          throw new Error('El servidor no respondió. Vuelva a insertar la imagen.');
-        }
-        if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'No se pudo subir la imagen. Intente de nuevo.');
+        const result = await window.athenaUploadFile(textarea, file, 'Vuelva a insertar la imagen.');
         if (!/^\/article-images\/[0-9a-f-]{36}\/$/.test(result.url || '')) throw new Error('La dirección de la imagen no es válida. Intente de nuevo.');
         const position = textarea.value.indexOf(marker);
         // An HTML article gets an <img> tag; the format switch is read when the upload finishes. A video is raw HTML in both.

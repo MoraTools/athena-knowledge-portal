@@ -13,6 +13,11 @@ class Element {
     this.disabled = false;
     this.textContent = '';
   }
+  // The fixed parts are HTML text: one element for each opening tag.
+  set innerHTML(html) {
+    this.children = [...html.matchAll(/<(\w+)([^>]*)>/g)].map(([, tag, attributes]) =>
+      Object.assign(new Element(tag), { accept: attributes.match(/accept="([^"]*)"/)?.[1] }));
+  }
   append(...items) { this.children.push(...items); }
   after(item) { this.tools = item; }
   setAttribute(name, value) { this.attributes[name] = value; }
