@@ -481,6 +481,7 @@ p:has(+ pre), p:has(+ figure), p:has(+ table) { break-after: avoid }  /* A lead-
 pre code { padding: 0 }
 img { max-width: 100%; break-inside: avoid }
 table { border-collapse: collapse; margin: .8em 0 }
+tr { break-inside: avoid }  /* Else one cell stays on the page and the text of the other goes on. */
 th, td { border: .5pt solid var(--border-strong); padding: .3em .5em; text-align: left; vertical-align: top }
 th { font: 600 14px/1.3 Inter, sans-serif }
 blockquote { margin: .8em 0; padding: 0 1em; border-left: 3pt solid var(--border); color: var(--text-muted) }

@@ -1956,6 +1956,17 @@ class ReaderPageTests(TestCase):
         words = self.pdf_words('# T\n\nInicio.\n\n```\n' + '\n'.join(f'larga{i}' for i in range(90)) + '\n```')
         self.assertEqual(next(w[0] for w in words if w[4] == 'larga0'), 1)
 
+    def test_pdf_table_rows_stay_whole(self):
+        # A row that does not fit goes to the next page: no cell stays behind. A row longer than a page keeps all its text.
+        head = '| Dato | Uso |\n|---|---|\n'
+        rows = '\n'.join(f'| inicio{i} {"texto largo " * 14}fin{i} | nota{i} |' for i in range(60))
+        words = self.pdf_words(f'# T\n\n{head}{rows}')
+        page = {word[4]: word[0] for word in words}
+        self.assertGreater(page['fin59'], 2)
+        self.assertEqual([i for i in range(60) if len({page[f'{part}{i}'] for part in ('inicio', 'fin', 'nota')}) > 1], [])
+        words = self.pdf_words(f'# T\n\n{head}| {" ".join(f"palabra{i}" for i in range(1500))} | x |')
+        self.assertEqual(sum(word[4].startswith('palabra') for word in words), 1500)
+
     def test_pdf_export_has_the_reader_meta_line_and_address(self):
         from weasyprint import HTML
         article = Article(title='Guía', slug='guia', author='Ana & Co', published=True, body='# Guía\n\nTexto `x`\n\n## Parte',
