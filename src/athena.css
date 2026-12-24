@@ -459,7 +459,13 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .list-tools > .filter-row { flex: 1 1 auto; }
 .list-search { display: flex; gap: 8px; min-width: 0; max-width: 440px; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
-@media (width < 48rem) { .bulk-action-bar > output { flex-basis: 100%; } }
+/* Focus and keyboard scrolling stop 16px above the bar: its padding and line (17px) and its buttons (1.75rem, 44px for touch); the phone also has the count above them (1.25rem and 8px). */
+html:has(.bulk-action-bar:not([hidden])) { scroll-padding-bottom: calc(1.75rem + 33px); }
+@media (max-width: 48rem), (pointer: coarse) { html:has(.bulk-action-bar:not([hidden])) { scroll-padding-bottom: 77px; } }
+@media (width < 48rem) {
+  html:has(.bulk-action-bar:not([hidden])) { scroll-padding-bottom: calc(1.25rem + 85px); }
+  .bulk-action-bar > output { flex-basis: 100%; }
+}
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
 .list-panel .action-cell { position: sticky; right: 0; padding-inline: 8px; background: var(--card); box-shadow: inset 1px 0 var(--border); }
 @media (hover: hover) { .list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); } }
