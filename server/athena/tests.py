@@ -18,6 +18,7 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.http import FileResponse
+from django.templatetags.static import static
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
@@ -1232,7 +1233,7 @@ class PortalTests(TestCase):
         self.assertNotContains(response, '›</span>')
         # The reader's Ctrl K chip, and the static script that gives the shortcut (no inline script: the CSP stays).
         self.assertContains(response, '<span class="search-shortcut" data-align="end" aria-hidden="true"><kbd class="kbd">Ctrl K</kbd></span>', html=False)
-        self.assertContains(response, '<script src="/static/athena/account-command.js"></script>', html=False)
+        self.assertContains(response, f'<script src="{static("athena/account-command.js")}"></script>', html=False)
         self.assertNotRegex(response.content.decode(), r'<script>|<script [^>]*>[^<]')
         for field, label in [('old_password', 'Contraseña actual'), ('new_password1', 'Contraseña nueva'),
                              ('new_password2', 'Repita la contraseña nueva')]:

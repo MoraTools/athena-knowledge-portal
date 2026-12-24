@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from . import ui_files
@@ -116,6 +117,20 @@ class UiFileTests(TestCase):
                 self.assertEqual(re.findall(r'<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"', page),
                                  [ui_files.address(name) for name in ['django.css', 'ui-kit/ui-kit.css', 'athena.css']])
                 self.assertNotIn('icons.svg', page)  # {% icon %} draws in the page.
+                self.assertNotRegex(page, r'/static/athena/[a-z-]+\.js"')  # Always with the hash.
+
+    def test_own_scripts_have_their_hash_in_the_address(self):
+        address = static('athena/article-editor.js')
+        self.assertRegex(address, r'^/static/athena/article-editor\.js\?[0-9a-f]{12}$')
+        self.assertEqual(static('admin/js/core.js'), '/static/admin/js/core.js')
+        self.client.force_login(self.root)
+        self.assertContains(self.client.get('/admin/athena/article/add/'), f'<script src="{address}"></script>')
+        changed = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'changed.js'
+        changed.write_text('changed')
+        self.addCleanup(ui_files.script_hash.cache_clear)
+        ui_files.script_hash.cache_clear()
+        with patch.object(ui_files.finders, 'find', return_value=str(changed)):
+            self.assertNotEqual(static('athena/article-editor.js'), address)
 
     def test_scripts_name_only_icons_that_the_page_holds(self):
         places = ['src/*.js', 'src/assets/*.js', 'server/athena/static/athena/*.js', 'server/athena/templates/*.md', 'server/athena/views.py']

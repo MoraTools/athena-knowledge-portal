@@ -8,9 +8,11 @@ import mimetypes
 import posixpath
 import re
 from functools import lru_cache
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
+from django.contrib.staticfiles.storage import StaticFilesStorage
 from django.http import HttpResponse
 from django.views.decorators.http import require_safe
 
@@ -64,3 +66,16 @@ def serve(request, digest, path):
         return HttpResponse(status=404, headers={'Cache-Control': 'no-store'})
     return HttpResponse(files[path], content_type=mimetypes.guess_type(path)[0] or 'text/plain',
                         headers={'Cache-Control': 'public, max-age=31536000, immutable'})
+
+
+@lru_cache(maxsize=None)
+def script_hash(name):
+    return hashlib.sha256(Path(finders.find(name)).read_bytes()).hexdigest()[:12]
+
+
+class StaticFiles(StaticFilesStorage):
+    """Athena's own scripts, /static/athena/*.js, get their content hash in the address. The web server sends no lifetime for
+    them, so a browser keeps one for a tenth of its age: a new page would run the old script for a day or more."""
+
+    def url(self, name):
+        return super().url(name) + (f'?{script_hash(name)}' if name.startswith('athena/') else '')
