@@ -855,7 +855,7 @@ assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before 
   const css = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8').match(/Reader lists -+ \*\/([\s\S]*?)\/\* -+ Article/)[1];
   // One quiet meta line in every list; its separators are drawn, so a wrapped line never starts with one.
   assert.match(css, /\.item-meta, \.search-result__meta \{[^}]*flex-wrap: wrap;[^}]*clip-path: inset[^}]*color: var\(--muted-foreground\);[^}]*font-variant-numeric: tabular-nums/);
-  assert.match(css, /:is\(\.item-meta, \.search-result__meta\) > ::before \{ content: "·"/);
+  assert.match(css, /\.item-meta > ::before, \.search-result__meta > ::before \{ content: "·"/);
   // The Guías page lists only guides, so its rows drop the kind; home rows and search results keep it.
   assert.match(css, /\.guide-library \.item-meta__kind \{ display: none; \}/);
   assert.doesNotMatch(css, /(^|[},])\s*\.item-meta__kind \{ display: none/);
@@ -1043,7 +1043,7 @@ assert.doesNotMatch(articleCss, /\.table-container[^{]*\{[^}]*mask/, 'No reader 
   assert.match(indexHtml, /<span class="access-label secondary-text">\{% if user\.is_authenticated %\}Sesión iniciada\{% else %\}Biblioteca pública\{% endif %\}<\/span>/);
 }
 // Round 6 #8: the phone article head is tighter and its title fills the column; the action row keeps its place.
-assert.match(articleCss, /@container page \(width < 36rem\) \{ \.reading-text > :is\(h1, \.page-title\) \{ font-size: 32px; line-height: 38px; text-wrap: pretty; \} \}/);
+assert.match(articleCss, /@container page \(width < 36rem\) \{ \.reading-text > h1, \.reading-text > \.page-title \{ font-size: 32px; line-height: 38px; text-wrap: pretty; \} \}/);
 // Round 6 #26: page tree sections in text colour, weight 500; subsections stay muted under the indent.
 assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ color: var\(--foreground\); \}/);
 // Round 5 #9: Herramientas and Actualizaciones count their items; "resultados" only while the filter has text.
@@ -1097,7 +1097,7 @@ assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ co
   assert.match(downloadsMd, /\{% if key == 'previous' %\}<h3>\{\{ group\.grouper \}\}<\/h3>\{% endif %\}/);
 }
 // Round 5 #13: at 360 px and below the article h1 is 28/34; nothing else in the phone head changes.
-assert.match(articleCss, /@container page \(width < 20rem\) \{ \.reading-text > :is\(h1, \.page-title\) \{ font-size: 28px; line-height: 34px; \} \}/);
+assert.match(articleCss, /@container page \(width < 20rem\) \{ \.reading-text > h1, \.reading-text > \.page-title \{ font-size: 28px; line-height: 34px; \} \}/);
 // Round 5 #7 (regression of round 4 #22): the right-edge cue is the round 4 width (a 48 px cover, opaque over its right half,
 // so a table that does not scroll shows no cue, #30) with a stronger 24 px shadow; table headers are 12 px.
 {

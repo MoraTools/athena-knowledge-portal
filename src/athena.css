@@ -1,5 +1,7 @@
 /* What is special to Athena, on the variables of the UI kit (src/ui-kit). The last stylesheet of every page and without a
-   layer, so a rule here wins over the elements of the kit. No color literal; do not copy or correct a rule of the kit. */
+   layer, so a rule here wins over the elements of the kit. No color literal; do not copy or correct a rule of the kit.
+   A selector does not end in :is() with a list where it would meet every element of a page: a browser looks up a rule by
+   the last tag or class, and tries one without them on each element. */
 
 /* ---------- Shell ---------- */
 /* In the base layer: elements of the kit with their own rule win. */
@@ -11,18 +13,18 @@
   li { list-style-type: inherit; }
   label { color: inherit; }
   p { line-height: inherit; }
-  :is(h3, h4, h5, blockquote, code, pre, code strong) { color: inherit; }
+  h3, h4, h5, blockquote, code, pre, code strong { color: inherit; }
   h5 { letter-spacing: normal; text-transform: none; }
   blockquote { font-size: inherit; }
   dt { font-weight: inherit; }
   textarea { max-height: none; }
   ::placeholder { color: var(--muted-foreground); }
-  tr:nth-child(n) { background: none; }
+  tr { background: none; }
   thead th { border: 0; background: none; color: inherit; text-transform: none; }
 }
-* { caret-color: var(--link-text); }
+:root { caret-color: var(--link-text); }
 ::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
-:is(h1, h2, h3, h4), .reading-text { overflow-wrap: anywhere; } /* A long name of a file or a bot breaks instead of leaving a narrow window. */
+h1, h2, h3, h4, .reading-text { overflow-wrap: anywhere; } /* A long name of a file or a bot breaks instead of leaving a narrow window. */
 @media (prefers-reduced-motion: reduce) { body, body * { transition: none !important; } }
 /* boot.js: no Spanish text shows before suite-i18n.js has translated the page. */
 html.suite-translating body { visibility: hidden; }
@@ -173,7 +175,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 
 /* One line of facts: kind, author, date. A row that wraps never starts with the separator: it is cut off at the left edge. */
 .item-meta, .search-result__meta { --separator: 16px; display: flex; flex-wrap: wrap; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(0 0 0 var(--separator)); color: var(--muted-foreground); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
-:is(.item-meta, .search-result__meta) > ::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
+.item-meta > ::before, .search-result__meta > ::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
 .item > .search-result__tail { flex-basis: 100%; }
 .item > :is(.item-meta, .search-result__meta) { flex-basis: calc(100% + var(--separator)); }
@@ -217,7 +219,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* Descargas */
 .catalog-item > section { gap: 2px; }
 .catalog-item strong { font-weight: 500; }
-.catalog-item :is(small, code) { color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
+.catalog-item small, .catalog-item code { color: var(--muted-foreground); font-size: 12px; line-height: 16px; }
 .catalog-item small { font-variant-numeric: tabular-nums; }
 .catalog-item .release-notes { white-space: nowrap; }
 .download-permalink { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 12px 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
@@ -274,26 +276,26 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .reading-text { --measure: 70ch; max-width: none; font-size: 17px; }
 .reading-text > :where(:not(.table-container, .pdf-viewer, .html-article-frame)) { max-width: min(var(--measure), 100%); }
 /* The sizes of the kit are for 14 px text. */
-.reading-text > :is(h1, .page-title) { font-size: 40px; line-height: 46px; }
+.reading-text > h1, .reading-text > .page-title { font-size: 40px; line-height: 46px; }
 .reading-text h2 { font: 600 30px/36px var(--font-page-title); font-variant-numeric: lining-nums; }
-.reading-text :is(h3, h4, h5, h6) { font-size: 18px; font-weight: 600; line-height: 24px; }
+.reading-text h3, .reading-text h4, .reading-text h5, .reading-text h6 { font-size: 18px; font-weight: 600; line-height: 24px; }
 .reading-text h4 { font-size: 20px; line-height: 28px; }
-.reading-text :is(h5, h6) { font-size: 16px; }
-.reading-text > :is(h4, h5, h6) { margin-top: 24px; }
+.reading-text h5, .reading-text h6 { font-size: 16px; }
+.reading-text > h4, .reading-text > h5, .reading-text > h6 { margin-top: 24px; }
 .reading-text > :is(h4, h5, h6) + * { margin-top: 8px; }
 /* A details element that an author wrote. */
 @media (width < 48rem), (pointer: coarse) { .reading-text > details > summary { padding-block: 8px; } }
-@container page (width < 36rem) { .reading-text > :is(h1, .page-title) { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
-@container page (width < 20rem) { .reading-text > :is(h1, .page-title) { font-size: 28px; line-height: 34px; } }
+@container page (width < 36rem) { .reading-text > h1, .reading-text > .page-title { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
+@container page (width < 20rem) { .reading-text > h1, .reading-text > .page-title { font-size: 28px; line-height: 34px; } }
 
 /* A wide code block or table in a list scrolls in itself, not the page. */
-.reading-text :is(ul, ol) { grid-template-columns: minmax(0, 1fr); }
+.reading-text ul, .reading-text ol { grid-template-columns: minmax(0, 1fr); }
 /* Parts inside a list, a quote or a notice, which the kit does not style. */
 .reading-text :is(li, blockquote, .callout) > * + * { margin-top: 8px; }
-.reading-text li > :is(ul, ol) { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
+.reading-text li > ul, .reading-text li > ol { display: grid; gap: 6px; margin-top: 6px; padding-inline-start: 20px; }
 .reading-text li > ul { list-style: circle; }
 .reading-text :is(li, blockquote, .callout) > ol { list-style: decimal; }
-.reading-text :is(blockquote, .callout) > :is(ul, ol) { padding-inline-start: 20px; }
+.reading-text :is(blockquote, .callout) > ul, .reading-text :is(blockquote, .callout) > ol { padding-inline-start: 20px; }
 .reading-text :is(blockquote, .callout) > ul { list-style: disc; }
 .reading-text > :not(.page-tree, .guide-more, .article-meta, .article-actions) a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
 .reading-text > hr { margin-block: 32px; }
@@ -308,15 +310,15 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 
 /* Quotes, and the notices that Docsify writes for "!>", "?>" and "> [!NOTE]": the look of the kit's alert without its markup. */
 .reading-text blockquote { padding-inline-start: 16px; border-inline-start: 2px solid var(--input); }
-.reading-text > :is(.callout, blockquote:first-child:has(+ h1)) {
+.reading-text > .callout, .reading-text > blockquote:first-child:has(+ h1) {
   --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
   position: relative; padding: 12px 16px 12px 44px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card);
 }
-.reading-text > :is(.important, .warning, .caution, blockquote:first-child:has(+ h1)) {
+.reading-text > .important, .reading-text > .warning, .reading-text > .caution, .reading-text > blockquote:first-child:has(+ h1) {
   --notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E");
   --notice-color: var(--status-warning);
 }
-.reading-text > :is(.callout, blockquote:first-child:has(+ h1))::before {
+.reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before {
   content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
   background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
 }
@@ -335,14 +337,14 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   background: linear-gradient(to left, var(--background) 50%, transparent) right / 48px 100% no-repeat local, linear-gradient(to left, color-mix(in oklab, var(--foreground) 24%, transparent), transparent) right / 24px 100% no-repeat scroll;
 }
 .reading-text .table { font-size: inherit; line-height: inherit; }
-.reading-text .table :is(th, td) { white-space: normal; vertical-align: top; overflow-wrap: break-word; }
+.reading-text .table th, .reading-text .table td { white-space: normal; vertical-align: top; overflow-wrap: break-word; }
 .reading-text .table th { vertical-align: middle; }
 .reading-text th[align="right"] { text-align: end; }
 .reading-text th[align="center"] { text-align: center; }
 .reading-text .table code { overflow-wrap: normal; white-space: nowrap; }
 .reading-text td[data-width="long"] { min-width: 30ch; }
-.reading-text td[data-width="text"] { min-width: 14ch; }
-@container page (width < 36rem) { .reading-text td[data-width="text"] { min-width: 0; } }
+.reading-text td[data-width="text"] { min-width: var(--text-column, 14ch); }
+@container page (width < 36rem) { .reading-text { --text-column: 0; } } /* Asked once for the article, not for each cell. */
 /* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
 .table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
 .table-sort > [lang] { flex: 1; }
@@ -440,7 +442,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 /* High contrast: a pressed button that differs only by its fill, and an icon that is a mask over a color. */
 @media (forced-colors: active) {
   .image-viewer__size[aria-pressed="true"] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .reading-text > :is(.callout, blockquote:first-child:has(+ h1))::before { background: CanvasText; }
+  .reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before { background: CanvasText; }
 }
 
 @media print {
@@ -512,7 +514,7 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .selector-chosen-title, .selector-chosen-title label { background: var(--muted); color: var(--foreground); }
 .selector :is(select, .selector-filter input) { font-size: inherit; }
 .selector .list-footer-display { color: var(--primary-foreground); }
-:is(.selector-add, .selector-remove, .selector-chooseall, .selector-clearall):enabled { opacity: 1; }
+.selector-add:enabled, .selector-remove:enabled, .selector-chooseall:enabled, .selector-clearall:enabled { opacity: 1; }
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
 .datetimeshortcuts > a { color: var(--link-text); }
 .calendarbox, .clockbox { background: var(--card); }
