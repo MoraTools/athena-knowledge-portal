@@ -842,20 +842,20 @@ assert.equal(recordsContainer.getAttribute('aria-label'), null);
 // The right-edge cue is a scroll-shadow background, so no mask clips the focus ring or fades the last column.
 const articleCss = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
 // Phone topic targets (round 4 #7): the finger area of the kit is 44 px (a.badge::after); 24 px between two rows of 20 px topics, so they do not overlap.
-assert.match(articleCss, /@media \(width < 48rem\), \(pointer: coarse\) \{ \.article-meta > \.article-meta__tags \{ row-gap: 24px; \} \}/);
+assert.match(articleCss, /@media \(width < 48rem\), \(pointer: coarse\) \{[\s\S]*\.tag-list, \.article-meta__tags \{ row-gap: 24px; \}/);
 // The article action row starts at the h1 edge on every article type (round 4 #4): the kit's .page-actions, not moved to the end.
 assert.match(context.window.$docsify.plugins[0].toString(), /class="article-actions page-actions"/);
 assert.doesNotMatch(articleCss, /article-actions \{[^}]*(?:flex-end|justify-content)/);
 // The sort button holds its absolute visually hidden name parts, so they stay in the table scroll box (round 5 check: page overflow).
 assert.match(articleCss, /^\.table-sort \{ position: relative;/m);
 // Round 4 #3: list rows use the article meta voice: mono 13 px, tabular figures, the same " · " separators.
-assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before \{ content: "·"; content: "·" \/ "";/);
+assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::before \{ content: "·"; content: "·" \/ "";/);
 // The reader lists on the UI kit: only what the kit does not have is in athena.css.
 {
   const css = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8').match(/Reader lists -+ \*\/([\s\S]*?)\/\* -+ Article/)[1];
   // One quiet meta line in every list; its separators are drawn, so a wrapped line never starts with one.
   assert.match(css, /\.item-meta, \.search-result__meta \{[^}]*flex-wrap: wrap;[^}]*clip-path: inset[^}]*color: var\(--muted-foreground\);[^}]*font-variant-numeric: tabular-nums/);
-  assert.match(css, /\.item-meta > ::before, \.search-result__meta > ::before \{ content: "·"/);
+  assert.match(css, /\.item-meta > span::before, \.search-result__meta > span::before[^{]*\{ content: "·"/);
   // The Guías page lists only guides, so its rows drop the kind; home rows and search results keep it.
   assert.match(css, /\.guide-library \.item-meta__kind \{ display: none; \}/);
   assert.doesNotMatch(css, /(^|[},])\s*\.item-meta__kind \{ display: none/);
@@ -873,7 +873,7 @@ assert.match(articleCss, /\.article-meta > :not\(\.article-meta__tags\)::before 
   // The finger area of a tag is the kit's 44 px (a.badge::after): 24 px between two rows of 20 px tags, so they do not overlap.
   const kit = readFileSync(new URL('../src/ui-kit/ui-kit.css', import.meta.url), 'utf8');
   assert.match(kit, /a\.badge::after\{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;/);
-  assert.match(css, /@media \(width < 48rem\), \(pointer: coarse\) \{[\s\S]*\.tag-list \{ row-gap: 24px; \}/);
+  assert.match(css, /@media \(width < 48rem\), \(pointer: coarse\) \{[\s\S]*\.tag-list, \.article-meta__tags \{ row-gap: 24px; \}/);
 }
 // Round 4 #37: no results offer the rail sections in rail order and, under a type, the same words in all of Athena.
 {

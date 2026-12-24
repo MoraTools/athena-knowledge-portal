@@ -23,7 +23,7 @@
   thead th { border: 0; background: none; color: inherit; text-transform: none; }
 }
 :root { caret-color: var(--link-text); }
-::selection { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
+::selection, .search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
 h1, h2, h3, h4, .reading-text { overflow-wrap: anywhere; } /* A long name of a file or a bot breaks instead of leaving a narrow window. */
 @media (prefers-reduced-motion: reduce) { body, body * { transition: none !important; } }
 /* boot.js: no Spanish text shows before suite-i18n.js has translated the page. */
@@ -129,13 +129,14 @@ html[data-theme="light"] .athena-statue { filter: brightness(1.25) invert(1); mi
 .sign-in-app-name small { color: var(--muted-foreground); font: 500 11px/16px var(--font-sans); letter-spacing: .06em; }
 .public-entry { display: grid; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border); }
 .password-form { display: grid; gap: 16px; max-width: 40rem; }
-.field-help { color: var(--muted-foreground); }
-.field-help ul { padding-inline-start: 20px; list-style: disc; }
+.field-help { color: var(--muted-foreground); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.field-help ul, .object-list ul { padding-inline-start: 20px; list-style: disc; }
 .field-errors { color: var(--destructive); }
 
 /* ---------- Reader lists ---------- */
-/* Docsify renders a page into one <article>: its parts stand in the grid of the kit's page. */
-.markdown-section:not(.reading-text) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* One column that a long word or a wide table does not make wider. Docsify renders a page into one <article>
+   (.markdown-section): its parts stand in the grid of the kit's page. */
+.markdown-section:not(.reading-text), .account-grid, .admin-form, .key-created, .desk-detail-panel, .desk-detail-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .boot-status { color: var(--muted-foreground); }
 /* Docsify's loading line has the class of the kit's progress bar: it is a line at the top of the window. */
 body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0; border-top: 2px solid var(--primary-edge); border-radius: 0; transition: width 200ms, opacity 400ms; }
@@ -143,7 +144,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* The count comes with the results: its line is there before. */
 #search-result-count { min-height: 20px; }
 .search-result { content-visibility: auto; contain-intrinsic-height: auto 110px; } /* Rows outside the window cost no style and no layout. */
-.search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
 .state-actions { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px; }
 .empty > .state-actions { max-width: 32rem; }
 
@@ -168,13 +168,13 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 
 /* One line of facts: kind, author, date. A row that wraps never starts with the separator: it is cut off at the left edge. */
 .item-meta, .search-result__meta { --separator: 16px; display: flex; flex-wrap: wrap; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(0 0 0 var(--separator)); color: var(--muted-foreground); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
-.item-meta > ::before, .search-result__meta > ::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
+.item-meta > span::before, .search-result__meta > span::before, .article-meta > span:not(.article-meta__tags)::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
 .page-facts.item-meta { font-size: 14px; line-height: 20px; }
 .item > .search-result__tail { flex-basis: 100%; }
 .item > :is(.item-meta, .search-result__meta) { flex-basis: calc(100% + var(--separator)); }
 .guide-library .item-meta__kind { display: none; }
 
-.tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-list, .article-meta__tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list:empty { display: none; }
 
 /* Home */
@@ -183,26 +183,26 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .hero .page-title { font-size: clamp(3rem, 8cqi, 6rem); line-height: 1; }
 .hero p { max-width: 38rem; color: var(--muted-foreground); font-size: 1.2rem; line-height: 1.4; }
 .hero img { width: 100%; height: 300px; object-fit: cover; }
-.portal-grid, .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .portal-card .icon { color: var(--muted-foreground); }
 @media (hover: hover) { .portal-card:hover { background: var(--muted); } }
 
 /* Cards of Herramientas and Actualizaciones */
-.library-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 16px; }
 .library-card > footer { margin-top: auto; padding-block: 8px; }
 .library-card .post-summary { max-width: 75ch; }
-.timeline, .timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.timeline { gap: 24px; }
+.timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.timeline-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .timeline-month > h2::first-letter { text-transform: uppercase; }
 .timeline-post > time { display: block; margin-bottom: 8px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* The filter can hide the last rows: the line ends at the last one that shows. */
-.history-timeline > .timeline-post:not(:has(~ .timeline-post:not([hidden])))::after { display: none; }
+.history-timeline > .timeline-post:nth-last-child(1 of :not([hidden]))::after { display: none; }
 
 /* Topics of Guías and sections of Descargas */
 .guide-topics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .guide-topic-bar, .download-jumps, .guide-topic-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .guide-topic-pills { display: contents; }
-.topic-count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.topic-count, .image-viewer__counter, .sort-priority, .directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .guide-topic-bar a[aria-current] { border-color: var(--ring); background: color-mix(in oklab, var(--primary) 15%, var(--card)); }
 .guide-topic-more-menu .disclosure-button { margin-inline-start: 0; }
 .guide-topic-more-menu[open] { flex-basis: 100%; }
@@ -221,7 +221,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .download-archive[open] .archive-closed, .download-archive:not([open]) .archive-open { display: none; }
 
 /* Mi cuenta */
-.account-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.account-grid { align-items: start; }
 .account-grid .card > footer { flex-wrap: wrap; }
 .account-grid td:first-child { white-space: normal; overflow-wrap: anywhere; }
 
@@ -246,12 +246,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   .guide-topic-picker > .download-jumps { padding-top: 8px; }
   .catalog-item > section { flex-basis: 100%; }
 }
-/* These two show their state only with a fill, which this mode takes away. */
-@media (forced-colors: active) {
-  .guide-topic-bar a[aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .guide-topic-bar a[aria-current] > .topic-count { color: inherit; }
-  .search-result mark { background: Mark; color: MarkText; forced-color-adjust: none; }
-}
 /* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (width < 48rem), (pointer: coarse) {
   /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. */
@@ -259,7 +253,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   :is(.item, .library-card, .activity) .text-link { position: relative; min-height: 28px; }
   .activity .text-link { min-height: 20px; }
   :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a::after, :is(.item, .library-card, .activity) .text-link::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2) 0; }
-  .tag-list { row-gap: 24px; }
+  .tag-list, .article-meta__tags { row-gap: 24px; }
 }
 
 /* ---------- Article ---------- */
@@ -315,6 +309,8 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   content: ""; position: absolute; left: 16px; top: calc(12px + (1lh - 16px) / 2); width: 16px; height: 16px;
   background: var(--notice-color, currentcolor); mask: var(--notice-icon) center / contain no-repeat; forced-color-adjust: none;
 }
+/* High contrast: the icon is a mask over a color. */
+@media (forced-colors: active) { .reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before { background: CanvasText; } }
 
 /* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
 .reading-text .code-block { background: var(--card); font-size: 13px; }
@@ -351,10 +347,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 
 /* Article head: actions, facts, topics. The dots are drawn; the one that starts a row is cut off. */
 .article-meta { --separator: 20px; display: flex; flex-wrap: wrap; row-gap: 4px; margin-inline-start: calc(-1 * var(--separator)); clip-path: inset(-8px -8px -8px calc(var(--separator) - 6px)); font-size: 14px; line-height: 20px; }
-.article-meta > :not(.article-meta__tags)::before { content: "·"; content: "·" / ""; display: inline-block; width: var(--separator); text-align: center; }
-.article-meta > .article-meta__tags { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 4px; padding-inline-start: var(--separator); }
-/* Two rows of topics: 44 px for the finger without overlap, as in the lists. */
-@media (width < 48rem), (pointer: coarse) { .article-meta > .article-meta__tags { row-gap: 24px; } }
+.article-meta__tags { flex-basis: 100%; padding-inline-start: var(--separator); }
 .reading-text > h1 + .article-meta { margin-top: 8px; }
 /* The place of the facts and the topics (8 + 44 + 16 px) until they are loaded. */
 .reading-text > h1[data-meta="pending"] { margin-bottom: 68px; }
@@ -404,7 +397,6 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .image-viewer [data-theme="light"] { color-scheme: light; }
 .image-viewer[data-theme="dark"], .image-viewer [data-theme="dark"] { color-scheme: dark; }
 .image-viewer__bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--card); color: var(--foreground); }
-.image-viewer__counter { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .image-viewer__size { margin-inline-start: auto; }
 .image-viewer__size[aria-pressed="true"] { border-color: var(--ring); background-color: color-mix(in oklab, var(--primary) 15%, var(--card)); }
 /* color here, not only in the narrow bar: the step buttons take the theme of this part, not of the dark dialog. */
@@ -432,12 +424,6 @@ html:has(.image-viewer[open]) { overflow: hidden; }
   .image-viewer__caption { flex: 1; min-width: 0; padding: 0; border: 0; }
 }
 
-/* High contrast: a pressed button that differs only by its fill, and an icon that is a mask over a color. */
-@media (forced-colors: active) {
-  .image-viewer__size[aria-pressed="true"] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .reading-text > .callout::before, .reading-text > blockquote:first-child:has(+ h1)::before { background: CanvasText; }
-}
-
 @media print {
   .page-tree, .article-actions, .code-copy, .table-sort-direction, .guide-more { display: none; }
   .reading-text .table-container { width: auto; overflow: visible; background: none; }
@@ -461,11 +447,11 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .row-controls { display: flex; justify-content: flex-end; }
 .sort-controls { display: flex; align-items: center; }
 .sort-controls > .btn + .sort-priority { margin-inline: 4px; }
-.sort-priority { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sort-priority { font-weight: 400; }
 .state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .state-next { color: var(--muted-foreground); }
 td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-space: normal; }
-.page-facts a { color: var(--link-text); }
+.page-facts a, .object-list a, .desk-release a, .datetimeshortcuts > a { color: var(--link-text); }
 .page-facts code { font-size: 13px; }
 /* A menu of links: the filters of a list, the other actions of the editor */
 .menu > summary { list-style: none; }
@@ -475,7 +461,12 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 .menu > [data-popover] { display: grid; gap: 0; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
 .menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
 .menu [aria-current] { background: color-mix(in oklab, var(--primary) 15%, transparent); }
-@media (forced-colors: active) { .menu [aria-current] { border-color: Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+/* High contrast takes a fill away: the states of the whole site that differ only by one. */
+@media (forced-colors: active) {
+  .guide-topic-bar a[aria-current], .image-viewer__size[aria-pressed="true"], .menu [aria-current] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .guide-topic-bar a[aria-current] > .topic-count { color: inherit; }
+  .search-result mark { background: Mark; color: MarkText; forced-color-adjust: none; }
+}
 @container page (width < 40rem) {
   .list-tools > * { flex-basis: 100%; }
   .list-tools .filter-field, .list-tools .filter-field > .select { min-width: 0; }
@@ -483,7 +474,6 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 }
 
 /* Forms */
-.admin-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .admin-form > fieldset { min-width: 0; }
 .admin-form > :is(.form-fields, fieldset:not(.form-section)) { max-width: 44rem; }
 .form-fields > .field:has(textarea, .selector, .related-widget-wrapper, [type="file"], [type="checkbox"]), .form-fields > .field-sha256 { grid-column: 1 / -1; }
@@ -494,7 +484,6 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 .field[data-orientation="horizontal"] > :is(.field-help, .field-errors) { flex: 1 0 100%; }
 .field > .readonly { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
 .field-sha256 > .readonly { font-family: var(--font-mono); }
-.field-help { font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .field .related-widget-wrapper { display: flex; align-items: center; gap: 4px; }
 .form-action-bar { flex-wrap: wrap; }
 @media (width < 48rem) { .form-action-bar:has(> :nth-child(3)) { position: static; } }
@@ -505,7 +494,6 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .selector { gap: 8px; }
 .selector-chosen-title, .selector-chosen-title label { background: var(--muted); color: var(--foreground); }
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
-.datetimeshortcuts > a { color: var(--link-text); }
 .calendarbox, .clockbox { background: var(--card); }
 .calendar table, .calendar :is(th, td.nonday) { background: none; }
 .calendar caption, :is(.calendarbox, .clockbox) h2 { background: var(--muted); color: var(--foreground); }
@@ -519,12 +507,10 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 
 /* Delete pages, home, app page, new key */
 .object-list { display: grid; gap: 4px; }
-.object-list ul { padding-inline-start: 20px; list-style: disc; }
-.object-list a { color: var(--link-text); }
 .activity, .app-list { max-width: 44rem; }
 .activity li { overflow: visible; overflow-wrap: anywhere; } /* Django cuts it, and with it the ring of the focus. */
 .app-list .wrapping-cell { min-width: 0; }
-.key-created { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 60rem; }
+.key-created { max-width: 60rem; }
 .key-created dt { margin: 16px 0 6px; font-weight: 500; }
 .key-created .secret { user-select: all; }
 .key-created pre:has(#raw-key) { font-size: 16px; }
@@ -543,7 +529,6 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 }
 /* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
 .directory-table tr.is-selected { box-shadow: inset 3px 0 var(--primary-edge); }
-.directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .directory-empty { padding: 24px 12px; }
 .directory-scroll-hint { display: none; }
 .directory-choices { display: flex; gap: 24px; }
@@ -602,9 +587,8 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-source-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .desk-source-field .field-errors { order: -1; padding: 8px var(--page-padding); }
 #id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); }
-#id_body:focus-visible { outline-offset: -2px; }
 .desk-preview-content { flex: 1; min-height: 0; padding: 24px var(--page-padding); overflow: auto; background: var(--background); }
-.desk-preview-content:focus-visible { outline-offset: -2px; }
+#id_body:focus-visible, .desk-preview-content:focus-visible { outline-offset: -2px; }
 .desk-image-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 49px; padding: 8px var(--page-padding); border-top: 1px solid var(--border); }
 .desk-image-footer:empty { display: none; }
 .desk-image-footer > .article-image-tools { display: contents; }
@@ -619,20 +603,19 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 .desk-dialog-body { container: page / inline-size; flex: 1; display: grid; align-content: start; gap: 16px; min-height: 0; margin-inline: -16px; padding: 2px 16px; overflow-y: auto; }
 .desk-dialog[data-enhanced] .desk-detail-panel > h3 { display: none; }
 .desk-dialog:not([data-enhanced]) .desk-detail-tabs { display: none; }
-.desk-detail-panel, .desk-detail-fields, .share-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @container page (width >= 28rem) {
   .desk-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .desk-detail-fields > :not(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { grid-column: 1 / -1; }
+  .desk-detail-fields > .field { grid-column: 1 / -1; }
 }
-.desk-detail-fields > :is(.field-author, .field-kind, .field-topic, .field-topic_other, .field-status) { align-self: start; }
-.desk-release a { color: var(--link-text); }
+/* Two of these in one row. */
+.desk-detail-fields { > .field-author, > .field-kind, > .field-topic, > .field-topic_other, > .field-status { grid-column: auto; align-self: start; } }
 .desk-tool-fields { padding-top: 8px; border-top: 1px solid var(--border); }
 .desk-tool-fields > .desk-detail-fields { margin-top: 8px; }
 /* Share image: the crop that chat apps show (1.91:1), then the link to copy. */
 .share-image { display: grid; justify-items: start; gap: 8px; }
 .share-image-preview { width: min(100%, 360px); aspect-ratio: 1200 / 630; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); }
 .share-image-tools, .share-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.share-link { gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+.share-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
 .share-link-row > input { flex: 1 1 16rem; font-family: var(--font-mono); }
 .share-image-status, .share-link-status { color: var(--muted-foreground); font-size: 13px; }
 
