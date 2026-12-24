@@ -37,6 +37,7 @@ html.suite-translating body { visibility: hidden; }
   --hairline-color: var(--border); --border-color: var(--input); --darkened-bg: var(--muted); --selected-bg: var(--muted);
   --error-fg: var(--destructive); --button-fg: var(--foreground); --button-bg: var(--card); --button-hover-bg: var(--muted);
   --close-button-bg: var(--card); --close-button-hover-bg: var(--muted);
+  --message-warning-bg: color-mix(in oklab, var(--status-warning) 10%, var(--card)); /* The note of the password page when a user gets no password. */
   --font-family-primary: var(--font-sans); --font-family-monospace: var(--font-mono);
 }
 
