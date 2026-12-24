@@ -453,9 +453,9 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-space: normal; }
 .page-facts a, .object-list a, .desk-release a, .datetimeshortcuts > a { color: var(--link-text); }
 .page-facts code { font-size: 13px; }
-/* A menu of links: the filters of a list, the other actions of the editor */
+/* A menu of links: the filters of a list (.filter-menu), the other actions of the editor */
 .menu > summary { list-style: none; }
-.menu:not(.desk-overflow) > summary { justify-content: space-between; max-width: 240px; }
+.filter-menu > summary { justify-content: space-between; max-width: 240px; }
 .menu > summary > span { overflow: hidden; text-overflow: ellipsis; }
 @media (width < 22.5rem) { .list-filters > .filter-field { flex-basis: 100%; } } /* Two in a row cut the values. */
 .menu > [data-popover] { display: grid; gap: 0; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
@@ -470,7 +470,7 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 @container page (width < 40rem) {
   .list-tools > * { flex-basis: 100%; }
   .list-tools .filter-field, .list-tools .filter-field > .select { min-width: 0; }
-  .menu:not(.desk-overflow), .menu:not(.desk-overflow) > summary { flex: 1; max-width: none; min-width: 0; }
+  .filter-menu, .filter-menu > summary { flex: 1; max-width: none; min-width: 0; }
 }
 
 /* Forms */
@@ -584,7 +584,6 @@ form:has(#id_usable_password input[value="false"]:checked) :is(.set-password, .f
 #desk-count { min-width: 12ch; text-align: end; font-variant-numeric: tabular-nums; }
 .desk-preview-status { color: var(--destructive); }
 .desk-source-field, .desk-source-field > .form-row { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.desk-source-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .desk-source-field .field-errors { order: -1; padding: 8px var(--page-padding); }
 #id_body { flex: 1; width: 100%; min-height: 0; padding: 16px var(--page-padding); border: 0; background: var(--card); resize: none; font: 14px/1.65 var(--font-mono); }
 .desk-preview-content { flex: 1; min-height: 0; padding: 24px var(--page-padding); overflow: auto; background: var(--background); }
