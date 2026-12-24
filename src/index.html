@@ -1,4 +1,4 @@
-{% load ui %}<!doctype html>
+{% load ui athena_nav %}<!doctype html>
 <html lang="es" class="has-top-bar-search">
 <head>
   {% include 'shell/head.html' with navigation=True %}
@@ -10,7 +10,7 @@
   <a class="btn skip-link" href="#page-content">Saltar al contenido</a>
   <!-- Docsify marks the current <li> of the first .sidebar and gives it classes: this one, not the navigation. -->
   <div hidden><div class="sidebar"></div></div>
-  {% include 'shell/navigation.html' with home='#/' %}
+  {% portal_sidebar reader=True %}
   <div class="app-frame">
     <header class="top-bar">
       {% include 'shell/navigation_button.html' %}

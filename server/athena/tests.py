@@ -25,6 +25,7 @@ from django.utils import timezone
 from .admin import since
 from .forms import ArticleForm, DirectoryUserForm, EMAIL_UNAVAILABLE
 from .models import ApiKey, Article, Download, LoginAttempt, visible_articles
+from .templatetags.ui import icon
 from .views import article_html, pdf_fetcher, sidebar_links as request_sidebar_links
 
 
@@ -1106,9 +1107,11 @@ class PortalTests(TestCase):
         ])
         self.assertEqual(sidebar_links(self.admin)[3][1][:3], [('Administración', '/admin/'), ('API para agentes', '/#/api'),
                                                              ('Artículos', '/admin/athena/article/')])
-        item = '<a href="{}"{}><span class="navigation-label">{}</span></a>'.format
-        reader_links = [item('/', '', 'Inicio'), item('/#/guides', '', 'Guías'), item('/#/content/contributing', '', 'Contribuir'),
-                        item('/#/account', '', 'Mi cuenta')]
+
+        def item(href, current, label, icon_name):
+            return f'<a href="{href}"{current}>{icon(icon_name)}<span class="navigation-label">{label}</span></a>'
+        reader_links = [item('/', '', 'Inicio', 'house'), item('/#/guides', '', 'Guías', 'book-open'),
+                        item('/#/content/contributing', '', 'Contribuir', 'plus'), item('/#/account', '', 'Mi cuenta', 'user')]
         for path in ['/admin/', '/admin/auth/user/', '/admin/athena/article/', '/admin/athena/apikey/', '/admin/athena/download/']:
             response = self.client.get(path)
             self.assertNotContains(response, 'id="header"')
@@ -1117,7 +1120,7 @@ class PortalTests(TestCase):
             self.assertNotContains(response, 'id="nav-sidebar"')
             self.assertNotContains(response, '>Administrar</h2>')
             self.assertContains(response, '<script src="/assets/rail.js"></script>')
-            for link in reader_links + [item('/#/api', '', 'API para agentes'), '>Artículos</span></a>', '>Claves de API</span></a>']:
+            for link in reader_links + [item('/#/api', '', 'API para agentes', 'code'), '>Artículos</span></a>', '>Claves de API</span></a>']:
                 self.assertContains(response, link, html=False)
             page = response.content.decode()
             labels = re.findall(r'<h3 id="rail-group-\d">([^<]+)</h3>', page)
@@ -1125,15 +1128,24 @@ class PortalTests(TestCase):
             admin_group = page[page.index('>Administración</h3>'):]
             self.assertLess(admin_group.index('>API para agentes</span>'), admin_group.index('>Artículos</span>'))
             self.assertEqual(page.split('<div class="app-frame">')[0].count('aria-current="page"'), 1)
-        self.assertContains(response, item('/admin/', '', 'Administración'))
-        self.assertContains(self.client.get('/admin/auth/user/'), item('/admin/auth/user/', ' aria-current="page"', 'Usuarios'))
-        self.assertContains(self.client.get('/admin/'), item('/admin/', ' aria-current="page"', 'Administración'))
+        self.assertContains(response, item('/admin/', '', 'Administración', 'settings'))
+        self.assertContains(self.client.get('/admin/auth/user/'), item('/admin/auth/user/', ' aria-current="page"', 'Usuarios', 'users'))
+        self.assertContains(self.client.get('/admin/'), item('/admin/', ' aria-current="page"', 'Administración', 'settings'))
         self.assertContains(self.client.get('/admin/athena/article/add/'),
-                            item('/admin/athena/article/', ' aria-current="page"', 'Artículos'))
+                            item('/admin/athena/article/', ' aria-current="page"', 'Artículos', 'file-text'))
         self.assertNotContains(self.client.get('/admin/auth/user/add/?_popup=1'), 'id="rail"')
         response = Client().get('/admin/login/')
         self.assertContains(response, '<h1 class="page-title"><a href="/">ATHENA</a></h1>')
         self.assertContains(response, '<a class="text-link" href="/admin/">Administración</a>')
+        # The reader has the same links and icons; its own pages stay in the page, and app.js marks the current one.
+        reader = self.client.get('/').content.decode().split('<div id="rail"')[1].split('<div class="app-frame">')[0]
+        self.assertIn('<a class="app-name" href="#/"', reader)
+        for link in [item('#/', '', 'Inicio', 'house'), item('#/guides', '', 'Guías', 'book-open'), item('#/api', '', 'API para agentes', 'code'),
+                     item('/admin/athena/article/', '', 'Artículos', 'file-text')]:
+            self.assertIn(link, reader)
+        self.assertNotIn('aria-current', reader)
+        self.assertNotIn(str(icon('circle')), reader)  # Each address has its own icon.
+        self.assertIn(item('/accounts/login/', '', 'Ingresar', 'user'), Client().get('/').content.decode())
 
     def test_sidebar_uses_feed_label_for_spanish_and_english(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -1152,7 +1164,7 @@ class PortalTests(TestCase):
                     self.assertIn(('Actualizaciones', '/#/updates'), dict(sidebar_links(self.admin))['Biblioteca'])
                     self.client.force_login(self.admin)
                     admin = self.client.get('/admin/')
-                    self.assertContains(admin, '<a href="/#/updates"><span class="navigation-label">Actualizaciones</span></a>')
+                    self.assertContains(admin, f'<a href="/#/updates">{icon("clock")}<span class="navigation-label">Actualizaciones</span></a>')
                     self.assertNotContains(admin, '>Updates</span>')
 
     def test_changelist_uses_text_pills(self):

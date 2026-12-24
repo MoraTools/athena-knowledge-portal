@@ -432,53 +432,6 @@ function setSortName(button, descending = false) {
   after.textContent = ' ' + t('en orden') + ' ' + t(descending ? 'descendente' : 'ascendente');
 }
 
-let railPromise;
-
-// The side navigation comes from /_sidebar.md: "- Group" lines, then indented "- [Label](href)" links. The HTML is that
-// of templates/shell/navigation.html.
-function buildRail() {
-  const nav = document.querySelector('#rail section');
-  if (!nav || railPromise) return railPromise;
-  railPromise = fetch('/_sidebar.md', { credentials: 'same-origin' })
-    .then((response) => (response.ok ? response.text() : Promise.reject(new Error('Sidebar request failed: ' + response.status))))
-    .then((markdown) => {
-      let list;
-      markdown.split('\n').forEach((line) => {
-        const link = line.match(/^\s+[-*]\s*\[([^\]]+)\]\(([^\s)]+)/);
-        if (link && list) {
-          const [, label, href] = link;
-          const item = document.createElement('a');
-          item.href = href === '/' ? '#/' : href.endsWith('.md') ? '#' + href.slice(0, -3) : href;
-          const text = document.createElement('span');
-          text.className = 'navigation-label';
-          text.textContent = label;
-          item.append(text);
-          const entry = document.createElement('li');
-          entry.append(item);
-          list.append(entry);
-        } else if (line.startsWith('- ')) {
-          const group = document.createElement('div');
-          group.setAttribute('role', 'group');
-          const heading = document.createElement('h3');
-          heading.id = 'rail-group-' + (nav.children.length + 1);
-          heading.textContent = line.slice(2).trim();
-          list = document.createElement('ul');
-          group.setAttribute('aria-labelledby', heading.id);
-          group.append(heading, list);
-          nav.append(group);
-        }
-      });
-      window.athenaRail?.decorate(nav);
-      markRail();
-      updateSignInLinks();
-      window.AthenaI18n?.translate();
-    })
-    .catch(() => {
-      railPromise = null;
-    });
-  return railPromise;
-}
-
 function markRail() {
   const { path } = getRouteState();
   document.querySelectorAll('#rail li > a').forEach((item) => {
@@ -1447,7 +1400,6 @@ function syncView() {
   markKitElements(article && !document.querySelector('.unavailable-page')); // Not a text to read: a page of the kit.
   // Before the first function that reads a size, so no layout of a long table is thrown away.
   buildTableSorting();
-  buildRail();
   markRail();
   syncSearch();
   filterGuides();

@@ -13,14 +13,28 @@ def since(moment):
     return _since(moment, timezone.now())
 
 
+# The icon of each address that sidebar_links gives; another one gets a circle.
+NAVIGATION_ICONS = {
+    '/': 'house', '/#/guides': 'book-open', '/#/updates': 'clock', '/#/tools': 'briefcase', '/#/downloads': 'download',
+    '/#/content/contributing': 'plus', '/#/account': 'user', '/accounts/login/': 'user', '/admin/': 'settings', '/#/api': 'code',
+    '/admin/athena/article/': 'file-text', '/admin/athena/download/': 'folder', '/admin/athena/downloadevent/': 'list',
+    '/admin/athena/apikey/': 'key-round', '/admin/auth/user/': 'users',
+}
+
+
 @register.inclusion_tag('shell/navigation.html', takes_context=True)
-def portal_sidebar(context):
+def portal_sidebar(context, reader=False):
+    """The side navigation. In the reader a link to one of its pages stays in the page, and app.js marks the current one."""
     path = context['request'].path
     # Reader routes live in Docsify; here only the dashboard, the open model, or Mi cuenta (on /accounts/) is current.
     current = {'/admin/': path == '/admin/', '/#/account': path.startswith('/accounts/')}
-    return {'groups': [(group, [(label, href, current.get(href, href.startswith('/admin/') and path.startswith(href)))
-                                for label, href in links])
-                       for group, links in sidebar_links(context['request'])]}
+    home = '#/' if reader else '/'
+
+    def link(label, href):
+        address = home if href == '/' else href.replace('/#/', '#/', 1) if reader else href
+        return label, address, NAVIGATION_ICONS.get(href, 'circle'), current.get(href, href.startswith('/admin/') and path.startswith(href))
+
+    return {'home': home, 'groups': [(group, [link(*item) for item in links]) for group, links in sidebar_links(context['request'])]}
 
 
 @register.filter

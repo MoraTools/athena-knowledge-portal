@@ -773,7 +773,7 @@ ADMIN_ORDER = ['Article', 'Download', 'DownloadEvent', 'ApiKey']
 
 
 def sidebar_markdown(request):
-    """The portal rail as nested markdown groups; src/app.js renders it in the reader, sidebar_links in the admin."""
+    """The portal rail as nested markdown groups; sidebar_links gives its links to every page."""
     from django.contrib import admin
     global _sidebar_cache
     user = request.user

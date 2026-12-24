@@ -614,23 +614,17 @@ assert.equal(responsiveDetails.open, false, 'Resizing a wide article to mobile c
 pageTree = null;
 outlineResize();
 
-// The actual legacy sidebar must produce populated groups through the reader parser.
-const legacySidebar = legacySource.match(/\$sidebar = @'\r?\n([\s\S]*?)\r?\n'@/)[1];
-const rail = new Element('div');
-context.document.createElement = (tag) => new Element(tag);
-context.document.querySelector = (selector) => selector === '#rail section' ? rail : null;
-context.document.querySelectorAll = () => [];
-context.fetch = async (url) => {
-  assert.equal(url, '/_sidebar.md');
-  return { ok: true, text: async () => legacySidebar };
-};
-await context.buildRail();
-assert.equal(rail.children.length, 2);
-assert.equal(rail.children.map((group) => group.children[0].textContent).join(','), 'Biblioteca,Participar');
-const railLinks = rail.children.flatMap((group) => group.children[1].children.map((entry) => entry.children[0]));
-assert.equal(railLinks.length, 7);
-assert.ok(rail.children.every((group) => group.children[1].children.length));
-assert.equal(railLinks.map((link) => link.href).join(','), '#/,#/guides,#/updates,#/tools,#/downloads,#/archive,#/content/contributing');
+// The server writes the links of the side navigation (athena.tests); the script marks the one of the open page.
+{
+  const railLinks = ['#/', '#/guides', '#/account', '/admin/'].map((href) => Object.assign(new Element('a'), { href, attributes: new Map([['href', href]]) }));
+  context.document.querySelectorAll = (selector) => (selector === '#rail li > a' ? railLinks : []);
+  for (const [route, current] of [['#/', '#/'], ['#/guides?id=guide-topic-rpa', '#/guides'], ['#/content/guide', undefined], ['#/account', '#/account']]) {
+    context.location.hash = route;
+    context.markRail();
+    assert.deepEqual(railLinks.filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.href), current ? [current] : []);
+  }
+  context.document.querySelectorAll = () => [];
+}
 
 // Only the marked current article attachment becomes a viewer. Citations stay links.
 context.location.hash = '#/content/guide';
