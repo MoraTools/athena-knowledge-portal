@@ -883,7 +883,7 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   assert.match(css, /\.card-links[^{]*\{ display: flex; flex-wrap: wrap;/);
   assert.match(css, /\.catalog-item \.release-notes \{ white-space: nowrap; \}/);
   // A focused section or row title: the ring stays inside the panel, which cuts off what is outside.
-  assert.match(css, /:is\(\.item-list :is\(h2, h3, \.item\), \.on-this-page a, \.card \.table-container\):focus-visible \{ outline-offset: -2px; \}/);
+  assert.match(css, /:is\(\.item-list :is\(h2, h3, \.item\), \.card \.table-container\):focus-visible \{ outline-offset: -2px; \}/);
   // The finger area of a tag is the kit's 44 px (a.badge::after): 24 px between two rows of 20 px tags, so they do not overlap.
   const kit = readFileSync(new URL('../src/ui-kit/ui-kit.css', import.meta.url), 'utf8');
   assert.match(kit, /a\.badge::after\{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;/);
@@ -1047,9 +1047,6 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   context.document.querySelectorAll = querySelectorAll;
   assert.match(articleCss, /\.figure-zoom \{[^}]*cursor: zoom-in/);
 }
-// Round 5 #36: with no h1 item the h2 items start at the tree edge and h3 items take one indent.
-assert.match(articleCss, /\.page-tree__level-3 > a \{ padding-inline-start: 28px; \}/);
-assert.doesNotMatch(articleCss, /\.page-tree__level-2[^{]*\{[^}]*padding/);
 assert.doesNotMatch(articleCss, /\.table-container[^{]*\{[^}]*mask/, 'No reader table is masked.');
 // Round 5 #12: the signed-in chip states a fact ("Sesión iniciada"), in the quiet label colour, not gold like a link.
 {
@@ -1058,8 +1055,6 @@ assert.doesNotMatch(articleCss, /\.table-container[^{]*\{[^}]*mask/, 'No reader 
 }
 // Round 6 #8: the phone article head is tighter and its title fills the column; the action row keeps its place.
 assert.match(articleCss, /^  @container page \(width < 36rem\) \{ --text-column: 0; > h1, > \.page-title \{ font-size: 32px; line-height: 38px; text-wrap: pretty; \} \}/m);
-// Round 6 #26: page tree sections in text colour, weight 500; subsections stay muted under the indent.
-assert.match(articleCss, /\.page-tree__level-2 > a:not\(\[aria-current\]\) \{ color: var\(--foreground\); \}/);
 // Round 5 #9: Herramientas and Actualizaciones count their items; "resultados" only while the filter has text.
 {
   const querySelector = context.document.querySelector;

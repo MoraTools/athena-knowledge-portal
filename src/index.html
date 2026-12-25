@@ -2,6 +2,8 @@
 <html lang="es" class="has-top-bar-search">
 <head>
   {% include 'shell/head.html' with navigation=True %}
+  {# The contents list of an article (buildPageTree in app.js). The side navigation is /assets/rail.js. #}
+  <script src="{% ui 'ui-kit/ui-kit-rail.js' %}" defer></script>
   {% if not user.is_authenticated %}<script src="/assets/public-entry.js"></script>{% endif %}
   <meta name="description" content="Guías y recursos de Automation Anywhere en Athena.">
   <title>Athena — Knowledge Portal</title>

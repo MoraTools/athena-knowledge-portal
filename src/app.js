@@ -7,6 +7,7 @@ const countLabel = (count, single, plural) => formatNumber(count) + ' ' + t(coun
 const formatDate = (value) => new Intl.DateTimeFormat(currentLang(), { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'));
 
 let pageTreeItems = [];
+let pageTreeCurrentLink = null;
 let searchIndexPromise;
 let searchRenderVersion = 0;
 let searchScope = '';
@@ -74,9 +75,11 @@ function replaceSearchUrl(query, type) {
 
 function updatePageTreeCurrent() {
   if (!pageTreeItems.length) return;
-  const current = pageTreeItems.findLast(({ top }) => top() <= 120) || pageTreeItems[0];
-  pageTreeItems.forEach(({ link }) => link.removeAttribute('aria-current'));
-  current.link.setAttribute('aria-current', 'location');
+  const { link } = pageTreeItems.findLast(({ top }) => top() <= 120) || pageTreeItems[0];
+  if (link === pageTreeCurrentLink) return;
+  pageTreeCurrentLink?.removeAttribute('aria-current');
+  link.setAttribute('aria-current', 'location');
+  pageTreeCurrentLink = link;
 }
 
 function updatePageTreeLayout() {
@@ -120,10 +123,10 @@ function buildPageTree() {
   const list = node('ol', { lang: route === '/api' ? 'en' : 'es' });
   pageTreeItems = entries.map((entry) => {
     const link = node('a', { href: entry.href }, entry.text);
-    list.append(node('li', { class: 'page-tree__level-' + entry.level }, link));
+    list.append(node('li', { 'data-level': entry.level }, link));
     return { ...entry, link };
   });
-  const nav = node('nav', { class: 'page-tree on-this-page', 'aria-label': title }, node('details', {}, summary, list));
+  const nav = node('nav', { class: 'page-tree on-this-page', 'data-variant': 'rail', 'aria-label': title }, node('details', {}, summary, list));
   article.before(nav);
   document.body.classList.add('has-page-tree');
   updatePageTreeLayout();

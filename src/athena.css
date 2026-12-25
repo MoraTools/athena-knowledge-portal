@@ -159,7 +159,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-list > .table-footer { padding-inline: 2px; background: none; }
 @media (hover: hover) { .item-list .item:hover { background: color-mix(in oklab, var(--muted) 50%, transparent); } }
 /* Inside, where a parent cuts off what sticks out. */
-:is(.item-list :is(h2, h3, .item), .on-this-page a, .card .table-container):focus-visible { outline-offset: -2px; }
+:is(.item-list :is(h2, h3, .item), .card .table-container):focus-visible { outline-offset: -2px; }
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
 /* The kit cuts a title at its box, and with it the ring of the focus. */
@@ -371,11 +371,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .reading-columns { width: 100%; max-width: 1320px; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
 @container page (width >= 52rem) {
   .has-page-tree .reading-columns { grid-template-columns: minmax(0, 1fr) 224px; gap: 32px; }
-  .page-tree { position: sticky; max-height: calc(100dvh - var(--top-bar-height) - 48px); overflow-y: auto; }
 }
-.page-tree a { font-size: 14px; line-height: 20px; }
-.page-tree__level-2 > a:not([aria-current]) { color: var(--foreground); }
-.page-tree__level-3 > a { padding-inline-start: 28px; }
 
 /* "Más en": other guides of the same topic */
 .reading-text > .guide-more { margin-top: 48px; }

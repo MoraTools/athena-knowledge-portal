@@ -266,7 +266,7 @@ const article = {
 };
 queries['.markdown-section'] = article;
 const tree = () => queries['.page-tree'];
-const links = () => tree().querySelector('ol').children.map(li => ({ level: li.className, text: li.children[0].textContent, href: li.children[0].href, current: li.children[0].attributes['aria-current'] ?? null }));
+const links = () => tree().querySelector('ol').children.map(li => ({ level: li.dataset.level, text: li.children[0].textContent, href: li.children[0].href, current: li.children[0].attributes['aria-current'] ?? null }));
 const outline = items => message({ source: frame.contentWindow, data: { type: 'athena:outline', items } });
 const heading = (id, text, level, top) => ({ id, text, level, top });
 frame.rect = { top: -300, height: 4000 };
@@ -287,8 +287,8 @@ assert.equal(tree().children[0].children[0].textContent, 'En esta página');
 assert.equal(tree().dataset.layout, 'inline', 'Below 900px the tree is the closed box above the article.');
 // Round 5 #36: the tree starts at the frame's h2 items; the reader title is not repeated in it.
 assert.deepEqual(links().map(({ level, text }) => [level, text]), [
-  ['page-tree__level-2', 'Uno'], ['page-tree__level-3', 'Dos'],
-  ['page-tree__level-2', ('Tres '.repeat(80)).trim().slice(0, 200)], ['page-tree__level-2', '<img src=x onerror=alert(1)>']
+  [2, 'Uno'], [3, 'Dos'],
+  [2, ('Tres '.repeat(80)).trim().slice(0, 200)], [2, '<img src=x onerror=alert(1)>']
 ]);
 assert.equal(links()[0].href, '#/content/demos?id=uno');
 assert.ok(tree().querySelector('ol').children.every(li => li.children[0].innerHTML === ''), 'Tree text is textContent only.');
