@@ -857,7 +857,7 @@ assert.equal(recordsContainer.getAttribute('aria-label'), null);
 // The right-edge cue is a scroll-shadow background, so no mask clips the focus ring or fades the last column.
 const articleCss = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
 // Phone topic targets (round 4 #7): the finger area of the kit is 44 px (a.badge::after); 24 px between two rows of 20 px topics, so they do not overlap.
-assert.match(articleCss, /@media \(width < 48rem\), \(pointer: coarse\) \{[\s\S]*\.tag-list, \.article-meta__tags \{ row-gap: 24px; \}/);
+assert.match(articleCss, /@media \(pointer: coarse\) \{[^@]*\.tag-list, \.article-meta__tags \{ row-gap: 24px; \}/);
 // The article action row starts at the h1 edge on every article type (round 4 #4): the kit's .page-actions, not moved to the end.
 assert.match(context.window.$docsify.plugins[0].toString(), /class="article-actions page-actions"/);
 assert.doesNotMatch(articleCss, /article-actions \{[^}]*(?:flex-end|justify-content)/);
@@ -887,7 +887,7 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   // The finger area of a tag is the kit's 44 px (a.badge::after): 24 px between two rows of 20 px tags, so they do not overlap.
   const kit = readFileSync(new URL('../src/ui-kit/ui-kit.css', import.meta.url), 'utf8');
   assert.match(kit, /a\.badge::after\{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;/);
-  assert.match(css, /@media \(width < 48rem\), \(pointer: coarse\) \{[\s\S]*\.tag-list, \.article-meta__tags \{ row-gap: 24px; \}/);
+  assert.match(css, /@media \(pointer: coarse\) \{[^@]*\.tag-list, \.article-meta__tags \{ row-gap: 24px; \}/);
 }
 // Round 4 #37: no results offer the rail sections in rail order and, under a type, the same words in all of Athena.
 {

@@ -107,8 +107,9 @@ body:not(.home-view) .access-label { display: none; }
 .crumb-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 160px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--popover); color: var(--popover-foreground); }
 .crumb-menu > * { padding: 6px 8px; }
 @media (width < 48rem) {
-  /* The search has its own row: 44 px controls, 4 px between and around the rows. */
-  html.has-top-bar-search { --top-bar-height: 101px; }
+  /* The search has its own row: 4 px between and around two rows of 32 px, for a finger of 44 px. */
+  html.has-top-bar-search { --top-bar-height: 77px; }
+  @media (pointer: coarse) { html.has-top-bar-search { --top-bar-height: 101px; } }
   .has-top-bar-search .app-navigation { --top-bar-height: 48px; }
   .has-top-bar-search .top-bar { flex-wrap: wrap; align-content: center; row-gap: 4px; }
   .top-bar .breadcrumb { flex: 1 1 0; }
@@ -250,7 +251,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   .catalog-item > section { flex-basis: 100%; }
 }
 /* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
-@media (width < 48rem), (pointer: coarse) {
+@media (pointer: coarse) {
   /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. */
   :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a { position: relative; display: inline-block; }
   :is(.item, .library-card, .activity) .text-link { position: relative; min-height: 28px; }
@@ -275,7 +276,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   > h4, > h5, > h6 { margin-top: 24px; }
   > :is(h4, h5, h6) + * { margin-top: 8px; }
   /* A details element that an author wrote. */
-  @media (width < 48rem), (pointer: coarse) { > details > summary { padding-block: 8px; } }
+  @media (pointer: coarse) { > details > summary { padding-block: 8px; } }
   /* --text-column: asked once for the article, not for each cell of a table. */
   @container page (width < 36rem) { --text-column: 0; > h1, > .page-title { font-size: 32px; line-height: 38px; text-wrap: pretty; } }
   @container page (width < 20rem) { > h1, > .page-title { font-size: 28px; line-height: 34px; } }
@@ -343,7 +344,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* relative: the hidden parts of its name stay inside the scroll area; outside of it they made the page wider. */
 .table-sort { position: relative; justify-content: space-between; gap: 8px; width: calc(100% + 16px); height: auto; margin-inline: -8px; padding: 4px 8px; font: inherit; text-align: inherit; white-space: normal; }
 .table-sort > [lang] { flex: 1; }
-@media (width > 48rem) and (not (pointer: coarse)) { .table-sort { min-height: 32px; } }
+@media not (pointer: coarse) { .table-sort { min-height: 32px; } }
 .table-sort-direction { color: var(--muted-foreground); }
 [aria-sort]:not([aria-sort="none"]) .table-sort-direction { color: var(--link-text); }
 
@@ -421,7 +422,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
   .image-viewer { grid-template: "bar" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
   .image-viewer__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* Without its label a button is as narrow as its icon. */
-  .image-viewer .btn { min-width: 44px; }
+  @media (pointer: coarse) { .image-viewer .btn { min-width: 44px; } }
   .image-viewer__stage { padding: 8px; }
   .image-viewer__foot { grid-area: foot; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); background: var(--card); }
   .image-viewer__next { margin-inline-start: auto; }
@@ -500,7 +501,7 @@ form:has(#id_usable_password input[value="false"]:checked) { .set-password, .fie
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
 .calendarbox, .clockbox { background: var(--card); }
 .calendar table, .calendar th, .calendar td.nonday { background: none; }
-@media (width < 48rem), (pointer: coarse) {
+@media (pointer: coarse) {
   .selector ul.selector-chooser { width: auto; height: auto; background: none; }
   /* A transparent border around the icon: 44 px to touch. */
   .selector-add, .selector-remove { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
@@ -524,8 +525,8 @@ form:has(#id_usable_password input[value="false"]:checked) { .set-password, .fie
 .directory-panel > section { display: grid; gap: 16px; }
 .directory-panel > header > h2 { line-height: 24px; }
 .directory-panel .form-fields > .field:has(#id_username, #id_password1, #id_password2) { grid-column: 1 / -1; }
-/* On the phone a name is as high as its row: room for its focus ring above the edge of the card. */
-@media (width < 48rem), (pointer: coarse) {
+/* For a finger a name is as high as its row: room for its focus ring above the edge of the card. */
+@media (pointer: coarse) {
   .directory-table tbody tr:nth-last-child(1 of :not([hidden])) { > th { padding-block-end: 4px; } > td { padding-block-end: 12px; } }
 }
 /* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
@@ -646,7 +647,7 @@ html:not(.desk-script) {
   #desk-source-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .desk-format { margin-inline-end: auto; }
 }
-@media (width < 56rem), (pointer: coarse) { .desk-title #id_title, .work-area-tools > .desk-state-button { min-height: 44px; } }
+@media (pointer: coarse) { .desk-title #id_title, .work-area-tools > .desk-state-button { min-height: 44px; } }
 @media (width < 56rem) {
   .article-desk .work-area { height: auto; min-height: calc(100dvh - var(--top-bar-height)); }
   .desk-pane { min-height: 60dvh; }

@@ -21,7 +21,7 @@ KIT = settings.BASE_DIR / 'src/ui-kit'
 class KitCopyTests(SimpleTestCase):
     def test_the_copy_is_the_tagged_kit(self):
         subprocess.run(['sha256sum', '--check', '--quiet', 'SHA256SUMS'], cwd=KIT, check=True)
-        self.assertEqual((KIT / 'VERSION').read_text().strip(), '1.0.7')
+        self.assertEqual((KIT / 'VERSION').read_text().strip(), '1.0.8')
         listed = {line.split('  ', 1)[1] for line in (KIT / 'SHA256SUMS').read_text().splitlines()}
         self.assertEqual({file.relative_to(KIT).as_posix() for file in KIT.rglob('*') if file.is_file()}, listed | {'SHA256SUMS'})
 
@@ -36,7 +36,8 @@ class UiFileTests(TestCase):
     def test_right_hash_is_immutable_and_public_without_a_session(self):
         for path, kind in [('athena.css', 'text/css'), ('django.css', 'text/css'), ('ui-kit/ui-kit.css', 'text/css'),
                            ('ui-kit/icons.svg', 'image/svg+xml'), ('ui-kit/fonts/inter-latin.woff2', 'font/woff2'),
-                           ('ui-kit/icons/check-dark.svg', 'image/svg+xml')]:
+                           ('ui-kit/icons/check-dark.svg', 'image/svg+xml'), ('ui-kit/ui-kit-rail.js', 'text/javascript'),
+                           ('ui-kit/ui-kit-sliding-row.js', 'text/javascript')]:
             with self.subTest(path=path), self.assertNumQueries(0):
                 response = Client().get(ui_files.address(path))
                 self.assertEqual((response.status_code, response['Content-Type']), (200, kind))
@@ -49,6 +50,7 @@ class UiFileTests(TestCase):
         digest = ui_files.load()[0]
         for path in ['/ui/0000000000000000/athena.css', f'/ui/{digest}/ui-kit/ui-kit.js', f'/ui/{digest}/ui-kit/ui-kit-extra.css',
                      f'/ui/{digest}/ui-kit/ui-kit-chart.js', f'/ui/{digest}/ui-kit/ui-kit-date-picker.js',
+                     f'/ui/{digest}/ui-kit/ui-kit-thinking-orb.js',
                      f'/ui/{digest}/../assets/boot.js', f'/ui/{digest}/ui-kit/../athena.css', f'/ui/{digest}/ui-kit/']:
             with self.subTest(path=path):
                 response = Client().get(path)

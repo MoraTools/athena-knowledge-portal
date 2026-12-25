@@ -70,7 +70,7 @@
   <footer id="desk-image-footer" class="desk-image-footer">{% if adminform.form.body.help_text %}<p class="field-help" id="id_body_helptext">{{ adminform.form.body.help_text }}</p>{% endif %}</footer>
   <dialog id="article-details" class="dialog desk-dialog" open aria-labelledby="desk-dialog-title">
     <div>
-      <header><h2 id="desk-dialog-title">Detalles del artículo</h2></header>
+      <header role="none"><h2 id="desk-dialog-title">Detalles del artículo</h2></header>
       <div class="tabs">
         <div class="desk-detail-tabs" role="tablist" data-variant="line" aria-orientation="horizontal" aria-label="Detalles del artículo">
           {% for fieldset in adminform %}<button type="button" role="tab" id="desk-detail-tab-{{ forloop.counter }}" aria-controls="desk-detail-panel-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"{% if not forloop.first %} tabindex="-1"{% endif %} data-detail-tab>{{ fieldset.name }}</button>{% endfor %}
@@ -95,7 +95,7 @@
           </section>
         {% endfor %}
       </div>
-      <footer>
+      <footer role="none">
         {# Aplicar keeps the changes in the form and closes; Cancelar, × and Esc put back the values of the open; Guardar in the bar saves. Read-only pages only close. #}
         {% if has_change_permission or add and has_add_permission %}<button class="btn" data-variant="outline" type="button" data-cancel-details>Cancelar</button><button class="btn" type="button" data-close-details>Aplicar</button>{% else %}<button class="btn" data-variant="outline" type="button" data-close-details>Cerrar</button>{% endif %}
       </footer>

@@ -1,4 +1,4 @@
-/*! ui-kit 1.0.7 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.0.8 | Licenses: THIRD-PARTY-LICENSES.md
  * Flatpickr 4.6.13 | MIT License | Copyright (c) 2017 Gregory Petrosyan
  * Basecoat 1.5.0 | MIT License | Copyright (c) 2025 Ronan Berder
  */

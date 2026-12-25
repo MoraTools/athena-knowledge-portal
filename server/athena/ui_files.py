@@ -17,8 +17,8 @@ from django.http import HttpResponse
 from django.views.decorators.http import require_safe
 
 SOURCE = settings.BASE_DIR / 'src'
-# No page loads these files of the kit copy: Athena has its own scripts.
-NOT_SERVED = {'ui-kit.js', 'ui-kit-extra.css', 'ui-kit-chart.js', 'ui-kit-date-picker.js'}
+# No page loads these files of the kit copy.
+NOT_SERVED = {'ui-kit.js', 'ui-kit-extra.css', 'ui-kit-chart.js', 'ui-kit-date-picker.js', 'ui-kit-thinking-orb.js'}
 # Django's admin CSS in the order in which its templates and widgets link it. forms.css imports widgets.css.
 DJANGO_CSS = ['admin/css/' + name + '.css' for name in (
     'base', 'changelists', 'widgets', 'forms', 'dashboard', 'login', 'unusable_password_field',
