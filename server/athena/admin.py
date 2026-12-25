@@ -397,6 +397,8 @@ class ArticleAdmin(RowControlsAdmin):
                 form.base_fields['format'].choices = [('markdown', 'Markdown')]
             field.widget.attrs['placeholder'] = 'Escriba el artículo aquí. Tipo, resumen y acceso están en Detalles.'
             field.help_text = 'Pegue una imagen o use Insertar imagen. PNG, JPEG, WebP o GIF, hasta 10 MiB y 20 millones de píxeles, o un video MP4 de hasta 200 MiB. Se conserva el texto seleccionado.'
+        if 'allowed_users' in form.base_fields:  # Django's widget puts this name into its own sentences, in the language of the page.
+            form.base_fields['allowed_users'].widget.widget.verbose_name = User._meta.verbose_name_plural
         if 'tags' in form.base_fields:  # A copy: the declared field is shared by every form class.
             tags = form.base_fields['tags'] = copy.copy(form.base_fields['tags'])
             tags.help_text = format_html('{}<br>{}', tags.help_text, first_steps_help())

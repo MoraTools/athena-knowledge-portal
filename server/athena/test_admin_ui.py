@@ -70,6 +70,12 @@ class AdminFormatTests(TestCase):
         self.assertIn(english, self.client.get('/admin/', HTTP_ACCEPT_LANGUAGE='en-GB,en;q=0.8').content.decode())
         self.assertIn(spanish, self.client.get('/admin/', HTTP_ACCEPT_LANGUAGE='fr,pt;q=0.8').content.decode())
 
+    def test_the_two_user_lists_name_the_users_in_the_language_of_the_page(self):
+        # Django's script puts the name into its own sentences ("Available users").
+        for language, name in (('es', 'usuarios'), ('en', 'users')):
+            self.client.cookies['django_language'] = language
+            self.assertIn(f'data-field-name="{name}"', self.client.get('/admin/athena/article/add/').content.decode())
+
     def test_reader_paths_keep_spanish_and_no_language_vary(self):
         self.client.logout()
         self.client.cookies['django_language'] = 'en'

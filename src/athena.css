@@ -492,8 +492,25 @@ form:has(#id_usable_password input[value="true"]:checked) .unset-password { disp
 form:has(#id_usable_password input[value="false"]:checked) { .set-password, .field-password1, .field-password2 { display: none; } }
 
 /* Django's two-list and date widgets keep their CSS; here are the parts with a fixed color or a variable that the kit uses otherwise. */
+.calendar caption, .calendarbox h2, .clockbox h2 { background: var(--muted); color: var(--foreground); }
+/* The two lists (users with access) also get back the borders and gaps that the reset of the kit takes away. */
 .selector { gap: 8px; }
-.selector-chosen-title, .selector-chosen-title label, .calendar caption, .calendarbox h2, .clockbox h2 { background: var(--muted); color: var(--foreground); }
+.selector-available, .selector-chosen { min-width: 0; }
+.selector-available-title, .selector-chosen-title { padding: 8px 10px; border: 1px solid var(--input); border-radius: var(--radius) var(--radius) 0 0; background: var(--muted); }
+:is(.selector-available-title, .selector-chosen-title) label { color: var(--foreground); font-size: 14px; }
+.selector :is(.helptext, .selector-filter) { color: var(--muted-foreground); font-size: 13px; line-height: 18px; }
+.selector .selector-filter { align-items: center; padding: 6px 10px; border: solid var(--input); border-width: 0 1px; }
+.selector select { overflow: auto; padding: 4px 6px; border: 1px solid var(--input); border-radius: 0 0 var(--radius) var(--radius); }
+.selector option { padding: 2px 4px; border-radius: 2px; }
+.selector-chooser li { padding: 3px; }
+.selector-chooseall, .selector-clearall { margin-block-start: 6px; font-weight: 400; }
+.selector-chooseall { padding-inline-end: 20px; }
+.selector-clearall { padding-inline-start: 20px; }
+/* The note under a filtered list. */
+.selector-chosen .list-footer-display { padding: 6px 10px; border: solid var(--input); border-width: 0 1px 1px; background: var(--muted); color: var(--foreground); }
+.selector-chosen .list-footer-display__clear { color: inherit; }
+/* Django's icons are pictures in one gray for both themes. */
+[data-theme="dark"] .selector :is(button, .search-label-icon) { filter: brightness(1.8); }
 .datetimeshortcuts, .calendar td a, .timelist a { color: var(--muted-foreground); }
 .calendarbox, .clockbox { background: var(--card); }
 .calendar table, .calendar th, .calendar td.nonday { background: none; }
