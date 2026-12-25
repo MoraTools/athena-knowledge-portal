@@ -118,6 +118,11 @@ body:not(.home-view) .access-label { display: none; }
   /* The kit shows the level before the last one. In the reader the level that is a page can be another one. */
   .top-bar .reader-breadcrumb li:not(.breadcrumb-parent) { display: none; }
   .top-bar .reader-breadcrumb li.breadcrumb-parent { display: inline-flex; }
+  /* The arrow that the kit gives to the level before the last one. */
+  .top-bar .reader-breadcrumb li.breadcrumb-parent > a::before {
+    content: ""; display: inline-block; width: 16px; height: 16px; margin-inline-end: 4px; vertical-align: -3px; rotate: 90deg; background: currentcolor; mask: url("ui-kit/icons/chevron-down-light.svg") center / 16px no-repeat;
+    @media (forced-colors: active) { background: LinkText; }
+  }
 }
 
 /* Sign-in and password. The picture is white on black: inverted on a light page, blended with the page. */
@@ -426,8 +431,8 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 }
 
 /* ---------- Admin lists and forms ---------- */
-/* A list: the bulk bar sticks to the window, so the panel cuts its corners without being a scroll area. */
-.list-panel { overflow: clip; }
+/* A list: the bulk bar sticks to the window, so the panel cuts its corners without being a scroll area. Paper shows all columns. */
+@media screen { .list-panel { overflow: clip; } }
 .list-tools > .filter-row { flex: 1 1 auto; }
 .list-search { display: flex; gap: 8px; min-width: 0; max-width: 440px; }
 .list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
