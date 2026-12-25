@@ -2,7 +2,7 @@
 {% if sections %}
 <details class="guide-topic-picker"><summary class="btn" data-variant="outline" data-icon="list"><span>Secciones</span> <span>({{ sections|length }})</span></summary><nav class="download-jumps" aria-label="Secciones de Descargas">{% for key, label, items in sections %}<a class="btn" data-variant="outline" data-size="sm" href="#/downloads?id=download-{{ key }}" data-download-jump="{{ key }}"><span>{{ label }}</span> <span class="topic-count">{{ items|length }}</span></a>{% endfor %}</nav></details>
 {% endif %}{% for key, label, items in sections %}
-<section class="download-section card table-panel item-list" data-size="sm" id="download-{{ key }}" data-section="{{ key }}">
+<section class="download-section card table-panel item-list sliding-rows" data-size="sm" id="download-{{ key }}" data-section="{{ key }}">
 
 ## {{ label }}
 

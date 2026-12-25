@@ -157,7 +157,6 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-list .item { border: 0; border-radius: 0; column-gap: 16px; row-gap: 4px; }
 .item-list .item:not([hidden]) ~ .item, .item-list > :is(h2, p) ~ .item, .download-archive > .item { border-top: 1px solid var(--border); }
 .item-list > .table-footer { padding-inline: 2px; background: none; }
-@media (hover: hover) { .item-list .item:hover { background: color-mix(in oklab, var(--muted) 50%, transparent); } }
 /* Inside, where a parent cuts off what sticks out. */
 :is(.item-list :is(h2, h3, .item), .card .table-container):focus-visible { outline-offset: -2px; }
 .item-list .item > section { min-width: 0; }

@@ -631,7 +631,7 @@ class PortalTests(TestCase):
         self.article.save()
         Article.objects.filter(pk=self.article.pk).update(updated_at=datetime(2026, 1, 2, 15, tzinfo=LIMA))
         public = self.client.get('/guides.md').content.decode()
-        self.assertIn('<div class="guide-library"><div id="guide-topics" class="guide-topics"><section class="guide-topic card table-panel item-list" '
+        self.assertIn('<div class="guide-library"><div id="guide-topics" class="guide-topics"><section class="guide-topic card table-panel item-list sliding-rows" '
                       'data-size="sm" aria-labelledby="guide-list-heading"><h2 id="guide-list-heading" tabindex="-1">Recientes</h2>'
                       '<article class="item guide-topic-row" data-search="', public)
         self.assertEqual(public.count('href="#/content/first-guide"'), 1)  # One list: the script adds only the topics.
@@ -1448,7 +1448,7 @@ class DownloadTests(TestCase):
                       '<a class="btn" data-variant="outline" data-size="sm" href="#/downloads?id=download-framework" data-download-jump="framework"><span>Framework</span> <span class="topic-count">1</span></a>'
                       '<a class="btn" data-variant="outline" data-size="sm" href="#/downloads?id=download-previous" data-download-jump="previous"><span>Versiones anteriores</span> <span class="topic-count">1</span></a></nav>', page)
         self.assertIn('<p id="download-count" class="page-facts" role="status" aria-live="polite" aria-atomic="true"></p>', page)
-        self.assertIn('<section class="download-section card table-panel item-list" data-size="sm" id="download-framework" data-section="framework">', page)
+        self.assertIn('<section class="download-section card table-panel item-list sliding-rows" data-size="sm" id="download-framework" data-section="framework">', page)
         self.assertIn('<article class="item catalog-item" id="download-file-plantilla-a3602024-zip" data-search="Framework actual Plantilla A360+2024.zip Framework ">', page)
         self.assertIn('<article class="item catalog-item" id="download-file-old-zip" data-search="Versión 2025 old.zip Versiones anteriores Solo lectura">', page)
         self.assertIn('<div class="empty framed library-empty download-empty" hidden><header><p>No hay archivos que coincidan.</p></header></div>', page)

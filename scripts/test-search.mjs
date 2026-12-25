@@ -177,7 +177,7 @@ for (const page of readerEntries.pages) {
     assert.ok(html.includes(page.section === 'guides' ? '<article class="item guide-topic-row" data-search=' : 'class="library-card'), `${page.name}: ${html}`);
     if (page.section === 'guides') {
       // The list that the reader sees, once: app.js adds the topics above it.
-      assert.ok(html.includes('<div id="guide-topics" class="guide-topics"><section class="guide-topic card table-panel item-list" data-size="sm" aria-labelledby="guide-list-heading"><h2 id="guide-list-heading" tabindex="-1">Recientes</h2><article'), html);
+      assert.ok(html.includes('<div id="guide-topics" class="guide-topics"><section class="guide-topic card table-panel item-list sliding-rows" data-size="sm" aria-labelledby="guide-list-heading"><h2 id="guide-list-heading" tabindex="-1">Recientes</h2><article'), html);
       assert.equal((html.match(/#\/content\/guide"/g) || []).length, 1);
       assert.ok(!html.includes('item-meta__kind'), 'The page lists only guides: no kind.');
       for (const removed of ['guide-index', 'guide-table', 'guide-scroll-hint', 'data-guide-view']) assert.ok(!html.includes(removed));

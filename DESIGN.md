@@ -64,7 +64,7 @@ The language toggle uses the Lucide languages icon; the theme toggle shows a sun
 ## Lists
 
 Every list row and card (home, Guías, Herramientas, Actualizaciones, search results, Descargas) has one order: title, summary, tags, place links, then one 12px line of facts (kind, author, "Actualizado <fecha>"). The facts are separated by drawn dots; a row that wraps never starts with one. Guías shows only guides, so its rows leave out the kind.
-Rows are the kit's `.item` in a `.card.table-panel.item-list`, with one line between them.
+Rows are the kit's `.item` in a `.card.table-panel.item-list.sliding-rows`, with one line between them. The hover color slides from row to row, as in a table.
 The count of a list stands in the page header: "n guías" without a filter, "n resultados" only with one. Text filters come from the search field of the top bar.
 Tags are badges that link to Guías or to the search. On touch screens two rows of tags are 24px apart, so their 44px touch areas do not overlap.
 The place links ("Sitio oficial", "Ver en Descargas", "Abrir PDF original") are text links, never buttons.

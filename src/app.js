@@ -718,7 +718,7 @@ async function renderSearchPage() {
       results.replaceChildren(noResultsState(query, type));
       return;
     }
-    results.replaceChildren(node('div', { class: 'card table-panel item-list' },
+    results.replaceChildren(node('div', { class: 'card table-panel item-list sliding-rows' },
       ...matches.map(({ entry }) => createSearchResult(entry, terms, index))));
   } catch {
     if (version !== searchRenderVersion || !results.isConnected) return;

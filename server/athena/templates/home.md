@@ -8,7 +8,7 @@
 
 {% if not user.is_authenticated %}<div class="item notice" data-variant="outline"><figure data-icon="info"></figure><section><p>Está viendo la biblioteca pública. Ingrese para consultar el contenido de su equipo.</p></section><div><a class="btn" data-variant="outline" href="/accounts/login/">Ingresar</a></div></div>{% endif %}
 {% if first_steps %}
-<section class="card table-panel item-list" data-size="sm" aria-labelledby="primeros-pasos">
+<section class="card table-panel item-list sliding-rows" data-size="sm" aria-labelledby="primeros-pasos">
 
 ## Primeros pasos
 
@@ -16,7 +16,7 @@
 </section>
 
 {% endif %}{% if recent %}
-<section class="card table-panel item-list" data-size="sm" aria-labelledby="recientes">
+<section class="card table-panel item-list sliding-rows" data-size="sm" aria-labelledby="recientes">
 
 ## Recientes
 
