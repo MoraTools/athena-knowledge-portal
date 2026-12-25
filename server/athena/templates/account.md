@@ -9,7 +9,7 @@
 <section class="card" aria-labelledby="account-keys">
 <header><h2 id="account-keys">Mis claves de API</h2>{% if not keys and not perms.athena.add_apikey %}<p>Una clave de API permite que un script o un agente use Athena con su cuenta; la entrega un administrador.</p></header>
 {% else %}<p>Una clave de API permite que un script o un agente use Athena con su cuenta. No la necesita para leer guías ni descargar archivos.</p></header>
-{% if keys %}<div class="table-container"><table class="table"><thead><tr><th>Nombre</th><th>Permiso</th><th>Vence</th></tr></thead><tbody>{% for key in keys %}<tr><td>{{ key.name }}</td><td>{{ key.get_scope_display }}</td><td data-sort-value="{{ key.expires_at|date:'c' }}">{{ key.expires_at|date:'d/m/Y' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<section><p>Todavía no tiene claves de API.</p></section>{% endif %}
+{% if keys %}<div class="table-container table-scroll-area"><table class="table"><thead><tr><th>Nombre</th><th>Permiso</th><th>Vence</th></tr></thead><tbody>{% for key in keys %}<tr><td>{{ key.name }}</td><td>{{ key.get_scope_display }}</td><td data-sort-value="{{ key.expires_at|date:'c' }}">{{ key.expires_at|date:'d/m/Y' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<section><p>Todavía no tiene claves de API.</p></section>{% endif %}
 {% if perms.athena.add_apikey %}<footer><a class="btn" data-variant="outline" href="/admin/athena/apikey/add/">Nueva clave de API</a><a class="btn" data-variant="link" href="/#/api">API para agentes</a></footer>{% else %}<section><p>Pida una clave a un administrador.</p></section>{% endif %}{% endif %}
 </section>
 </div>

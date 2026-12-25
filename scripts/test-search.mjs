@@ -924,7 +924,7 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   assert.match(css, /\.card-links[^{]*\{ display: flex; flex-wrap: wrap;/);
   assert.match(css, /\.catalog-item \.release-notes \{ white-space: nowrap; \}/);
   // A focused section or row title: the ring stays inside the panel, which cuts off what is outside.
-  assert.match(css, /:is\(\.item-list :is\(h2, h3, \.item\), \.card \.table-container\):focus-visible \{ outline-offset: -2px; \}/);
+  assert.match(css, /\.item-list :is\(h2, h3, \.item\):focus-visible \{ outline-offset: -2px; \}/);
   // The finger area of a tag is the kit's 44 px (a.badge::after): 24 px between two rows of 20 px tags, so they do not overlap.
   const kit = readFileSync(new URL('../src/ui-kit/ui-kit.css', import.meta.url), 'utf8');
   assert.match(kit, /a\.badge::after\{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;/);

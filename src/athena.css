@@ -119,10 +119,6 @@ body:not(.home-view) .access-label { display: none; }
   .top-bar .reader-breadcrumb li:not(.breadcrumb-parent) { display: none; }
   .top-bar .reader-breadcrumb li.breadcrumb-parent { display: inline-flex; }
 }
-@media print {
-  .app-navigation, .top-bar { display: none; }
-  .app-navigation + .app-frame { margin: 0; }
-}
 
 /* Sign-in and password. The picture is white on black: inverted on a light page, blended with the page. */
 .athena-statue { mix-blend-mode: screen; }
@@ -158,11 +154,9 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .item-list .item:not([hidden]) ~ .item, .item-list > :is(h2, p) ~ .item, .download-archive > .item { border-top: 1px solid var(--border); }
 .item-list > .table-footer { padding-inline: 2px; background: none; }
 /* Inside, where a parent cuts off what sticks out. */
-:is(.item-list :is(h2, h3, .item), .card .table-container):focus-visible { outline-offset: -2px; }
+.item-list :is(h2, h3, .item):focus-visible { outline-offset: -2px; }
 .item-list .item > section { min-width: 0; }
 .item-list .item > section > * { max-inline-size: 75ch; overflow-wrap: anywhere; }
-/* The kit cuts a title at its box, and with it the ring of the focus. */
-.item > section { > h2, > h3 { display: block; overflow: visible; } }
 /* The kit shows two lines of a text in a row: right for the summary of a guide, not for these. */
 :is(.notice, .catalog-item) > section > p, .search-result__summary { display: block; }
 @media (width >= 48rem) { .notice > figure { align-self: center; translate: none; } }
@@ -251,7 +245,8 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 }
 /* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (pointer: coarse) {
-  /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. */
+  /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. The kit cuts a title 4 px outside its box. */
+  .item > section { > h2, > h3 { overflow: visible; } }
   :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a { position: relative; display: inline-block; }
   :is(.item, .library-card, .activity) .text-link { position: relative; min-height: 28px; }
   .activity .text-link { min-height: 20px; }
@@ -320,7 +315,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
   /* Code: the kit's element. Docsify marks the parts of the code; only a comment has its own color. */
   .code-block { background: var(--card); font-size: 13px; }
   .code-lang { color: var(--muted-foreground); }
-  .code-block header { position: relative; z-index: 1; padding-block: 6px 0; } /* Above the code: its box covered the lowest 5 px of the button. */
+  .code-block header { padding-block: 6px 0; }
   .token:is(.comment, .prolog, .doctype, .cdata) { color: var(--muted-foreground); }
 
   /* Tables: at least as wide as the text, wider only when the cells need it, then the container scrolls. Cells wrap, but
@@ -426,10 +421,8 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 
 @media print {
   .page-tree, .article-actions, .code-copy, .table-sort-direction, .guide-more { display: none; }
-  .reading-text .table-container { width: auto; overflow: visible; background: none; }
+  .reading-text .table-container { width: auto; background: none; }
   .reading-text td[data-width] { min-width: 0; }
-  .reading-text pre { white-space: pre-wrap; overflow-wrap: anywhere; mask: none; }
-  .reading-text pre > code { min-width: 0; }
 }
 
 /* ---------- Admin lists and forms ---------- */
