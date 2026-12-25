@@ -75,9 +75,11 @@ function replaceSearchUrl(query, type) {
 
 function updatePageTreeCurrent() {
   if (!pageTreeItems.length) return;
-  // The last headings cannot reach the top of the window. At the end of the page the one that the address names is the current one, else the last.
   const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-  const { link } = atPageEnd && (pageTreeItems.find(({ href, top }) => href === location.hash && top() > 0) || window.scrollY > 0 && pageTreeItems.at(-1))
+  // The pressed heading, or the one that the address names, comes first while it is at the top: the next heading can be close below it.
+  // The last headings cannot reach the top: at the end of the page it is enough that the pressed one is in view, else the last one counts.
+  const { link } = pageTreeItems.find(({ pressed, href, top }) => (pressed ?? href === location.hash) && top() > 0 && (atPageEnd || top() <= 120))
+    || atPageEnd && window.scrollY > 0 && pageTreeItems.at(-1)
     || pageTreeItems.findLast(({ top }) => top() <= 120) || pageTreeItems[0];
   if (link === pageTreeCurrentLink) return;
   pageTreeCurrentLink?.removeAttribute('aria-current');
@@ -1510,6 +1512,8 @@ document.addEventListener('click', async (event) => {
     const entry = pageTreeItems.find(({ link }) => link === pageTreeLink);
     if (entry?.outline && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
+      for (const item of pageTreeItems) item.pressed = item === entry;
+      updatePageTreeCurrent(); // At the end of the page nothing scrolls after the press.
       scrollReaderTo(entry.top());
       sendHtmlFrame('athena:focus', entry.outline);
     }

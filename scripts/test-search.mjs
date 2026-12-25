@@ -661,6 +661,16 @@ outlineResize();
   assert.equal(marked('#/content/guide?id=dos', 1100, 2000), 'dos', 'At the end, after a press on a heading: that one.');
   assert.equal(marked('#/content/guide', 0, 900), 'uno', 'A page that fits the window begins at its first heading.');
   assert.equal(marked('#/content/guide?id=dos', 0, 900), 'dos');
+  // Two headings with nothing between them: the pressed one is marked, also in an HTML article, where a press does not write the address.
+  outlineHeadings[1].getBoundingClientRect = () => ({ top: 115 });
+  assert.equal(marked('#/content/guide?id=uno', 500, 2000), 'uno');
+  assert.equal(marked('#/content/guide', 500, 2000), 'dos');
+  const [first] = vm.runInContext('pageTreeItems', context);
+  first.outline = 'uno';
+  first.link.closest = (selector) => selector === 'details' ? pageTree.children[0] : pageTree;
+  await handlers.click({ preventDefault() {}, target: { closest: (selector) => selector === '.page-tree a' ? first.link : null } });
+  assert.equal(first.link.getAttribute('aria-current'), 'location', 'At once: at the end of the page nothing scrolls after the press.');
+  assert.equal(marked('#/content/guide', 500, 2000), 'uno');
   for (const name of ['innerHeight', 'scrollY']) delete context.window[name];
   delete context.document.documentElement.scrollHeight;
   context.location.hash = '#/content/guide';
