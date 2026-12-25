@@ -75,7 +75,10 @@ function replaceSearchUrl(query, type) {
 
 function updatePageTreeCurrent() {
   if (!pageTreeItems.length) return;
-  const { link } = pageTreeItems.findLast(({ top }) => top() <= 120) || pageTreeItems[0];
+  // The last headings cannot reach the top of the window. At the end of the page the one that the address names is the current one, else the last.
+  const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  const { link } = atPageEnd && (pageTreeItems.find(({ href, top }) => href === location.hash && top() > 0) || window.scrollY > 0 && pageTreeItems.at(-1))
+    || pageTreeItems.findLast(({ top }) => top() <= 120) || pageTreeItems[0];
   if (link === pageTreeCurrentLink) return;
   pageTreeCurrentLink?.removeAttribute('aria-current');
   link.setAttribute('aria-current', 'location');
@@ -91,44 +94,46 @@ function updatePageTreeLayout() {
   tree.querySelector('details').open = layout === 'side';
 }
 
-function buildPageTree() {
-  document.querySelector('.page-tree')?.remove();
-  document.body.classList.remove('has-page-tree');
-  pageTreeItems = [];
-
+// The tree starts at h2: the article title is the h1 above it. Markdown headings are in the page. An HTML article's
+// headings are inside its sandboxed frame: its bridge reports them (athena:outline). No section, no tree.
+function pageTreeEntries() {
   const route = getRouteState().path;
   const article = document.querySelector('.markdown-section');
-  if (!(route.startsWith('/content/') || route === '/api') || !article || article.querySelector('.unavailable-page')) return;
+  if (!(route.startsWith('/content/') || route === '/api') || !article || article.querySelector('.unavailable-page')) return [];
+  const href = (id) => '#' + route + '?id=' + encodeURIComponent(id);
+  if (article.querySelector('.html-article, .html-article-frame')) return !htmlFrame?.isConnected ? [] : htmlOutline.map((item, index) => ({
+    level: item.level + 1, text: item.text, href: href(item.id), outline: item.id,
+    top: () => htmlFrame.getBoundingClientRect().top + htmlOutline[index].top
+  }));
+  return [...article.querySelectorAll('h2[id]:not(.guide-more h2),h3[id]')].map((heading) => ({
+    level: Number(heading.tagName.slice(1)), text: heading.textContent.trim(), href: href(heading.id), top: () => heading.getBoundingClientRect().top
+  }));
+}
 
-  // The tree starts at h2: the article title is the h1 above it. Markdown headings are in the page. An HTML article's
-  // headings are inside its sandboxed frame: its bridge reports them (athena:outline). No section, no tree.
-  let entries;
-  if (article.querySelector('.html-article, .html-article-frame')) {
-    if (!htmlFrame?.isConnected || !htmlOutline.length) return;
-    entries = htmlOutline.map((item, index) => ({
-      level: item.level + 1, text: item.text, href: '#' + route + '?id=' + encodeURIComponent(item.id), outline: item.id,
-      top: () => htmlFrame.getBoundingClientRect().top + htmlOutline[index].top
-    }));
-  } else {
-    entries = [...article.querySelectorAll('h2[id]:not(.guide-more h2),h3[id]')].map((heading) => ({
-      level: Number(heading.tagName.slice(1)), text: heading.textContent.trim(),
-      href: '#' + route + '?id=' + encodeURIComponent(heading.id), top: () => heading.getBoundingClientRect().top
-    }));
-  }
-  if (!entries.length) return;
-
+function buildPageTree() {
+  const entries = pageTreeEntries();
   const title = t('En esta página');
-  const summary = node('summary', { class: 'btn disclosure-button', 'data-variant': 'ghost' }, title);
-  summary.insertAdjacentHTML('beforeend', athenaIcon('chevron-down'));
-  const list = node('ol', { lang: route === '/api' ? 'en' : 'es' });
-  pageTreeItems = entries.map((entry) => {
-    const link = node('a', { href: entry.href }, entry.text);
-    list.append(node('li', { 'data-level': entry.level }, link));
-    return { ...entry, link };
-  });
-  const nav = node('nav', { class: 'page-tree on-this-page', 'data-variant': 'rail', 'aria-label': title }, node('details', {}, summary, list));
-  article.before(nav);
-  document.body.classList.add('has-page-tree');
+  const tree = document.querySelector('.page-tree');
+  // A press on a link of the tree comes here too. The same tree stays: a new one begins at the top of its list.
+  if (tree?.getAttribute('aria-label') === title && entries.length === pageTreeItems.length
+    && entries.every((entry, index) => ['level', 'text', 'href'].every((key) => entry[key] === pageTreeItems[index][key]))) {
+    pageTreeItems.forEach((item, index) => Object.assign(item, entries[index]));
+  } else {
+    tree?.remove();
+    document.body.classList.toggle('has-page-tree', entries.length > 0);
+    pageTreeItems = [];
+    if (!entries.length) return;
+    const summary = node('summary', { class: 'btn disclosure-button', 'data-variant': 'ghost' }, title);
+    summary.insertAdjacentHTML('beforeend', athenaIcon('chevron-down'));
+    const list = node('ol', { lang: getRouteState().path === '/api' ? 'en' : 'es' });
+    pageTreeItems = entries.map((entry) => {
+      const link = node('a', { href: entry.href }, entry.text);
+      list.append(node('li', { 'data-level': entry.level }, link));
+      return { ...entry, link };
+    });
+    const nav = node('nav', { class: 'page-tree on-this-page', 'data-variant': 'rail', 'aria-label': title }, node('details', {}, summary, list));
+    document.querySelector('.markdown-section').before(nav);
+  }
   updatePageTreeLayout();
   // An HTML article rebuilds its tree outside syncView when its outline changes.
   placeArticleHead();

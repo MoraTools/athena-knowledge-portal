@@ -614,6 +614,16 @@ for (const width of [700, 899, 900, 1320]) {
   await handlers.click({ target: { closest: (selector) => selector === '.page-tree a' ? link : null } });
   assert.equal(details.open, width >= 900, 'Following an outline link closes only the inline tree.');
 }
+// The press above comes back as a hashchange: the same tree stays, with its scroll position. A changed heading makes a new one.
+{
+  const shown = pageTree;
+  context.buildPageTree();
+  assert.equal(pageTree, shown, 'The same headings keep the tree.');
+  outlineSection.textContent = 'Other steps';
+  context.buildPageTree();
+  assert.notEqual(pageTree, shown, 'A changed heading makes a new tree.');
+  assert.equal(pageTree.children[0].children[1].children[0].children[0].textContent, 'Other steps');
+}
 const responsiveDetails = pageTree.children[0];
 responsiveDetails.open = false;
 outlineArticle.parentElement.clientWidth = 1294;
@@ -635,6 +645,27 @@ outlineResize();
 assert.equal(responsiveDetails.open, false, 'Resizing a wide article to mobile closes the inline outline.');
 pageTree = null;
 outlineResize();
+// The end of the page: its last headings cannot reach the top of the window.
+{
+  outlineHeadings = ['uno', 'dos', 'tres'].map((id, index) => Object.assign(new Element('h2', id), { id, getBoundingClientRect: () => ({ top: 100 + 300 * index }) }));
+  const marked = (hash, scrollY, scrollHeight) => {
+    Object.assign(context.window, { innerHeight: 900, scrollY });
+    context.document.documentElement.scrollHeight = scrollHeight;
+    context.location.hash = hash;
+    context.buildPageTree();
+    context.updatePageTreeCurrent();
+    return pageTree.children[0].children[1].children.map((item) => item.children[0]).filter((link) => link.getAttribute('aria-current')).map((link) => link.textContent).join();
+  };
+  assert.equal(marked('#/content/guide', 500, 2000), 'uno', 'In the middle: the last heading that passed the top.');
+  assert.equal(marked('#/content/guide', 1100, 2000), 'tres', 'At the end: the last heading.');
+  assert.equal(marked('#/content/guide?id=dos', 1100, 2000), 'dos', 'At the end, after a press on a heading: that one.');
+  assert.equal(marked('#/content/guide', 0, 900), 'uno', 'A page that fits the window begins at its first heading.');
+  assert.equal(marked('#/content/guide?id=dos', 0, 900), 'dos');
+  for (const name of ['innerHeight', 'scrollY']) delete context.window[name];
+  delete context.document.documentElement.scrollHeight;
+  context.location.hash = '#/content/guide';
+  pageTree = null;
+}
 
 // The server writes the links of the side navigation (athena.tests); the script marks the one of the open page.
 {
