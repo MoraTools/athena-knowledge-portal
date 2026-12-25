@@ -555,9 +555,9 @@ class KleisSettingsTests(TestCase):
         self.assertIn('needs ATHENA_KLEIS_CLIENT_ID', self.settings_error(ATHENA_KLEIS_URL=ISSUER, ATHENA_KLEIS_CLIENT_SECRET=''))
         self.assertIn('needs ATHENA_KLEIS_CLIENT_ID', self.settings_error(ATHENA_KLEIS_URL=ISSUER, ATHENA_KLEIS_CLIENT_ID=''))
 
-    def test_grant_sync_needs_kleis_and_a_true_value(self):
-        for kleis_url, value, expected in [('', 'true', 'False'), (ISSUER, '', 'False'), (ISSUER, 'no', 'False'),
-                                           (ISSUER, 'true', 'True'), (ISSUER, 'TRUE', 'True'), (ISSUER, '1', 'True')]:
-            with self.subTest(kleis_url=kleis_url, value=value):
-                self.assertEqual(self.settings_error('ATHENA_KLEIS_GRANT_SYNC', ATHENA_KLEIS_URL=kleis_url,
-                                                     ATHENA_KLEIS_GRANT_SYNC=value), expected)
+    def test_grant_sync_and_api_tokens_need_kleis_and_a_true_value(self):
+        for setting in ('ATHENA_KLEIS_GRANT_SYNC', 'ATHENA_KLEIS_API_TOKENS'):
+            for kleis_url, value, expected in [('', 'true', 'False'), (ISSUER, '', 'False'), (ISSUER, 'no', 'False'),
+                                               (ISSUER, 'true', 'True'), (ISSUER, 'TRUE', 'True'), (ISSUER, '1', 'True')]:
+                with self.subTest(setting=setting, kleis_url=kleis_url, value=value):
+                    self.assertEqual(self.settings_error(setting, ATHENA_KLEIS_URL=kleis_url, **{setting: value}), expected)
