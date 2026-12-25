@@ -75,7 +75,7 @@ Empty states use the kit's `.empty`, with the ways out as buttons.
 ## Article
 
 The order is title, facts, topics, page tree (narrow pages only), actions, text. "Descargar PDF original" is the one gold action of an article with a PDF.
-From 832px of page width (`52rem`) the page tree stands at the right (224px, sticky); below, it is a closed list above the actions. A change of width restores the default only when the tree changes its place.
+From 832px of page width (`52rem`) the page tree stands at the right (224px, sticky); below, it is a closed list above the actions. It is the rail of the kit: a plane marks the current heading and flies to the next one. At the end of the page it stands at the last heading, or at the one that the reader pressed. A change of width restores the default only when the tree changes its place.
 HTML articles get the same tree, drawn by the reader (not inside the frame): the `h2[id]` and `h3[id]` headings that the bridge reports (`athena:outline`). The current link uses the frame position plus the top of each heading. A click scrolls the reader and focuses the heading in the frame. No headings, no tree and no empty column. The frame has no border and fills the page width.
 Quotes have a line at the left. Notices (`!>`, `?>`, `> [!NOTE]`) look like the kit's alert.
 Inline code up to 24 characters stays on one line; longer code may break anywhere. The PDF export uses the same rule.
