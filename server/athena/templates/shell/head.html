@@ -9,7 +9,8 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191715">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/assets/favicon.ico" sizes="any">
-{% if navigation %}<script src="/assets/rail.js"></script>{% endif %}
+{% if navigation %}<script src="/assets/rail.js"></script>
+<script src="{% ui 'ui-kit/ui-kit-sliding-row.js' %}" defer></script>{% endif %}
 {# The order is the cascade: Django's CSS in the lowest layer, the kit, then Athena without a layer. #}
 {% if django %}<link rel="stylesheet" href="{% ui 'django.css' %}">{% endif %}
 <link rel="stylesheet" href="{% ui 'ui-kit/ui-kit.css' %}">
