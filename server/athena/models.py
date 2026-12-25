@@ -234,6 +234,24 @@ class LoginAttempt(models.Model):
     lockouts = models.PositiveIntegerField(default=0)
 
 
+class KleisLink(models.Model):
+    """The Kleis person (ID token sub) of an Athena user: sign-in with Kleis matches users only by this, never by email."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='kleis_link')
+    subject = models.CharField(max_length=255, unique=True)
+    role = models.CharField(max_length=20, blank=True)  # The last role Kleis gave: admin, editor or reader.
+    checked_at = models.DateTimeField(null=True, blank=True)
+    # Set only when kleis_check disabled an active user, so a user that a local admin disabled is never re-enabled.
+    disabled_by_kleis = models.BooleanField(default=False)
+
+
+class KleisSyncState(models.Model):
+    """One row (pk 1): the last good Kleis grants answer, its ETag and when kleis_sync_grants last succeeded."""
+    etag = models.CharField(max_length=200, blank=True)
+    # Kept so a 304 still lets the sync undo admin edits and pick up new links and restricted articles.
+    grants = models.JSONField(null=True, blank=True)
+    synced_at = models.DateTimeField(null=True, blank=True)
+
+
 class ArticleRead(models.Model):
     """One counted read per reader and article per hour; rows older than an hour are deleted, so no history is kept."""
     key = models.CharField(max_length=64, primary_key=True)

@@ -2,7 +2,7 @@
 
 Athena runs on a DigitalOcean VPS with Django, SQLite, Gunicorn, and Caddy.
 The Spanish reader keeps its existing Docsify routes. Published articles can be public or require an account. Existing articles remain private by default.
-The current portal version is `1.27.1`; the REST API is `1.11.0`.
+The current portal version is `1.28.0`; the REST API is `1.11.0`.
 
 ## Production
 
@@ -117,7 +117,47 @@ The command skips files whose address already exists, so it is safe to run again
 Five failed sign-ins within 15 minutes, for the same username or from the same address, lock sign-in for 15 minutes.
 Each further lockout within a day doubles the wait (30, 60 minutes, and so on, up to 24 hours).
 The sign-in page shows the remaining wait. A successful sign-in clears the failure count; lockout history expires after 24 quiet hours.
-This applies to `/accounts/login/` and `/admin/login/`. An administrator cannot unlock an account early from the admin.
+This applies to `/accounts/login/` and `/admin/login/` (and `/accounts/local-login/` with Kleis on). An administrator cannot unlock an account early from the admin.
+
+## Sign-in with Kleis
+
+Athena can sign people in with [Kleis](https://auth.moratechnology.com), the MoraTools identity manager (OIDC code flow, PKCE S256, ES256 ID tokens; `server/athena/kleis.py` with `mozilla-django-oidc`). It is off until `ATHENA_KLEIS_URL` is set; then Athena behaves as described here, else exactly as without Kleis.
+
+| Variable | Default | Use |
+|---|---|---|
+| `ATHENA_KLEIS_URL` | empty (Kleis off) | Kleis issuer, for example `https://auth.moratechnology.com`; `http` only for `localhost` or `127.0.0.1` |
+| `ATHENA_KLEIS_CLIENT_ID` | none, required with Kleis on | Athena's client id in Kleis (`athena`) |
+| `ATHENA_KLEIS_CLIENT_SECRET` | none, required with Kleis on | the client secret that `kleis app add` printed; only in `athena.env` |
+| `ATHENA_BREAKGLASS_USERNAME` | empty (no password sign-in) | the one local account that may still sign in with a password, at `/accounts/local-login/` |
+
+With Kleis on:
+
+- `/accounts/login/` shows one **Iniciar sesión** button to Kleis (and the public articles). `/admin/login/` redirects there. `LOGIN_URL` stays `/accounts/login/`.
+- A person is matched only by the Kleis user id (the ID token `sub`) in the `KleisLink` table, never by email. A person without a link, or without a role for Athena in Kleis, gets the **Sin acceso a Athena** page (`/accounts/no-access/`, HTTP 403). Athena never creates users.
+- At each sign-in the Kleis role sets the access: `admin` is superuser and staff, `editor` is staff only (the edit areas stay as set in Athena), `reader` is neither. Passwords are never changed, so API keys keep working.
+- **Cerrar sesión** ends the Athena session and then the Kleis session (`end_session`), and comes back to `/accounts/login/`. A break-glass session signs out only in Athena.
+- `/accounts/local-login/` is the password form for `ATHENA_BREAKGLASS_USERNAME` only; any other username gets the normal error. The lockout above covers it.
+- `manage.py kleis_check` asks Kleis for each linked person. Disabled in Kleis, or no role: the user is deactivated, its API keys and sessions are deleted. Active again: the role is applied, and a user that only Kleis deactivated is activated again (never one that an administrator deactivated). Without an answer the last one stays; after 24 hours without one, the user's sessions end. It exits with an error when Kleis did not answer. `deploy/athena-kleis-check.timer` runs it every 15 minutes.
+- Public articles stay readable without a session. The sign-in phone notice is the same.
+
+Grant sync (optional, `ATHENA_KLEIS_GRANT_SYNC=true`, default off; it needs Kleis on): `manage.py kleis_sync_grants` publishes every restricted article (*Usuarios seleccionados*) to Kleis as an `article` object (id = the article id, name = the title), then reads the Kleis grants. For each restricted article it **replaces** the list of users with access: the people with a user grant on it, plus the members of the organizations with an organization grant on it, through `KleisLink` (Kleis ids without a link are skipped and counted). `deploy/athena-kleis-grants.timer` runs it every 5 minutes, so a change to that list in the admin or the API is overwritten within 5 minutes; the article form says so while the sync is on. Grants are edited in Kleis (`kleis grant set`, or the Kleis admin). The sync never saves the articles themselves (their date and PDF cache stay). On any error (Kleis unreachable, an error answer, a wrong answer) nothing changes in Athena and it exits with an error. The last good answer and its ETag are kept in `KleisSyncState` (migration 0015); when Kleis answers 304 the stored answer is applied again. In Kleis, mark the type once: `kleis app object-type --app athena --type article`. To switch it on, add `ATHENA_KLEIS_GRANT_SYNC=true` to `athena.env`, install and enable the timer like the check timer above; to switch it off, `systemctl disable --now athena-kleis-grants.timer` and remove the variable (the lists then stay as the last sync left them).
+
+Switch on (on the VPS, as root; Kleis must have the `athena` app with the redirect URI `https://athena.moratechnology.com/oidc/callback/` and the post-logout URI `https://athena.moratechnology.com/accounts/login/`):
+
+```sh
+# 1. Back up, deploy this release, install requirements, migrate (0014 adds KleisLink).
+# 2. Link the accounts: a CSV of username,subject rows (subject: the Kleis user id). Check first, then save.
+sudo -u athena /opt/athena/.venv/bin/python manage.py link_kleis links.csv --dry-run
+sudo -u athena /opt/athena/.venv/bin/python manage.py link_kleis links.csv
+# 3. Add ATHENA_KLEIS_URL, ATHENA_KLEIS_CLIENT_ID, ATHENA_KLEIS_CLIENT_SECRET and ATHENA_BREAKGLASS_USERNAME
+#    to /etc/athena/athena.env, then restart.
+systemctl restart athena
+# 4. The 15-minute check.
+install -m 644 deploy/athena-kleis-check.service deploy/athena-kleis-check.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now athena-kleis-check.timer
+```
+
+Switch off: remove `ATHENA_KLEIS_URL` from `athena.env`, restart, and `systemctl disable --now athena-kleis-check.timer`. Passwords were never changed, so the password sign-in works as before. The `KleisLink` rows stay for the next switch.
 
 ## Article images
 

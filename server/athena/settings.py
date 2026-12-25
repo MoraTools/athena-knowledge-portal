@@ -83,3 +83,38 @@ X_FRAME_OPTIONS = 'DENY'
 # temporary files, so large downloads are limited by the proxy (deploy/Caddyfile), not here.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 27 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+
+# Sign-in with Kleis (README "Sign-in with Kleis"): on only when ATHENA_KLEIS_URL, the Kleis issuer, is set.
+ATHENA_KLEIS_URL = os.environ.get('ATHENA_KLEIS_URL', '').rstrip('/')
+ATHENA_BREAKGLASS_USERNAME = os.environ.get('ATHENA_BREAKGLASS_USERNAME', '')
+# kleis_sync_grants replaces the users of restricted articles with the Kleis grants; off unless Kleis is on too.
+ATHENA_KLEIS_GRANT_SYNC = bool(ATHENA_KLEIS_URL) and os.environ.get('ATHENA_KLEIS_GRANT_SYNC', '').lower() in ('1', 'true')
+if ATHENA_KLEIS_URL:
+    from urllib.parse import urlsplit
+
+    from django.core.exceptions import ImproperlyConfigured
+
+    _kleis = urlsplit(ATHENA_KLEIS_URL)
+    if not _kleis.hostname or not (_kleis.scheme == 'https' or _kleis.scheme == 'http' and _kleis.hostname in ('localhost', '127.0.0.1')):
+        raise ImproperlyConfigured('ATHENA_KLEIS_URL must be an https URL (http only for localhost or 127.0.0.1).')
+    OIDC_RP_CLIENT_ID = os.environ.get('ATHENA_KLEIS_CLIENT_ID', '')
+    OIDC_RP_CLIENT_SECRET = os.environ.get('ATHENA_KLEIS_CLIENT_SECRET', '')
+    if not OIDC_RP_CLIENT_ID or not OIDC_RP_CLIENT_SECRET:
+        raise ImproperlyConfigured('ATHENA_KLEIS_URL needs ATHENA_KLEIS_CLIENT_ID and ATHENA_KLEIS_CLIENT_SECRET.')
+    # Kleis people sign in through the callback; a password signs in only the break-glass user (athena/kleis.py).
+    AUTHENTICATION_BACKENDS = ['athena.kleis.KleisBackend', 'athena.kleis.BreakGlassBackend']
+    OIDC_OP_AUTHORIZATION_ENDPOINT = f'{ATHENA_KLEIS_URL}/authorize'
+    OIDC_OP_TOKEN_ENDPOINT = f'{ATHENA_KLEIS_URL}/token'
+    OIDC_OP_JWKS_ENDPOINT = f'{ATHENA_KLEIS_URL}/jwks'
+    OIDC_OP_USER_ENDPOINT = ''  # Kleis has no UserInfo endpoint: KleisBackend.get_userinfo reads the ID token.
+    OIDC_RP_SIGN_ALGO = 'ES256'
+    OIDC_RP_SCOPES = 'openid'
+    OIDC_USE_PKCE = True
+    OIDC_PKCE_CODE_CHALLENGE_METHOD = 'S256'
+    OIDC_AUTH_REQUEST_EXTRA_PARAMS = {'response_mode': 'query'}
+    OIDC_TOKEN_USE_BASIC_AUTH = True
+    OIDC_STORE_ID_TOKEN = True  # The id_token_hint of the sign-out (athena.kleis.end_session_url).
+    OIDC_CREATE_USER = False
+    OIDC_TIMEOUT = 10
+    OIDC_CALLBACK_CLASS = 'athena.kleis.KleisCallbackView'
+    OIDC_OP_LOGOUT_URL_METHOD = 'athena.kleis.end_session_url'

@@ -2,6 +2,7 @@ import hashlib
 import math
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
@@ -40,7 +41,7 @@ class AccessMiddleware:
 
     def __call__(self, request):
         path = request.path
-        login = path in ('/accounts/login/', '/admin/login/') and request.method == 'POST'
+        login = path in ('/accounts/login/', '/admin/login/', '/accounts/local-login/') and request.method == 'POST'
         response = None
         if login:
             now = timezone.now()
@@ -81,10 +82,12 @@ class AccessMiddleware:
             patch_vary_headers(response, ['Cookie'])
         # Docsify needs inline styles, but article scripts and remote scripts stay blocked.
         # Public reading is allowed selectively, but search-engine indexing stays disabled site-wide.
+        # Browsers apply form-action to redirects too: the sign-in and sign-out forms redirect to Kleis.
+        form_action = f"'self' {settings.ATHENA_KLEIS_URL}" if settings.ATHENA_KLEIS_URL else "'self'"
         response.headers.setdefault('X-Robots-Tag', 'noindex, nofollow, noarchive')
         response.headers.setdefault('Content-Security-Policy', (
             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: https:; font-src 'self'; connect-src 'self'; "
-            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+            f"object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action {form_action}"
         ))
         return response

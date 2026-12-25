@@ -2,6 +2,7 @@ import re
 from collections import Counter
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserChangeForm, UserCreationForm, UsernameField
 from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ValidationError
@@ -209,6 +210,9 @@ class AdminArticleForm(ArticleForm):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
             self.initial['loaded_revision'] = self.instance.updated_at.isoformat()
+        if settings.ATHENA_KLEIS_GRANT_SYNC and 'allowed_users' in self.fields:
+            self.fields['allowed_users'].help_text += (' Kleis sincroniza esta lista cada 5 minutos; '
+                                                       'los cambios hechos aquí se reemplazan.')
         if 'body' not in self.fields:
             self.fields.pop('loaded_revision', None)
         if 'tags' not in self.fields:  # A view-only page shows the stored tags as they are.
