@@ -1,4 +1,4 @@
-/*! ui-kit 1.0.8 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.0.9 | Licenses: THIRD-PARTY-LICENSES.md
  */
 // <thinking-orb aria-hidden="true"></thinking-orb>: a ball of moving dots in the text color. Works without ui-kit.js. The browser itself starts and stops each orb, also one that is added later.
 {
@@ -64,7 +64,8 @@
       const size = Math.round(this.boxWidth * devicePixelRatio);
       if (!size) return;
       const context = this.#context;
-      if (this.#canvas.width !== size) {
+      // A new canvas is already 300 px wide.
+      if (!this.#picture || this.#canvas.width !== size) {
         this.#canvas.width = this.#canvas.height = size;
         this.#picture = context.createImageData(size, size);
         context.globalCompositeOperation = 'source-in';
