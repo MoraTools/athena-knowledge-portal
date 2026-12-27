@@ -153,10 +153,9 @@ function editor({ readOnly = false, serverError = null, format = null, previewUr
   preview.replaceChildren = (...children) => { preview.children = children; children.forEach(child => { child.isConnected = true; }); };
   preview.getBoundingClientRect = () => ({ top: 100, bottom: 700 });
   form.querySelector = () => ({ value: 'csrf-token' });
-  const overflow = element('overflow'), mainOpener = element('opener'), importOpener = element('import', overflow);
+  const overflow = element('overflow'), mainOpener = element('opener');
   const chipsOpener = element('chips');
   chipsOpener.dataset.detailFocus = 'id_published';
-  importOpener.dataset.detailFocus = 'id_markdown_file';
   const close = element('close', dialog), dismiss = element('dismiss', dialog), cancel = element('cancel', dialog);
   const workspace = element('workspace');
   const paneTabs = ['source', 'preview'].map(pane => { const tab = element(pane); tab.dataset.pane = pane; return tab; });
@@ -192,7 +191,7 @@ function editor({ readOnly = false, serverError = null, format = null, previewUr
       },
       getElementById: id => nodes.get(id) ?? null,
       querySelector: selector => queries[selector] ?? null,
-      querySelectorAll: selector => selector === '[data-pane]' ? paneTabs : [chipsOpener, mainOpener, importOpener],
+      querySelectorAll: selector => selector === '[data-pane]' ? paneTabs : [chipsOpener, mainOpener],
       addEventListener(type, callback) { handlers[type] = callback; } },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     setTimeout() {}, clearTimeout() {}, TextDecoder, Event, URLSearchParams, innerHeight: 800,
@@ -201,7 +200,7 @@ function editor({ readOnly = false, serverError = null, format = null, previewUr
     addEventListener(type, callback) { handlers['global:' + type] = callback; }
   });
   handlers.DOMContentLoaded();
-  return { form, dialog, panels, detailTabs, fields, tool, close, dismiss, cancel, element, mainOpener, chipsOpener, importOpener, handlers, preview, posts, nodes, copy,
+  return { form, dialog, panels, detailTabs, fields, tool, close, dismiss, cancel, element, mainOpener, chipsOpener, handlers, preview, posts, nodes, copy,
     focused: () => focused, invalidate(field) { firstInvalid = fields[field]; },
     flushClose() { for (const callback of closeEvents.splice(0)) callback(); } };
 }
@@ -238,11 +237,19 @@ for (const readOnly of [false, true]) {
   assert.equal(state.focused(), state.mainOpener);
   assert.equal(state.fields.body.value, 'Unsaved Markdown');
 }
+// Detalles, then the tab Archivos by keyboard, reaches both file fields; closing gives the focus back to Detalles.
 {
   const state = editor();
-  await state.importOpener.fire('click');
-  assert.deepEqual(state.panels.map(panel => panel.hidden), [true, true, false]);
-  assert.equal(state.focused(), state.fields.markdown_file);
+  await state.mainOpener.fire('click');
+  await state.focused().fire('keydown', { key: 'End' });
+  for (const name of ['markdown_file', 'pdf_file']) assert.equal(state.fields[name].closest('.desk-detail-panel').hidden, false, name);
+  await state.close.fire('click');
+  state.flushClose();
+  assert.equal(state.focused(), state.mainOpener);
+}
+{
+  const state = editor();
+  await state.mainOpener.fire('click');
   state.invalidate('date');
   assert.equal((await state.form.fire('submit')).defaultPrevented, true);
   assert.equal(state.focused(), state.fields.date);

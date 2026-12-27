@@ -31,7 +31,7 @@ Sign in and change the initial password. Credentials are not written to deployme
 
 1. Open **Administración → Artículos → Añadir**.
 2. Enter the title. The title creates the address automatically. Open **Detalles** to enter the summary, author, and optional comma-separated tags.
-3. Write Markdown in the editor or choose **Importar Markdown** from **Más opciones**. Use a UTF-8 `.md` file (up to 1 MiB). No metadata header is required.
+3. Write Markdown in the editor or open **Detalles**, tab **Archivos**, and choose a file in **Subir Markdown**. Use a UTF-8 `.md` file (up to 1 MiB). No metadata header is required.
 4. In **Detalles**, optionally attach a PDF (up to 25 MiB). PDF-only articles are also supported.
 5. Save as a draft for review. Set **Acceso** to **Público** only when the article, its images, and its attached PDFs are suitable for anyone to read. **Con cuenta** is the default. **Usuarios seleccionados** limits the article to the users chosen in the list below it (and superusers).
 6. Enable **Publicado** when ready. Drafts stay restricted for both access settings.

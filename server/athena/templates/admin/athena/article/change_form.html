@@ -28,8 +28,6 @@
             {% if has_absolute_url %}<a class="btn" data-variant="ghost" href="{{ original.get_absolute_url }}" target="_blank" rel="noopener">Ver artículo</a>{% endif %}
             {% if has_delete_permission %}{% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}<a class="btn desk-danger" data-variant="ghost" href="{% add_preserved_filters delete_url %}">Eliminar artículo</a>{% endif %}
           {% endif %}
-          {% if has_change_permission or add and has_add_permission %}<button type="button" class="btn" data-variant="ghost" data-open-details data-detail-focus="id_markdown_file">Importar Markdown</button>{% endif %}
-          <button type="button" class="btn" data-variant="ghost" data-open-details data-detail-focus="id_pdf_file">Archivos y publicación</button>
           <hr>
           <span class="desk-user secondary-text">{% firstof user.get_short_name user.get_username %}</span>
           {% if site_url %}<a class="btn" data-variant="ghost" href="{{ site_url }}">Ver el sitio</a>{% endif %}

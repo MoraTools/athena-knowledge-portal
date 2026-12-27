@@ -53,6 +53,9 @@ class ArticleEditorTests(TestCase):
             self.assertContains(response, '<button type="button" aria-label="Cerrar" data-cancel-details>')
             self.assertNotContains(response, 'Guardar cambios')
             self.assertNotContains(response, 'Cerrar conserva')
+            # Detalles, tab Archivos, is the only way to the files.
+            self.assertNotContains(response, 'Importar Markdown')
+            self.assertNotContains(response, 'Archivos y publicación')
             self.assertContains(response, 'name="loaded_revision"', count=1)
         self.assertContains(self.client.get(self.path), '<span class="badge" data-variant="outline">Publicado</span>'
                                                            '<span class="badge" data-variant="outline">Con cuenta</span>')
@@ -104,7 +107,7 @@ class ArticleEditorTests(TestCase):
         self.assertContains(response, 'Historial')
         self.assertContains(response, 'data-detail-tab', count=3)
         self.assertContains(response, 'role="tabpanel"', count=3)
-        for text in ['name="_save"', 'name="_continue"', 'data-image-upload-url', 'Importar Markdown', 'name="pdf_file"']:
+        for text in ['name="_save"', 'name="_continue"', 'data-image-upload-url', 'name="markdown_file"', 'name="pdf_file"']:
             self.assertNotContains(response, text)
         self.assertEqual(self.client.post(self.path, {}).status_code, 403)
 
