@@ -428,6 +428,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
   .page-tree, .article-actions, .code-copy, .table-sort-direction, .guide-more { display: none; }
   .reading-text .table-container { width: auto; background: none; }
   .reading-text td[data-width] { min-width: 0; }
+  .app-list .action-cell { white-space: nowrap; } /* Django breaks words in this table: the kit's narrow column would hold one letter. */
 }
 
 /* ---------- Admin lists and forms ---------- */
