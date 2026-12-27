@@ -1119,18 +1119,22 @@ assert.match(articleCss, /^  @container page \(width < 36rem\) \{ --text-column:
     context.filterLibrary();
     assert.equal(count.textContent, '1 resultado');
   }
-  // A timeline card has no data-search: its text includes the shared meta line (author), as on other lists.
+  // A timeline row has no data-search: its text includes the shared meta line (author), as on other lists, and its date with the year.
   {
     const count = { textContent: '' };
     const meta = { textContent: 'Anuncio Marta Ríos' };
     const empty = { hidden: true, querySelector: () => null, append() {} };
-    const card = { dataset: {}, hidden: false, querySelectorAll: (selector) => (selector.split(', ').includes('.item-meta') ? [meta] : []) };
+    const time = { textContent: '20 dic', dateTime: '2026-12-20' };
+    const card = { dataset: {}, hidden: false, querySelectorAll: (selector) => [['time', time], ['.item-meta', meta]]
+      .filter(([name]) => selector.split(', ').includes(name)).map(([, part]) => part) };
     const list = { matches: (selector) => selector === '.timeline', querySelectorAll: (selector) => (selector === '.timeline-post' ? [card] : []) };
     context.document.querySelector = (selector) => ({ '.markdown-section .library-grid, .markdown-section .timeline': list, '#library-count': count, '.library-empty': empty, '#athena-search-input': input })[selector] || null;
     vm.runInContext("searchScope = 'update'", context);
-    input.value = 'marta';
-    context.filterLibrary();
-    assert.equal(card.hidden, false, 'The author in the meta line matches.');
+    for (const [words, hidden] of [['marta', false], ['20 dic 2026', false], ['2026-12-20', false], ['21 dic', true]]) {
+      input.value = words;
+      context.filterLibrary();
+      assert.equal(card.hidden, hidden, words);
+    }
   }
   input.value = '';
   vm.runInContext("searchScope = ''", context);

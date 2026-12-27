@@ -320,7 +320,8 @@ function filterLibrary() {
   const rows = [...list.querySelectorAll(updates ? '.timeline-post' : '.library-card')].map((row) => ({
     row,
     search: normalize(row.dataset.search
-      || [...row.querySelectorAll('h3, .post-summary, .item-meta, .tag-list span:not(.sr-only)')].map((part) => part.textContent).join(' '))
+      // The year of a date stands only in its dateTime.
+      || [...row.querySelectorAll('time, h3, .post-summary, .item-meta, .tag-list span:not(.sr-only)')].map((part) => part.textContent + ' ' + (part.dateTime || '')).join(' '))
   }));
   showFilterResult(count, showRows(rows, words), words ? FILTER_RESULTS
     : updates ? ['actualización', 'actualizaciones'] : ['herramienta', 'herramientas']);

@@ -867,7 +867,7 @@ class PortalTests(TestCase):
         self.assertNotIn('post-meta', updates)
         self.assertRegex(updates, r'(?s)<h3><a href="#/content/n-news">N</a></h3><p class="post-summary">S</p></header>\s*'
                                   r'<div class="tag-list">.*?</div>\n<footer><p class="item-meta"><span class="item-meta__kind">Anuncio</span>'
-                                  r'<span class="item-meta__author">Luis</span><span class="item-meta__date">Actualizado <time')
+                                  r'<span class="item-meta__author">Luis</span></p></footer>')  # The date stands on the time line.
 
     def test_guide_download_link_opens_its_file_row(self):
         # Round 5 #22 (contract 3): guide rows and update cards use the tool card link.
