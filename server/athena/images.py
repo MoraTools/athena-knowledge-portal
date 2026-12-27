@@ -1,5 +1,6 @@
 """Private, immutable article images. Article saves and GC share SQLite's write transaction."""
 import fcntl
+from functools import lru_cache
 import hashlib
 from html import unescape
 from html.parser import HTMLParser
@@ -80,13 +81,17 @@ def html_image_ids(body):
     return {image_id for match in HTML_IMAGE_URL.finditer(body) if (image_id := image_id_from_url(match[0].split('?')[0]))}
 
 
+# Only the text decides the answer, and each request for an image needs it. Rendering all articles takes half a second.
+# shortcut: useful up to 512 Markdown articles, then keep the references in a table.
+@lru_cache(maxsize=512)
+def markdown_image_ids(body):
+    parser = ImageSources()
+    parser.feed(MARKDOWN.render(body))
+    return frozenset(image_id for url in parser.urls if (image_id := image_id_from_url(url)))
+
+
 def referenced_image_ids(body, *, conservative=False, html=False):
-    if html:
-        ids = html_image_ids(body)
-    else:
-        parser = ImageSources()
-        parser.feed(MARKDOWN.render(body))
-        ids = {image_id for url in parser.urls if (image_id := image_id_from_url(url))}
+    ids = html_image_ids(body) if html else set(markdown_image_ids(body))
     if conservative:
         # Protect code examples, unused reference definitions and unusual Markdown too. False positives retain files.
         ids.update(UUID(match[1]) for match in IMAGE_PATH.finditer(unquote(unescape(body))))

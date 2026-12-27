@@ -60,8 +60,11 @@ def send_article_image(request, image_id, *, include_drafts=True, allow_preview=
     from .images import attached_image_ids, can_upload, image_path
     with transaction.atomic():
         image = get_object_or_404(ManagedImage, pk=image_id)
+        readable = visible_articles(request.user, include_drafts=include_drafts)
         # A valid signature was issued by a page that could read the image (HTML articles, editor preview).
-        if not signed and image.pk not in attached_image_ids(visible_articles(request.user, include_drafts=include_drafts)):
+        # The articles that contain the id come first: it is quicker than a search in all texts.
+        if not signed and image.pk not in attached_image_ids(readable.filter(body__contains=str(image.pk))) \
+                and image.pk not in attached_image_ids(readable):
             attached = image.pk in attached_image_ids(Article.objects.all())
             if attached or not allow_preview or image.uploader_id != request.user.pk or not can_upload(request.user):
                 raise Http404

@@ -23,7 +23,7 @@ from django.utils import timezone
 from PIL import Image
 
 from .forms import ArticleForm, permissions
-from .images import collect_images, create_image, image_path, referenced_image_ids
+from .images import MARKDOWN, collect_images, create_image, image_path, markdown_image_ids, referenced_image_ids
 from .models import ApiKey, Article, ManagedImage
 from .pdf_export import cached_export
 from .views import pdf_fetcher
@@ -367,6 +367,21 @@ class ArticleImageTests(TestCase):
         self.assertEqual(self.client.get(image.get_absolute_url()).status_code, 200)
         shared.delete()
         self.assertEqual(self.client.get(image.get_absolute_url()).status_code, 404)
+
+    def test_an_image_renders_only_its_own_article_and_only_once(self):
+        image = self.image()
+        self.attach(image, published=True)
+        Article.objects.create(slug='other', title='Other', summary='Other', author='Author', body='Other text', published=True)
+        self.client.force_login(self.reader)
+        markdown_image_ids.cache_clear()
+        with patch.object(MARKDOWN, 'render', wraps=MARKDOWN.render) as render:
+            for _ in range(3):
+                self.assertEqual(self.client.get(image.get_absolute_url()).status_code, 200)
+        self.assertEqual(render.call_count, 1)
+        # An address with escaped characters is found too, and a changed text counts at once.
+        for body, status in [(self.article.body.replace('-', '%2D'), 200), ('Text without the image', 404)]:
+            Article.objects.filter(pk=self.article.pk).update(body=body)
+            self.assertEqual(self.client.get(image.get_absolute_url()).status_code, status)
 
     def test_saved_images_survive_uploader_deletion(self):
         image = self.image()
