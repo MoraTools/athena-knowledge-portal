@@ -25,7 +25,7 @@
 </section>
 
 {% endif %}
-<section class="stacked" aria-labelledby="explorar">
+<section class="stacked home-explore" aria-labelledby="explorar">
 
 ## Explorar
 
