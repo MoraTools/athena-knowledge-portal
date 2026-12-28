@@ -252,8 +252,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 }
 /* 44 px for the finger, where the kit has it. The space above and below a title is no more than before; two rows of tags do not overlap. */
 @media (pointer: coarse) {
-  /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. The kit cuts a title 4 px outside its box. */
-  .item > section { > h2, > h3 { overflow: visible; } }
+  /* A layer over the text, as on a tag of the kit: the ring of the focus stays at the text. */
   :is(.item > section > :is(h2, h3), .library-card :is(h2, h3)) a { position: relative; display: inline-block; }
   :is(.item, .library-card, .activity) .text-link { position: relative; min-height: 28px; }
   .activity .text-link { min-height: 20px; }
