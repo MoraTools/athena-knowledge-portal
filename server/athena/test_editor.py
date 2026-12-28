@@ -50,7 +50,7 @@ class ArticleEditorTests(TestCase):
             # The dialog applies or cancels (also the header ×); the bar's Guardar is the one save.
             self.assertContains(response, '<button class="btn" data-variant="outline" type="button" data-cancel-details>Cancelar</button>'
                                           '<button class="btn" type="button" data-close-details>Aplicar</button>')
-            self.assertContains(response, '<button type="button" aria-label="Cerrar" data-cancel-details>')
+            self.assertContains(response, '<button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="Cerrar" data-cancel-details>')
             self.assertNotContains(response, 'Guardar cambios')
             self.assertNotContains(response, 'Cerrar conserva')
             # Detalles, tab Archivos, is the only way to the files.

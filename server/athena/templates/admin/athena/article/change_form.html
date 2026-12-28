@@ -97,7 +97,7 @@
         {# Aplicar keeps the changes in the form and closes; Cancelar, × and Esc put back the values of the open; Guardar in the bar saves. Read-only pages only close. #}
         {% if has_change_permission or add and has_add_permission %}<button class="btn" data-variant="outline" type="button" data-cancel-details>Cancelar</button><button class="btn" type="button" data-close-details>Aplicar</button>{% else %}<button class="btn" data-variant="outline" type="button" data-close-details>Cerrar</button>{% endif %}
       </footer>
-      <button type="button" aria-label="Cerrar" data-cancel-details>{% icon 'x' %}</button>
+      <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="Cerrar" data-cancel-details>{% icon 'x' %}</button>
     </div>
   </dialog>
   <script id="django-admin-form-add-constants" src="{% static 'admin/js/change_form.js' %}"{% if add %} data-model-name="{{ opts.model_name }}"{% endif %} async></script>
