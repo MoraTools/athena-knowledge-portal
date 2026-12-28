@@ -1,4 +1,4 @@
-/*! ui-kit 1.0.9 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.0.11 | Licenses: THIRD-PARTY-LICENSES.md
  */
 // The plane of a contents list with data-variant="rail" flies along the rail to the new current link, and a list that scrolls keeps this link in view.
 // No setup: it follows each change of aria-current in the whole page, also in a list that comes later. At rest the CSS draws everything.
