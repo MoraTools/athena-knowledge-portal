@@ -1,4 +1,4 @@
-/*! ui-kit 1.0.11 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.1.0 | Licenses: THIRD-PARTY-LICENSES.md
  */
 // The color of the row under the mouse slides to the next row. At rest the row has it from the CSS. Only during a slide the row is without it, and ::before of the list shows it (src/elements.css).
 (() => {
