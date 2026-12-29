@@ -2,7 +2,7 @@
 
 Athena runs on a DigitalOcean VPS with Django, SQLite, Gunicorn, and Caddy.
 The Spanish reader keeps its existing Docsify routes. Published articles can be public or require an account. Existing articles remain private by default.
-The current portal version is `1.28.0`; the REST API is `1.11.0`.
+The current portal version is `1.29.0`; the REST API is `1.12.0`.
 
 ## Production
 
@@ -129,6 +129,7 @@ Athena can sign people in with [Kleis](https://auth.moratechnology.com), the Mor
 | `ATHENA_KLEIS_CLIENT_ID` | none, required with Kleis on | Athena's client id in Kleis (`athena`) |
 | `ATHENA_KLEIS_CLIENT_SECRET` | none, required with Kleis on | the client secret that `kleis app add` printed; only in `athena.env` |
 | `ATHENA_BREAKGLASS_USERNAME` | empty (no password sign-in) | the one local account that may still sign in with a password, at `/accounts/local-login/` |
+| `ATHENA_KLEIS_API_TOKENS` | empty (off) | `true` or `1`: the REST API also takes Kleis CLI access tokens, read-only; it needs Kleis on |
 
 With Kleis on:
 
@@ -141,6 +142,8 @@ With Kleis on:
 - Public articles stay readable without a session. The sign-in phone notice is the same.
 
 Grant sync (optional, `ATHENA_KLEIS_GRANT_SYNC=true`, default off; it needs Kleis on): `manage.py kleis_sync_grants` publishes every restricted article (*Usuarios seleccionados*) to Kleis as an `article` object (id = the article id, name = the title), then reads the Kleis grants. For each restricted article it **replaces** the list of users with access: the people with a user grant on it, plus the members of the organizations with an organization grant on it, through `KleisLink` (Kleis ids without a link are skipped and counted). `deploy/athena-kleis-grants.timer` runs it every 5 minutes, so a change to that list in the admin or the API is overwritten within 5 minutes; the article form says so while the sync is on. Grants are edited in Kleis (`kleis grant set`, or the Kleis admin). The sync never saves the articles themselves (their date and PDF cache stay). On any error (Kleis unreachable, an error answer, a wrong answer) nothing changes in Athena and it exits with an error. The last good answer and its ETag are kept in `KleisSyncState` (migration 0015); when Kleis answers 304 the stored answer is applied again. In Kleis, mark the type once: `kleis app object-type --app athena --type article`. To switch it on, add `ATHENA_KLEIS_GRANT_SYNC=true` to `athena.env`, install and enable the timer like the check timer above; to switch it off, `systemctl disable --now athena-kleis-grants.timer` and remove the variable (the lists then stay as the last sync left them).
+
+CLI access tokens (optional, `ATHENA_KLEIS_API_TOKENS=true`, default off; it needs Kleis on): the REST API also accepts the 5-minute access token that a CLI gets from Kleis for Athena, as `Authorization: Bearer <token>`. Athena checks it locally (ES256, `typ` `at+jwt`, issuer, audience, expiry) with the Kleis signing keys, which each process reads at most once per 30 seconds and never uses after 15 minutes without an answer. The person is found by the `KleisLink` row and nothing is created or saved. The token can do what a `read` key of that person can do, with the lower of the role in the token and the role in Athena. API keys work as before. To switch it on, register the CLI in Kleis with Athena as a target (`kleis app add-cli`), add the variable to `athena.env`, and restart; to switch it off, remove the variable and restart (tokens then answer `401`).
 
 Switch on (on the VPS, as root; Kleis must have the `athena` app with the redirect URI `https://athena.moratechnology.com/oidc/callback/` and the post-logout URI `https://athena.moratechnology.com/accounts/login/`):
 

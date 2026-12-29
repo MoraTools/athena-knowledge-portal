@@ -3,6 +3,7 @@ import hmac
 import json
 from functools import wraps
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -48,20 +49,44 @@ def not_found(request):
     return JsonResponse({'error': f'Not found. See {DOCS}.'}, status=404)
 
 
+def unauthorized(challenge='Bearer'):
+    return JsonResponse({'error': 'A valid Bearer API key is required.', 'docs': DOCS}, status=401,
+                        headers={'WWW-Authenticate': challenge})
+
+
+def stored_key(token):
+    key = ApiKey.objects.select_related('user').filter(
+        digest=hashlib.sha256(token.encode()).hexdigest(), expires_at__gt=timezone.now()
+    ).first()
+    if key and key.user.is_active and hmac.compare_digest(
+        key.password_digest, hashlib.sha256(key.user.password.encode()).hexdigest()
+    ):
+        return key
+
+
 def api(view):
     @csrf_exempt
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         # API endpoints accept bearer keys only, never the browser's session cookie.
         scheme, _, token = request.headers.get('Authorization', '').partition(' ')
-        key = ApiKey.objects.select_related('user').filter(
-            digest=hashlib.sha256(token.encode()).hexdigest(), expires_at__gt=timezone.now()
-        ).first() if scheme == 'Bearer' and token else None
-        if not key or not key.user.is_active or not hmac.compare_digest(
-            key.password_digest, hashlib.sha256(key.user.password.encode()).hexdigest()
-        ):
-            return JsonResponse({'error': 'A valid Bearer API key is required.', 'docs': DOCS}, status=401,
-                                headers={'WWW-Authenticate': 'Bearer'})
+        key = None
+        if scheme == 'Bearer' and token.count('.') == 2:  # A JWT (a key has no dots): never looked up as a key.
+            if settings.ATHENA_KLEIS_API_TOKENS:
+                from .kleis import TokenForbidden, TokenInvalid, api_token_user
+                try:
+                    user, claims = api_token_user(token)
+                except TokenInvalid:
+                    return unauthorized('Bearer error="invalid_token"')
+                except TokenForbidden:
+                    return denied()
+                # Never saved: a read key, so every endpoint applies its read-key rules.
+                key = ApiKey(user=user, scope='read', name=f"Kleis: {claims['client_id']}",
+                             created_at=claims['iat'], expires_at=claims['exp'])
+        elif scheme == 'Bearer' and token:
+            key = stored_key(token)
+        if not key:
+            return unauthorized()
         request.user, request.api_key = key.user, key
         try:
             return view(request, *args, **kwargs)
