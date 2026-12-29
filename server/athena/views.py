@@ -456,7 +456,7 @@ def article_markdown(request, slug):
 MARKDOWN = MarkdownIt('commonmark', {'html': True}).enable(['table', 'strikethrough'])
 # The only resources an exported PDF may load; everything else (file:, other hosts, the site itself) is skipped.
 PDF_RESOURCES = ('data:', 'https://raw.githubusercontent.com/')
-# Theme A in print: the light tokens and the local Inter and Cormorant files of suite-tokens.css (one source).
+# Colors in print: the light tokens and the local Inter and Cormorant files of suite-tokens.css (one source).
 SUITE_TOKENS = (settings.BASE_DIR / 'src/assets/suite-tokens.css').read_text(encoding='utf-8')
 FONT_DIR = settings.BASE_DIR / 'src/fonts'
 PDF_FONTS = {(FONT_DIR / name).as_uri(): FONT_DIR / name for name in re.findall(r"url\('/fonts/([\w.-]+)'\)", SUITE_TOKENS)}

@@ -918,7 +918,7 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   assert.match(css, /\.item-list \.item > section > \* \{ max-inline-size: 75ch;/);
   assert.match(css, /\.library-card \.post-summary \{ max-width: 75ch; \}/);
   // DL-0031: the active topic has a border and a tint; the pills are one row that scrolls on phones, without a scrollbar.
-  assert.match(css, /\.guide-topic-bar a\[aria-current\] \{ border-color: var\(--ring\); background: color-mix\(in oklab, var\(--primary\) 15%/);
+  assert.match(css, /\.guide-topic-bar a\[aria-current\] \{ border-color: var\(--choice\); background: color-mix\(in oklab, var\(--choice\) 10%/);
   assert.match(css, /@container page \(width < 40rem\) \{[\s\S]*\.guide-topic-pills \{ display: flex;[^}]*overflow-x: auto; scrollbar-width: none; \}/);
   // The links of a card are one row that wraps; the release notes link and its separator wrap as one part.
   assert.match(css, /\.card-links[^{]*\{ display: flex; flex-wrap: wrap;/);

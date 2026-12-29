@@ -189,6 +189,21 @@ assert(/suite-i18n\.js[\s\S]*suite\.js[\s\S]*admin-lang\.js[\s\S]*<\/body>/.test
 const tokenSource = read('src/assets/suite-tokens.css');
 const nonTokenSource = tokenSource.replace(/(?:@media[^{}]*\{)?[^{}]*\{[^{}]*--(?:rail|bg):[^{}]*\}/g, '');
 assert(!/#[\da-f]{3,8}\b|\brgba?\(/i.test(nonTokenSource), 'Color literals belong only to theme token blocks');
+// The colors of the kit under the older names: an HTML article, a PDF and the bar of the browser have the look of the pages.
+{
+  const kit = read('src/ui-kit/ui-kit.css').match(/:root\{[^}]*--background:[^}]*/)[0];
+  const colors = (name) => { const [, light, dark, both] = kit.match(new RegExp(`;--${name}:(?:light-dark\\((#\\w+),(#\\w+)\\)|(#\\w+))`)); return [light || both, dark || both]; };
+  const blocks = [...tokenSource.matchAll(/\{color-scheme:(light|dark);([^}]*)\}/g)];
+  assert.deepEqual(blocks.map(([, theme]) => theme), ['light', 'dark', 'dark']);
+  for (const [name, kitName] of Object.entries({
+    rail: 'sidebar', bg: 'background', surface: 'card', 'surface-strong': 'muted', border: 'border', 'border-strong': 'input', text: 'foreground', 'text-muted': 'muted-foreground',
+    accent: 'primary', 'accent-edge': 'primary-edge', 'accent-text': 'link-text', 'on-accent': 'primary-foreground', focus: 'ring', ok: 'status-ok', warn: 'status-warning', crit: 'destructive',
+    'crit-text': 'destructive', info: 'status-info'
+  })) for (const [, theme, block] of blocks) assert.equal(`;${block}`.match(new RegExp(`;--${name}:([^;]+)`))[1], colors(kitName)[theme === 'dark' ? 1 : 0], `suite-tokens.css: --${name}, ${theme}`);
+  for (const path of ['server/athena/templates/shell/head.html', 'src/request-access.html']) {
+    assert.deepEqual([...read(path).matchAll(/<meta name="theme-color"[^>]*content="([^"]+)"/g)].map((match) => match[1]), colors('background'), path);
+  }
+}
 assert(!/data-variant|URLSearchParams|document\.cookie/.test(bootSource + read('src/assets/suite.js')), 'No preview state or cookies');
 console.log('Suite preferences, browser fallbacks, reset rules, public entry, head ordering, CSP and token boundaries passed.');
 
@@ -355,12 +370,12 @@ try {
         }
         return layers.reverse().reduce((base, layer) => over(layer, base), rgba(getComputedStyle(document.documentElement).backgroundColor));
       }
-      const tokens = Object.fromEntries(['--foreground', '--muted-foreground', '--link-text', '--primary-foreground', '--destructive'].map((name) => [rgba(getComputedStyle(document.documentElement).getPropertyValue(name)).join(), name]));
+      const tokens = Object.fromEntries(['--foreground', '--muted-foreground', '--primary-foreground', '--destructive'].map((name) => [rgba(getComputedStyle(document.documentElement).getPropertyValue(name)).join(), name]));
       function role(element, style) {
         if (element.closest('button,.button,input[type=submit],input[type=button],summary.button,[role=tab]')) return 'button text';
         if (element.closest('a')) return 'links';
         if (style.textTransform === 'uppercase' && /Consolas|monospace/.test(style.fontFamily)) return 'labels';
-        return { '--foreground': 'main text', '--muted-foreground': 'muted text', '--link-text': 'gold text', '--destructive': 'error text' }[tokens[rgba(style.color).join()]] || 'other text';
+        return { '--foreground': 'main text', '--muted-foreground': 'muted text', '--destructive': 'error text' }[tokens[rgba(style.color).join()]] || 'other text';
       }
       const rows = [];
       const opaque = (element) => { for (let node = element; node; node = node.parentElement) if (parseFloat(getComputedStyle(node).opacity) < 1) return false; return true; };

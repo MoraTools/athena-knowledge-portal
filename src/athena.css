@@ -22,8 +22,8 @@
   tr { background: none; }
   thead th { border: 0; background: none; color: inherit; text-transform: none; }
 }
-:root { caret-color: var(--link-text); }
-::selection, .search-result mark { background: color-mix(in oklab, var(--primary) 30%, transparent); color: var(--foreground); }
+:root { caret-color: var(--ring); }
+.search-result mark { background: light-dark(color-mix(in srgb, var(--primary) 40%, transparent), color-mix(in srgb, var(--primary) 32%, transparent)); color: var(--foreground); }
 h1, h2, h3, h4, .reading-text { overflow-wrap: anywhere; } /* A long name of a file or a bot breaks instead of leaving a narrow window. */
 @media (prefers-reduced-motion: reduce) { body, body * { transition: none !important; } }
 /* boot.js: no Spanish text shows before suite-i18n.js has translated the page. */
@@ -71,7 +71,7 @@ html[data-rail="compact"] {
 
 /* The handle on the right edge of the expanded navigation */
 .rail-resize { position: fixed; inset: 0 auto 0 calc(var(--sidebar-width) - 4px); z-index: 51; display: none; width: 8px; cursor: col-resize; touch-action: none; }
-.rail-resize::after { content: ""; position: absolute; inset: 0 3px; border-inline-start: 2px solid transparent; background: var(--primary-edge); opacity: 0; transition: opacity 150ms; }
+.rail-resize::after { content: ""; position: absolute; inset: 0 3px; border-inline-start: 2px solid transparent; background: var(--input); opacity: 0; transition: opacity 150ms; }
 html.rail-resizing .rail-resize::after { opacity: 1; }
 @media (hover: hover) { .rail-resize:hover::after { opacity: 1; } }
 .rail-resize:focus-visible { outline: 0; }
@@ -188,7 +188,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 @media (min-width: 1025px) { html:not([data-rail="hidden"]) .home-explore { display: none; } }
 .portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .portal-card .icon { color: var(--muted-foreground); }
-@media (hover: hover) { .portal-card:hover { background: var(--muted); } }
+@media (hover: hover) { .portal-card:hover { background: linear-gradient(var(--accent) 0 0) var(--card); } }
 
 /* Cards of Herramientas and Actualizaciones */
 .library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 16px; }
@@ -207,7 +207,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .guide-topic-bar, .download-jumps, .guide-topic-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .guide-topic-pills { display: contents; }
 .topic-count, .image-viewer__counter, .sort-priority, .directory-session { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-.guide-topic-bar a[aria-current] { border-color: var(--ring); background: color-mix(in oklab, var(--primary) 15%, var(--card)); }
+.guide-topic-bar a[aria-current] { border-color: var(--choice); background: color-mix(in oklab, var(--choice) 10%, var(--card)); }
 .guide-topic-more-menu .disclosure-button { margin-inline-start: 0; }
 .guide-topic-more-menu[open] { flex-basis: 100%; }
 .guide-topic-rest { gap: 4px; padding-top: 4px; }
@@ -399,7 +399,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .image-viewer[data-theme="dark"], .image-viewer [data-theme="dark"] { color-scheme: dark; }
 .image-viewer__bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--card); color: var(--foreground); }
 .image-viewer__size { margin-inline-start: auto; }
-.image-viewer__size[aria-pressed="true"] { border-color: var(--ring); background-color: color-mix(in oklab, var(--primary) 15%, var(--card)); }
+.image-viewer__size[aria-pressed="true"] { border-color: var(--choice); background-color: color-mix(in oklab, var(--choice) 10%, var(--card)); }
 /* color here, not only in the narrow bar: the step buttons take the theme of this part, not of the dark dialog. */
 .image-viewer__foot { display: contents; color: var(--foreground); }
 .image-viewer__step { align-self: center; justify-self: center; width: 44px; height: 44px; }
@@ -441,8 +441,8 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 @media (width < 48rem) { .bulk-action-bar > output { flex-basis: 100%; } }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
 .list-panel .action-cell { position: sticky; right: 0; background: var(--card); box-shadow: inset 1px 0 var(--border); }
-@media (hover: hover) { .list-panel tbody tr:hover > .action-cell { background: color-mix(in oklab, var(--muted) 50%, var(--card)); } }
-.list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
+@media (hover: hover) { .list-panel tbody tr:hover > .action-cell { background: linear-gradient(var(--accent) 0 0) var(--card); } }
+.list-panel tbody tr:has(.selection-cell input:checked) > .action-cell { background: var(--muted); }
 .list-panel .wrapping-cell { min-width: 10rem; }
 .row-controls { display: flex; justify-content: flex-end; }
 .sort-controls { display: flex; align-items: center; }
@@ -451,7 +451,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 .state-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .state-next { color: var(--muted-foreground); }
 td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-space: normal; }
-.page-facts a, .object-list a, .desk-release a, .datetimeshortcuts > a { color: var(--link-text); }
+.page-facts a, .object-list a, .desk-release a, .datetimeshortcuts > a { color: var(--link-text); text-decoration: underline; text-underline-offset: 3px; }
 .page-facts code { font-size: 13px; }
 /* A menu of links: the filters of a list (.filter-menu), the other actions of the editor */
 .menu > summary { list-style: none; }
@@ -460,7 +460,7 @@ td > .state-next { display: block; min-width: 6.5rem; margin-top: 2px; white-spa
 @media (width < 22.5rem) { .list-filters > .filter-field { flex-basis: 100%; } } /* Two in a row cut the values. */
 .menu > [data-popover] { display: grid; gap: 0; max-width: min(320px, 80vw); max-height: 320px; padding: 4px; }
 .menu > [data-popover] .btn { justify-content: flex-start; width: 100%; font-weight: 400; }
-.menu [aria-current] { background: color-mix(in oklab, var(--primary) 15%, transparent); }
+.menu [aria-current] { background: color-mix(in oklab, var(--choice) 10%, transparent); }
 /* High contrast takes a fill away: the states of the whole site that differ only by one. */
 @media (forced-colors: active) {
   .guide-topic-bar a[aria-current], .image-viewer__size[aria-pressed="true"], .menu [aria-current] { border-color: Highlight; background-color: Highlight; color: HighlightText; forced-color-adjust: none; }
@@ -519,7 +519,8 @@ form:has(#id_usable_password input[value="false"]:checked) { .set-password, .fie
   .selector-add, .selector-remove { width: 44px; height: 44px; border: 10px solid transparent; background-clip: padding-box; }
   .selector-chooseall, .selector-clearall { height: 44px; border: solid transparent; border-width: 14px 0; background-clip: padding-box; }
 }
-:is(.calendar td, .timelist) a:is(:hover, :focus), .calendar td.selected a { background: var(--primary); color: var(--primary-foreground); }
+:is(.calendar td, .timelist) a:is(:hover, :focus) { background: var(--accent); color: var(--foreground); }
+.calendar td.selected a { background: var(--choice); color: var(--background); }
 
 /* Delete pages, home, app page, new key */
 .object-list { display: grid; gap: 4px; }
@@ -542,7 +543,7 @@ form:has(#id_usable_password input[value="false"]:checked) { .set-password, .fie
   .directory-table tbody tr:nth-last-child(1 of :not([hidden])) { > th { padding-block-end: 4px; } > td { padding-block-end: 12px; } }
 }
 /* The kit's selected row (data-state) is a quiet fill; this line shows whose data the form has. */
-.directory-table tr.is-selected { box-shadow: inset 3px 0 var(--primary-edge); }
+.directory-table tr.is-selected { box-shadow: inset 3px 0 var(--choice); }
 .directory-empty { padding: 24px 12px; }
 .directory-scroll-hint { display: none; }
 .directory-choices { display: flex; gap: 24px; }

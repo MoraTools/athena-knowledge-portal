@@ -17,7 +17,7 @@ Docsify renders without classes for the kit, so `app.js` adds them after each re
 
 ## Older tokens
 
-`src/assets/suite-tokens.css` (suite theme A) stays for HTML articles and the PDF export, which use its colors, spacing steps and fonts. Reader, account and admin pages do not load it.
+`src/assets/suite-tokens.css` stays for HTML articles and the PDF export, which use its colors, spacing steps and fonts. It has the colors of the kit under older names; a test compares the values. Reader, account and admin pages do not load it.
 
 ## Type
 
@@ -50,7 +50,7 @@ Items, groups and the current item have the look of the kit.
 The control at the bottom of the rail switches Contraer and Expandir; its chevron turns. Keys: `]` toggles compact, `[` toggles hidden; both are ignored inside form fields.
 The navigation moves with the transition of the kit; reduced motion removes it.
 The state is kept in `localStorage` (`athena.rail`), so the choice carries between the reader and the admin.
-On wide screens the expanded rail has a resize handle on its right edge: an 8px `col-resize` hit area that shows a 2px gold line on hover and while dragging (the focus colour on keyboard focus). Dragging changes `--rail-drag` live, so the page beside it follows; transitions and text selection are off while dragging. The width is 200px to 420px and at most 40% of the window; it is kept in `localStorage` (`athena.rail.width`) and applied in the head with the state. The handle is a focusable `separator` ("Ajustar el ancho de la navegación"): Left and Right change the width by 16px (Shift: 64px), Home and End go to the limits, Enter or a double-click resets 256px. Dragging to the minimum does not switch to compact. Compact, hidden and the narrow drawer have no handle; the drawer keeps 256px.
+On wide screens the expanded rail has a resize handle on its right edge: an 8px `col-resize` hit area that shows a quiet 2px line on hover and while dragging (the focus color on keyboard focus). Dragging changes `--rail-drag` live, so the page beside it follows; transitions and text selection are off while dragging. The width is 200px to 420px and at most 40% of the window; it is kept in `localStorage` (`athena.rail.width`) and applied in the head with the state. The handle is a focusable `separator` ("Ajustar el ancho de la navegación"): Left and Right change the width by 16px (Shift: 64px), Home and End go to the limits, Enter or a double-click resets 256px. Dragging to the minimum does not switch to compact. Compact, hidden and the narrow drawer have no handle; the drawer keeps 256px.
 At 1024px and below the rail is an overlay drawer that starts closed and is never stored: the button in the top bar opens it, the page beside it is inert, and Escape, a followed link, or a tap outside closes it.
 If `rail.js` does not run, the navigation stays visible: beside the page on wide screens, above it at 1024px and below.
 
@@ -68,7 +68,7 @@ Rows are the kit's `.item` in a `.card.table-panel.item-list.sliding-rows`, with
 The count of a list stands in the page header: "n guías" without a filter, "n resultados" only with one. Text filters come from the search field of the top bar.
 Tags are badges that link to Guías or to the search. On touch screens two rows of tags are 24px apart, so their 44px touch areas do not overlap.
 The place links ("Sitio oficial", "Ver en Descargas", "Abrir PDF original") are text links, never buttons.
-The topics of Guías are small outline buttons; the current one has the ring color and a 15% gold tint. On a phone they are one row that scrolls.
+The topics of Guías are small outline buttons; the current one has an edge and a 10% tint of the text color. On a phone they are one row that scrolls.
 Actualizaciones is a time line of cards, by month. Mi cuenta has the account at the left (320px) and the API keys beside it; for a person without keys the wide column is the account.
 Empty states use the kit's `.empty`, with the ways out as buttons.
 
@@ -100,7 +100,7 @@ Django's action select is hidden. Checked rows show the bulk bar at the bottom o
 States are badges; an exception that an editor looks for (Borrador, Restringido, Vencida, Vence pronto) has the warning color. A draft shows "Solo editores" and the access it gets when it is published.
 The home of the admin shows Última actividad: the last 15 entries of the admin log and, for superusers and `view_downloadevent` holders, of the downloads, in time order. Descargas registradas is read-only.
 
-The directory (`admin/auth/user/`) shows the users and beside them the form of the chosen one (360px; below it on narrow pages). The chosen row has a gold line at its left. Search is a GET form and a live filter; both ignore case and accents and look in user name, full name and email. Headers are GET links; users without a session date stay last in both orders. Search and order stay after a choice or a save.
+The directory (`admin/auth/user/`) shows the users and beside them the form of the chosen one (360px; below it on narrow pages). The chosen row has a line in the text color at its left. Search is a GET form and a live filter; both ignore case and accents and look in user name, full name and email. Headers are GET links; users without a session date stay last in both orders. Search and order stay after a choice or a save.
 The administrator role shows Permisos de edición; hiding that area does not reset its values. Its errors always show. Email is disabled: "Servicio de correo no configurado."; the reason is in the tooltip and the accessible help.
 
 ## Editor

@@ -1991,7 +1991,7 @@ class ReaderPageTests(TestCase):
         self.assertIn('html { string-set: address "https://athena.test/s/guia" }', html)  # Round 4 #40: the share link.
         self.assertIn('@bottom-left { content: string(title) "\\A" string(address); white-space: pre;', html)  # Round 5 #2.
         self.assertIn('@bottom-right { content: counter(page) " / " counter(pages);', html)
-        # Theme A: the local Inter and Cormorant files, and no colour outside the suite tokens.
+        # The local Inter and Cormorant files, and no colour outside the suite tokens.
         style = html[html.index('<style>'):html.index('</style>')]
         self.assertNotRegex(style[style.index('@page'):], r'#[0-9a-fA-F]{3}')
         fetcher, fetched = pdf_fetcher(), []
