@@ -59,7 +59,7 @@
     'Estable': 'Stable', 'Próximamente': 'Coming soon', 'Publicado': 'Published', 'Borrador': 'Draft',
     'Archivos aprobados. Solo para usuarios de Athena.': 'Approved files. For Athena users only.',
     'Sección': 'Section',
-    'Enlace permanente a la última versión:': 'Permanent link to the latest version:', 'Versiones anteriores': 'Previous versions', 'Ver en Descargas': 'See in Downloads', 'Ocultar archivos': 'Hide files', 'Secciones de Descargas': 'Download sections',
+    'Enlace permanente a la última versión:': 'Permanent link to the latest version:', 'Para instalarlo, dale esta frase a tu agente (Claude Code, Codex, OpenCode u otro):': 'To install it, give this sentence to your agent (Claude Code, Codex, OpenCode or another):', 'Versiones anteriores': 'Previous versions', 'Ver en Descargas': 'See in Downloads', 'Ocultar archivos': 'Hide files', 'Secciones de Descargas': 'Download sections',
     'Descargar': 'Download', 'Todavía no hay archivos publicados.': 'No files have been published yet.', 'No hay archivos que coincidan.': 'No files match.',
     'Lectura': 'Read', 'Administrador': 'Administrator', 'Lector': 'Reader', 'Última sesión': 'Last sign-in', 'Última sesión nunca': 'Last sign-in never', 'nunca': 'never', 'Sesión': 'Session',
     'Cambie su contraseña o cierre la sesión en este navegador. Cambiar la contraseña cierra sus otras sesiones y revoca sus claves de API.': 'Change your password or sign out of this browser. Changing your password closes your other sessions and revokes your API keys.',

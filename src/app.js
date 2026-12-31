@@ -866,7 +866,7 @@ function buildGuideMore(entry, index) {
 // The interface may be English; articles, their titles, excerpts and tags are Spanish. A file row's size · date line, with
 // its "Notas de la versión" link, is interface text.
 const SPANISH_CONTENT = '.guide-title,.guide-summary,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],'
-  + '.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.sr-only),.library-card h2,.library-card h3,.post-summary,.catalog-item>section>:is(strong,code,p),.download-archive h3';
+  + '.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.sr-only),.library-card h2,.library-card h3,.post-summary,.catalog-item>section>:is(strong,code,p),.download-archive h3,.download-section pre';
 
 function markSpanishContent() {
   document.querySelectorAll(SPANISH_CONTENT).forEach((node) => { node.lang = 'es'; });

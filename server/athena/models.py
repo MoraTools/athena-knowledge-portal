@@ -253,8 +253,8 @@ def download_slug(name):
 
 
 class Download(models.Model):
-    SECTIONS = [('framework', 'Framework'), ('packages', 'Paquetes'), ('exercises', 'Ejercicios'),
-                ('previous', 'Versiones anteriores')]
+    SECTIONS = [('framework', 'Framework'), ('packages', 'Paquetes'), ('ouroboros', 'Ouroboros'),
+                ('exercises', 'Ejercicios'), ('previous', 'Versiones anteriores')]
     title = models.CharField('título', max_length=240)
     slug = models.SlugField('dirección', max_length=180, unique=True, editable=False)
     section = models.CharField('sección', max_length=20, choices=SECTIONS, default='framework')

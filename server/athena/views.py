@@ -3,6 +3,7 @@ import logging
 import mimetypes
 import os
 import re
+import zipfile
 from html import unescape
 from html.parser import HTMLParser
 from datetime import timedelta
@@ -20,8 +21,10 @@ from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirec
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.utils.html import escape
 from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.csrf import csrf_exempt
 from markdown_it import MarkdownIt
 
 from .admin import role_label
@@ -654,13 +657,15 @@ def pdf(request, slug):
     })
 
 
-def send_download(request, item):
+def send_download(request, item, installer=''):
+    """installer: the name in the log for a request that has no account."""
     try:
         file = open(item.file.path, 'rb')
     except FileNotFoundError:
         raise Http404
     try:  # The row was read with the path just opened, so the snapshot names the bytes served.
-        DownloadEvent.objects.create(user=request.user, username=request.user.get_username(), download=item,
+        DownloadEvent.objects.create(user=None if installer else request.user,
+                                     username=installer or request.user.get_username(), download=item,
                                      title=item.title, filename=item.filename, size=item.size, sha256=item.sha256,
                                      path=request.path)
         notify_download(request, item)
@@ -690,6 +695,62 @@ def latest_framework(request):
     return send_download(request, item)
 
 
+def ouroboros_key():
+    """The key from ATHENA_OUROBOROS_KEY_FILE, or '' (the installer link is off) when the file is missing or empty."""
+    try:
+        return Path(settings.ATHENA_OUROBOROS_KEY_FILE).read_text(encoding='utf-8').strip()
+    except (OSError, ValueError):
+        return ''
+
+
+def ouroboros_installers():
+    """The published installers of Ouroboros, the highest version last; other files of the section are ignored."""
+    items = [item for item in Download.objects.filter(section='ouroboros', published=True)
+             if re.fullmatch(r'ouroboros-[0-9]+\.[0-9]+\.[0-9]+\.zip', item.filename)]
+    return sorted(items, key=lambda item: [int(number) for number in re.findall('[0-9]+', item.filename)])
+
+
+def installer_instructions(item):
+    """The INSTALL.md of an installer ZIP, unchanged."""
+    limit = 1024 * 1024
+    try:
+        with zipfile.ZipFile(item.file.path) as archive, archive.open('INSTALL.md') as file:
+            text = file.read(limit + 1)
+    except (FileNotFoundError, KeyError, zipfile.BadZipFile):
+        raise Http404
+    if len(text) > limit:
+        raise Http404
+    return HttpResponse(text, content_type='text/markdown; charset=utf-8')
+
+
+@csrf_exempt  # The CSRF check logs the path of a request that it refuses, and this path has the key.
+def ouroboros_installer(request, rest):
+    """Install and update Ouroboros with one link: an agent has no account, so the key in the path is the access (DL-0038)."""
+    key, slash, name = rest.partition('/')
+    # Django logs request.path and Gunicorn logs RAW_URI after the answer: neither may have the key.
+    request.path = request.path_info = request.environ['RAW_URI'] = '/ouroboros/'
+    if request.method not in ('GET', 'HEAD'):
+        return HttpResponse(status=405, headers={'Allow': 'GET, HEAD'})
+    current_key = ouroboros_key()
+    if not (current_key and slash and constant_time_compare(key, current_key)):
+        raise Http404
+    installers = ouroboros_installers()
+    if not installers:
+        raise Http404
+    newest = installers[-1]
+    if not name:
+        return installer_instructions(newest)
+    if name == 'latest.json':
+        return JsonResponse({'version': newest.filename.removeprefix('ouroboros-').removesuffix('.zip'),
+                             'filename': newest.filename, 'size': newest.size, 'sha256': newest.sha256,
+                             'note': newest.note, 'created_at': newest.created_at.isoformat()})
+    for item in installers:
+        if item.filename == name:
+            request.path += name
+            return send_download(request, item, installer='instalador de Ouroboros')
+    raise Http404
+
+
 class SignInView(LoginView):
     authentication_form = SignInForm
 
@@ -710,11 +771,12 @@ def downloads_page(request):
         item.notes_slug, item.family = notes.get(release_key(item.title), ''), download_family(last.title)
         item.family_sort = f'{order.index(last.section):02d}-{item.family_key}'
     sections = [(key, label, [d for d in published if d.section == key]) for key, label in Download.SECTIONS]
-    current = current_framework()
+    current, installers, key = current_framework(), ouroboros_installers(), ouroboros_key()
     return render(request, 'downloads.md', {
         'sections': [s for s in sections if s[2]],
-        'current_pk': current.pk if current else None,
+        'current_pks': [item.pk for item in [current, *installers[-1:]] if item],
         'latest_url': request.build_absolute_uri(reverse(latest_framework)),
+        'installer_url': f'{settings.PUBLIC_ORIGIN}/ouroboros/{key}/' if key and installers else '',
     }, content_type='text/markdown; charset=utf-8')
 
 

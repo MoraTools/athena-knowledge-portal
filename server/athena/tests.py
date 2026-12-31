@@ -1590,7 +1590,7 @@ class DownloadTests(TestCase):
         items = [item for key, _, items in response.context['sections'] if key == 'previous' for item in items]
         self.assertEqual({(item.family, item.family_key) for item in items}, {('CONECTOR', 'conector')})
         # Round 6 #34 (contract 3): families sort by the section of their newest file, then by name.
-        self.assertEqual({item.family_sort for item in items}, {'03-conector'})
+        self.assertEqual({item.family_sort for item in items}, {'04-conector'})
         page = response.content.decode()
         self.assertEqual(re.findall(r'<h3>([^<]+)</h3>', page), ['CONECTOR'])  # One group, newest first in it.
         self.assertLess(page.index('c12.zip'), page.index('c10.zip'))
@@ -1604,7 +1604,7 @@ class DownloadTests(TestCase):
         items = {item.title: item.family_sort for _, _, items in self.client.get('/downloads.md').context['sections']
                  for item in items}
         self.assertEqual(items, {'Framework actual': '00-framework actual', 'Zeta 1.0': '01-zeta', 'Zeta 2.0': '01-zeta',
-                                 'Alfa 1.0': '03-alfa', 'Beta 1.0': '03-beta'})
+                                 'Alfa 1.0': '04-alfa', 'Beta 1.0': '04-beta'})
 
     def test_download_search_entry_has_size_and_a_fixed_summary(self):
         # Round 5 #18 (contract 6): the reader formats the size; the summary has one form per section, no size.
@@ -1785,7 +1785,7 @@ class ReaderPageTests(TestCase):
         self.assertIn(f'<a class="btn" data-variant="outline" href="/downloads/{older.slug}" download>Descargar{hidden.format(older.title)}</a>', page)
         self.assertIn(f'<a class="btn" data-variant="outline" href="/downloads/{package.slug}" download>Descargar{hidden.format(package.title)}</a>', page)
         self.assertEqual(page.count('<a class="btn" href="/downloads/'), 1)  # One gold primary: only the current Framework file.
-        self.assertEqual(page.count('Versión actual'), 1)  # Only Framework has a rule for "current".
+        self.assertEqual(page.count('Versión actual'), 1)  # Only Framework and Ouroboros have a rule for "current".
         self.assertIn(f'<small><data class="file-size" value="1">1\xa0byte</data> · <time datetime="{timezone.localdate(current.created_at).isoformat()}">', page)
         self.assertIn(current.filename, self.client.get('/downloads/framework/latest')['Content-Disposition'])
 

@@ -39,11 +39,13 @@ DATA_DIR = Path(os.environ.get('ATHENA_DATA_DIR', BASE_DIR / 'data'))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': DATA_DIR / 'athena.sqlite3',
                          'OPTIONS': {'timeout': 20, 'transaction_mode': 'IMMEDIATE'}}}
-# Downloads live here and are served only through the signed-in /downloads/<slug> view, never as MEDIA_URL.
+# Downloads live here and are served only through the signed-in /downloads/<slug> view and the installer link, never as MEDIA_URL.
 MEDIA_ROOT = DATA_DIR / 'media'
 # Phone notifications for template downloads and sign-ins; no readable topic file means they are off.
 ATHENA_NTFY_SERVER = os.environ.get('ATHENA_NTFY_SERVER', 'https://ntfy.sh')
 ATHENA_NTFY_TOPIC_FILE = os.environ.get('ATHENA_NTFY_TOPIC_FILE', '/etc/athena/ntfy-topic')
+# The key of the Ouroboros installer link; no readable key file means that the link is off.
+ATHENA_OUROBOROS_KEY_FILE = os.environ.get('ATHENA_OUROBOROS_KEY_FILE', '/etc/athena/ouroboros-key')
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 12}},

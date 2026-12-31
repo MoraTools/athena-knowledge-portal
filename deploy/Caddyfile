@@ -1,3 +1,15 @@
+{
+    # Caddy logs the address of a failed request (502, a cut download). The key of the installer link stays out of the log.
+    log {
+        format filter {
+            wrap json
+            fields {
+                request>uri regexp ^/ouroboros/.* /ouroboros/
+            }
+        }
+    }
+}
+
 athena.moratechnology.com {
     # Download and video uploads (admin form, editor, API) may be large; everything else keeps the small limit.
     @big path /admin/* /api/* /article-images/upload/

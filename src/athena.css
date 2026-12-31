@@ -220,6 +220,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .catalog-item small { font-variant-numeric: tabular-nums; }
 .catalog-item .release-notes { white-space: nowrap; }
 .download-permalink { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 12px 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.download-section > .code-block { width: auto; margin: 0 12px 12px; }
 .download-archive > summary { margin: 0 0 12px 2px; }
 .download-archive > h3 { padding: 12px; border-top: 1px solid var(--border); background: var(--muted); font-weight: 500; }
 .download-archive[open] .archive-closed, .download-archive:not([open]) .archive-open { display: none; }

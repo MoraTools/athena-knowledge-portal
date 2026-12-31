@@ -373,6 +373,7 @@
                     "enum": [
                       "framework",
                       "packages",
+                      "ouroboros",
                       "exercises",
                       "previous"
                     ]
@@ -443,6 +444,7 @@
                     "enum": [
                       "framework",
                       "packages",
+                      "ouroboros",
                       "exercises",
                       "previous"
                     ]

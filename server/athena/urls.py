@@ -50,6 +50,7 @@ urlpatterns = [
     path('downloads/framework/latest', views.latest_framework),
     path('downloads/<slug:slug>', views.download),
     path('downloads.md', views.downloads_page),
+    re_path(r'^ouroboros/(?P<rest>.*)$', views.ouroboros_installer),
     path('account.md', views.account_markdown),
     # The former OneDrive catalog pages are sections of Descargas now.
     re_path(r'^(?:archive|framework|packages|exercises)\.md$', RedirectView.as_view(url='/downloads.md')),
