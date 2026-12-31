@@ -84,7 +84,7 @@ An image with no saved reference is visible only to its uploader while that acco
 Other authors can reuse an image only after an article they can read uses it. A public article makes its referenced images public.
 Unused images have a 24-hour grace period before cleanup. If an image is no longer available, upload it again before saving.
 Tags are trimmed on save, and a tag already in use takes its existing spelling (`excel` is saved as `Excel`).
-Download sections: `framework`, `packages`, `exercises`, `previous`. Uploads are published at once and keep the original file name.
+Download sections: `framework`, `packages`, `ouroboros`, `exercises`, `previous`. Uploads are published at once and keep the original file name.
 The proxy accepts up to 512 MB on `/api/`. Each result has `size`, `sha256`, and `url`; the `url` works only in a signed-in browser session.
 API version 1.11.0: PATCH a download with a JSON object of one or more of `title`, `section`, `note`. It needs `change_download`.
 Any other key (`file`, `published`, `slug`, `filename`, `sha256`, ...), an empty object, or a section that is not in the
@@ -183,6 +183,10 @@ curl --fail-with-body https://athena.moratechnology.com/api/v1/downloads/ \
 
 A template release is one upload and one PATCH. Upload the new ZIP to `framework` as above, then move the old row to
 `previous` (read its `slug` from `GET /downloads/`). `/downloads/framework/latest` and the Descargas page follow the newest published `framework` file.
+
+A release of Ouroboros is one upload to `ouroboros` with the file name `ouroboros-<major>.<minor>.<patch>.zip` and an `INSTALL.md` at
+the top level of the ZIP. The installer link (the sentence in Descargas) then gives the highest published version, without an account;
+older versions stay in the section. The link is not part of this API, and no API answer contains its key.
 
 ```sh
 curl --fail-with-body -X PATCH https://athena.moratechnology.com/api/v1/downloads/$OLD_SLUG/ \

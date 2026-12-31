@@ -91,8 +91,8 @@ This cache can be deleted while the service is stopped; the next request regener
 
 ## Downloads
 
-Approved files are stored on the VPS and only signed-in users can download them. OneDrive is no longer used for downloads.
-The reader's **Descargas** page lists them in sections: Framework, Paquetes, Ejercicios, and Versiones anteriores (collapsed). The former Archivo page redirects there.
+Approved files are stored on the VPS and only signed-in users can download them, with one exception: the [installer of Ouroboros](#installer-of-ouroboros). OneDrive is no longer used for downloads.
+The reader's **Descargas** page lists them in sections: Framework, Paquetes, Ouroboros, Ejercicios, and Versiones anteriores (collapsed). The former Archivo page redirects there.
 
 1. Open **Administración → Descargas → Añadir**.
 2. Enter a title, choose the section, and select the file. The original file name is kept. Optionally add a short note.
@@ -111,6 +111,21 @@ sudo sh -c 'set -a; . /etc/athena/athena.env; cd /opt/athena && .venv/bin/python
 
 Files at the top level go to Framework; the `packages`, `ejercicios`, and `versiones anteriores` folders go to their sections. Other folders are reported and ignored.
 The command skips files whose address already exists, so it is safe to run again. Two files with the same name import only once.
+
+### Installer of Ouroboros
+
+A person installs and updates the program Ouroboros with one link, `https://athena.moratechnology.com/ouroboros/<key>/`. Their agent has no Athena account, so whoever has the link can read the installer, and nothing else. **Descargas** shows signed-in users the sentence with the link to give to an agent.
+
+| GET or HEAD | Answer |
+|---|---|
+| `<link>` | The `INSTALL.md` at the top level of the newest ZIP (at most 1 MiB) |
+| `<link>latest.json` | `version`, `filename`, `size`, `sha256`, `note`, and `created_at` of the newest ZIP |
+| `<link>ouroboros-<version>.zip` | The bytes of that published version |
+| Anything else, a wrong key, or no key file | The same 404 |
+
+To publish a version, upload `ouroboros-<major>.<minor>.<patch>.zip` to the section **Ouroboros**. The highest version number is the newest, not the last upload; files with another name are ignored. Upload each version one time: Athena adds a suffix to a file name that is already stored, and the link ignores that name. To withdraw a version, clear **Publicado**.
+
+Each ZIP download is logged with the username `instalador de Ouroboros`, no account, and the path without the key. The instructions and `latest.json` are not logged, and no phone notification is sent. The key is only in a file; see [Installer key](#installer-key). Athena, Gunicorn, and Caddy write `/ouroboros/` in their logs in place of the address.
 
 ## Sign-in protection
 
@@ -219,14 +234,25 @@ systemctl restart athena
 
 The file is read for each notification, so a topic change needs no restart. To turn notifications off, empty or remove the file.
 
+## Installer key
+
+The key of the [installer of Ouroboros](#installer-of-ouroboros) is only in a file, never in the code or `athena.env`. The variable `ATHENA_OUROBOROS_KEY_FILE` gives its path (default: `/etc/athena/ouroboros-key`). A missing, unreadable, or empty file turns the link off (404) and hides the sentence in Descargas. To make the key, as root on the VPS (with `/etc/athena` in mode 710, as for the ntfy topic):
+
+```sh
+install -m 640 -o root -g athena /dev/null /etc/athena/ouroboros-key
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > /etc/athena/ouroboros-key
+```
+
+The file is read for each request, so no restart is necessary. A new key ends the old link at once, also for the updates of each installed Ouroboros. To turn the link off, empty or remove the file.
+
 ## Deployment and backup
 
 The application is installed at `/opt/athena`. Its database and PDFs are in `/var/lib/athena/athena.sqlite3`; download files are in `/var/lib/athena/media/`.
-Production secrets are in `/etc/athena/athena.env` (root only) and the optional ntfy topic in `/etc/athena/ntfy-topic` (mode 640 root:athena). The service runs as the unprivileged `athena` user.
+Production secrets are in `/etc/athena/athena.env` (root only) and the optional ntfy topic in `/etc/athena/ntfy-topic` and installer key in `/etc/athena/ouroboros-key` (mode 640 root:athena). The service runs as the unprivileged `athena` user.
 Only SSH, HTTP, and HTTPS are open. Gunicorn listens on loopback.
 
 The initial deployment uses `deploy/cloud-init.yaml`, then runs `deploy/install.sh` after copying the release to `/opt/athena`.
-For updates, back up first, copy the changed code, install pinned requirements, migrate, collect static files, and restart `athena`.
+For updates, back up first, copy the changed code, install pinned requirements, migrate, collect static files, and restart `athena`. If `deploy/Caddyfile` changed, copy it to `/etc/caddy/Caddyfile`, run `caddy validate --config /etc/caddy/Caddyfile`, and reload `caddy`.
 **Do not run `import_portal` on routine updates.** Preserve `/var/lib/athena` and `/etc/athena`.
 
 ```sh
@@ -243,6 +269,6 @@ An atomic `/var/backups/athena/current` link selects the complete database and m
 The media mirror has no history: a removed file leaves the mirror on the next successful run. The dated database snapshots retain 14 days, but only the current database has a matching media mirror.
 Backups on the same VPS do not cover VPS loss. An initial backup is also copied to this workstation's private `.secrets/` directory.
 No paid DigitalOcean backup or other paid add-on is enabled.
-For disaster recovery, retain a separate copy of the database, the download files, the release bundle, `/etc/athena/athena.env`, and `/etc/athena/ntfy-topic` if it is used.
+For disaster recovery, retain a separate copy of the database, the download files, the release bundle, `/etc/athena/athena.env`, and `/etc/athena/ntfy-topic` and `/etc/athena/ouroboros-key` if they are used.
 To restore the complete current backup, stop `athena` and the backup timer. Resolve `/var/backups/athena/current` once, then copy `database.sqlite3` and `media/` from that same directory to `/var/lib/athena/athena.sqlite3` and `/var/lib/athena/media/`. Set their owner to `athena:athena`, then restart the service and timer. Test sign-in, article/PDF access, and downloads.
 Use a dated database snapshot only when a matching separate media copy is available, or when the older database data alone is needed. The current media mirror can lack files from an older snapshot.
