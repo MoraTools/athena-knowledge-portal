@@ -59,7 +59,8 @@ html.suite-translating body { visibility: hidden; }
 /* On the home only, before the search, so the search has the same place on every page. */
 .access-label { flex: none; margin-inline-start: auto; white-space: nowrap; }
 body:not(.home-view) .access-label { display: none; }
-@media (width < 64rem) { body .access-label { display: none; } } /* Beside the navigation it would take the place of the breadcrumb. */
+/* Beside the open navigation these would take the place of the breadcrumb. */
+@media (48rem <= width < 64rem) { .search-shortcut, body .access-label { display: none; } .top-bar .athena-search { min-width: 160px; } }
 .home-view .top-bar .athena-search { margin-inline-start: 0; }
 /* When the levels do not fit, a menu holds the middle ones (fitCommand in app.js). */
 .top-bar .breadcrumb ol:not(.is-collapsed) > .crumb-collapse, .top-bar .is-collapsed > .crumb-middle { display: none; }
@@ -75,7 +76,7 @@ body:not(.home-view) .access-label { display: none; }
   .has-top-bar-search .top-bar { flex-wrap: wrap; align-content: center; row-gap: 4px; }
   .top-bar .breadcrumb { flex: 1 1 0; }
   .top-bar .athena-search { order: 1; flex: 1 1 100%; }
-  .search-shortcut { display: none; }
+  .search-shortcut, body .access-label { display: none; }
   /* The kit shows the level before the last one. In the reader the level that is a page can be another one. */
   .top-bar .reader-breadcrumb li:not(.breadcrumb-parent) { display: none; }
   .top-bar .reader-breadcrumb li.breadcrumb-parent { display: inline-flex; }
