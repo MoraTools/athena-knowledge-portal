@@ -70,7 +70,7 @@ Quotes have a line at the left. Notices (`!>`, `?>`, `> [!NOTE]`) look like the 
 Inline code up to 24 characters stays on one line; longer code may break anywhere. The PDF export uses the same rule.
 A Markdown image is a button that opens the viewer.
 "Más en <tema>" shows up to three other guides of the first topic, then the link to all of them.
-Printing hides the navigation, the top bar and the controls; tables and code wrap to the paper. Paper has the light colors, also from a dark screen, and a printed list shows all its columns.
+Printing hides the navigation, the top bar and the controls; tables and code wrap to the paper. Paper has the light colors, also from a dark screen, and a printed list shows all its columns. An HTML article keeps its layout of the screen and gets smaller as a whole, so that its end is on paper too.
 
 Tables get the kit's container, a name for screen readers from the nearest heading, and sort buttons from four rows on. The first order stays until a header is chosen; each header alternates ascending and descending, with `aria-sort`. Text is compared in Spanish with numbers in order; ISO values or `time[datetime]` give the date order. Merged cells, several header rows, nested and presentation tables, and `data-sortable="false"` keep their behavior. A table wider than its container is a keyboard stop and shows a shadow at its right edge until the reader reaches the end. A column with long text has a minimum width (14ch or 30ch).
 
