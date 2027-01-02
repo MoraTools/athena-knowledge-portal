@@ -1,8 +1,9 @@
-{% load ui %}{# The side navigation of every page; .app-frame must be its next sibling. rail.js adds the states. #}
-{# The tag portal_sidebar gives home (address of the name) and the groups of links. In the reader app.js marks the current link. #}
+{% load ui %}{# The side navigation of every page; .app-frame must be its next sibling. The kit's ui-kit-sidebar.js does the rest. #}
+{# The tag portal_sidebar gives home (address of the name), the groups of links, and account: the one link to Mi cuenta or Ingresar. In the reader app.js marks the current link. #}
 {# A div: the nav is the landmark, and Docsify deletes aside.sidebar when it renders (hideSidebar in config.js). #}
 {# Keep loadNavbar off in config.js: Docsify would take the first nav of the page as its navbar. #}
-<div id="rail" class="sidebar app-navigation" data-side="left">
+<div id="rail" class="sidebar app-navigation" data-variant="inset" data-side="left">
+  <sidebar-handle aria-label="Ancho de la navegación" data-icons-text="Solo iconos" data-hidden-text="Oculta"></sidebar-handle>
   <nav aria-label="Navegación del portal">
     <header><a class="app-name" href="{{ home }}" aria-label="Athena, inicio"><img src="/assets/favicon.svg" alt="" width="24" height="24"><span>Athena<small>KNOWLEDGE PORTAL</small></span></a></header>
     <section class="scrollbar scrollbar-thin">{% for group, links in groups %}
@@ -13,6 +14,12 @@
         </ul>
       </div>{% endfor %}
     </section>
-    <footer><ul><li><button class="rail-toggle" type="button" aria-controls="rail">{% icon 'chevrons-left' %}<span class="navigation-label">Contraer</span></button></li></ul></footer>
+    <footer>{% for label, href, icon_name, current in account %}{% if user.is_authenticated %}
+      <div class="signed-in-user">
+        <a href="{{ href }}" data-sidebar-tip="{{ label }}"{% if current %} aria-current="page"{% endif %}><span class="avatar" data-size="sm" aria-hidden="true"><span>{{ user.get_username|slice:':2'|upper }}</span></span><span class="navigation-label"><span class="sr-only">{{ label }}</span> <span class="account-name">{{ user.get_username }}</span><small>{{ role }}</small></span></a>
+        <form method="post" action="/accounts/logout/">{% csrf_token %}<button class="btn" data-variant="ghost" data-size="icon" type="submit" aria-label="Cerrar sesión">{% icon 'log-out' %}</button></form>
+      </div>{% else %}
+      <a class="btn" data-variant="ghost" href="{{ href }}">{% icon icon_name %}<span class="navigation-label">{{ label }}</span></a>{% endif %}{% endfor %}
+    </footer>
   </nav>
 </div>

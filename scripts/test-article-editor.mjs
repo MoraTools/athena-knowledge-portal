@@ -12,6 +12,15 @@ vm.runInNewContext(readFileSync(new URL('../server/athena/static/athena/article-
   DOMPurify: { sanitize(html, options) { calls.push({ html, options }); return html; } }
 });
 const render = window.athenaRenderMarkdown;
+// In the head of an editor page: the navigation as icons, without a change of the stored choice. A list page keeps the choice.
+for (const [pathname, expected] of [['/admin/athena/article/add/', [['icons', { remember: false }]]], ['/admin/athena/article/7/change/', [['icons', { remember: false }]]], ['/admin/athena/article/', []]]) {
+  const states = [];
+  vm.runInNewContext(readFileSync(new URL('../server/athena/static/athena/article-editor.js', import.meta.url), 'utf8'), {
+    window: { location: { pathname }, uiKitSidebar: { set: (...values) => states.push(values) } },
+    document: { documentElement: { classList: { add() {} } }, addEventListener() {} }
+  });
+  assert.equal(JSON.stringify(states), JSON.stringify(expected), pathname);
+}
 const managed = '/article-images/00000000-0000-4000-8000-000000000001/';
 const html = render(`# Guide\n\n**Strong** and [reference](other.md).\n\n![Image](${managed})\n\n![Relative](images/diagram.png)`, {
   title: 'Guide', published: true, slug: 'guide'
@@ -193,7 +202,7 @@ function editor({ readOnly = false, serverError = null, format = null, previewUr
       querySelector: selector => queries[selector] ?? null,
       querySelectorAll: selector => selector === '[data-pane]' ? paneTabs : [chipsOpener, mainOpener],
       addEventListener(type, callback) { handlers[type] = callback; } },
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    matchMedia: () => ({ matches: false, addEventListener(type, callback) { handlers['media:' + type] = callback; } }), athenaWindowGround: () => 'rgb(11, 11, 12)',
     setTimeout() {}, clearTimeout() {}, TextDecoder, Event, URLSearchParams, innerHeight: 800,
     DOMParser: class { parseFromString(text) { return { querySelectorAll: () => [], body: { textContent: text.replace(/<[^>]*>/g, ' ') } }; } },
     requestAnimationFrame(callback) { callback(); },
@@ -521,7 +530,7 @@ for (const [tags, chips] of [['Primeros-Pasos, RPA', ['RPA']], ['primeros-pasos'
   assert.equal(frame.srcdoc, undefined);
   assert.equal(state.nodes.get('desk-source-heading').textContent, 'HTML');
   assert.equal(state.nodes.get('desk-count').textContent, '2 palabras');
-  assert.equal(JSON.stringify(state.posts), JSON.stringify([{ action: '/article-html-preview/?theme=dark&lang=es', target: frame.name, method: 'post',
+  assert.equal(JSON.stringify(state.posts), JSON.stringify([{ action: '/article-html-preview/?theme=dark&lang=es&ground=rgb%2811%2C+11%2C+12%29', target: frame.name, method: 'post',
     body: 'Unsaved Markdown', csrf: 'csrf-token' }]));
   const message = state.handlers['global:message'];
   message({ source: {}, data: { type: 'athena:height', value: 900 } });
@@ -530,7 +539,7 @@ for (const [tags, chips] of [['Primeros-Pasos, RPA', ['RPA']], ['primeros-pasos'
   assert.equal(frame.style.height, '1235px');
   message({ source: frame.contentWindow, data: { type: 'athena:ready' } });
   assert.equal(JSON.stringify(frame.contentWindow.messages.slice(-3)), JSON.stringify([
-    { type: 'athena:theme', value: 'dark' }, { type: 'athena:lang', value: 'es' }, { type: 'athena:viewport', value: { top: 0, height: 550 } }]));
+    { type: 'athena:theme', value: 'dark', ground: 'rgb(11, 11, 12)' }, { type: 'athena:lang', value: 'es' }, { type: 'athena:viewport', value: { top: 0, height: 550 } }]));
   state.fields.format.value = 'markdown';
   await state.form.fire('change', { target: state.fields.format });
   assert.equal(state.nodes.get('desk-source-heading').textContent, 'Markdown');
@@ -538,7 +547,7 @@ for (const [tags, chips] of [['Primeros-Pasos, RPA', ['RPA']], ['primeros-pasos'
 {
   const state = editor({ format: 'html', readOnly: true });
   assert.equal(state.posts.length, 0, 'A view-only page has no preview endpoint.');
-  assert.equal(state.preview.children[1].src, '/article-html/guide/?theme=dark&lang=es');
+  assert.equal(state.preview.children[1].src, '/article-html/guide/?theme=dark&lang=es&ground=rgb%2811%2C+11%2C+12%29');
 }
 // Status: chips as in the list (a draft is for editors only), 'Cambios sin guardar' after the first edit, a one-line title.
 {

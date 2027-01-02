@@ -21,7 +21,7 @@ KIT = settings.BASE_DIR / 'src/ui-kit'
 class KitCopyTests(SimpleTestCase):
     def test_the_copy_is_the_tagged_kit(self):
         subprocess.run(['sha256sum', '--check', '--quiet', 'SHA256SUMS'], cwd=KIT, check=True)
-        self.assertEqual((KIT / 'VERSION').read_text().strip(), '1.1.0')
+        self.assertEqual((KIT / 'VERSION').read_text().strip(), '1.2.0')
         listed = {line.split('  ', 1)[1] for line in (KIT / 'SHA256SUMS').read_text().splitlines()}
         self.assertEqual({file.relative_to(KIT).as_posix() for file in KIT.rglob('*') if file.is_file()}, listed | {'SHA256SUMS'})
 
@@ -37,7 +37,7 @@ class UiFileTests(TestCase):
         for path, kind in [('athena.css', 'text/css'), ('django.css', 'text/css'), ('ui-kit/ui-kit.css', 'text/css'),
                            ('ui-kit/icons.svg', 'image/svg+xml'), ('ui-kit/fonts/inter-latin.woff2', 'font/woff2'),
                            ('ui-kit/icons/check-dark.svg', 'image/svg+xml'), ('ui-kit/ui-kit-rail.js', 'text/javascript'),
-                           ('ui-kit/ui-kit-sliding-row.js', 'text/javascript')]:
+                           ('ui-kit/ui-kit-sidebar.js', 'text/javascript'), ('ui-kit/ui-kit-sliding-row.js', 'text/javascript')]:
             with self.subTest(path=path), self.assertNumQueries(0):
                 response = Client().get(ui_files.address(path))
                 self.assertEqual((response.status_code, response['Content-Type']), (200, kind))
@@ -158,10 +158,12 @@ class UiFileTests(TestCase):
                 page = self.client.get(path).content.decode()
                 self.assertEqual(page.count('id="page-content"'), 1)
                 self.assertNotIn('id="main"', page)  # Docsify adds this id to the article.
-                self.assertIn('<div id="rail" class="sidebar app-navigation"', page)
+                self.assertIn('<div id="rail" class="sidebar app-navigation" data-variant="inset"', page)
+                self.assertRegex(page, r'<div id="rail"[^>]*>\s*<sidebar-handle aria-label="Ancho de la navegación" data-icons-text="Solo iconos" data-hidden-text="Oculta"></sidebar-handle>\s*<nav ')
+                self.assertEqual(page.count('ui-kit-sidebar.js"></script>'), 1)
                 self.assertRegex(page, r'</nav>\s*</div>\s*<div class="app-frame">')
                 bar = page.split('<header class="top-bar">', 1)[1].split('</header>', 1)[0]
-                self.assertLess(bar.index('rail-reveal'), bar.index('<nav class="breadcrumb'))
+                self.assertLess(bar.index('data-sidebar-toggle="icons"'), bar.index('<nav class="breadcrumb'))
                 self.assertTrue(bar.rstrip().endswith('</div>') and bar.count('data-suite-toggle=') == 2)
 
     def test_docsify_finds_an_empty_sidebar_before_the_navigation(self):

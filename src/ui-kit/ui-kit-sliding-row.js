@@ -1,9 +1,9 @@
-/*! ui-kit 1.1.0 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.2.0 | Licenses: THIRD-PARTY-LICENSES.md
  */
 // The color of the row under the mouse slides to the next row. At rest the row has it from the CSS. Only during a slide the row is without it, and ::before of the list shows it (src/elements.css).
 (() => {
   const lists = '.table-container, .sliding-rows, .sidebar > nav > section, [role="menu"], [role="listbox"]';
-  const pointerRows = '.table > tbody > tr, .sliding-rows .item, .sliding-rows > *, .sidebar > nav > section :is(li > a, li > button, summary):not([aria-current="page"], [data-active="true"])';
+  const pointerRows = '.table > tbody > tr, .sliding-rows .item, .sliding-rows > *, .sidebar > nav > section :is(li > a, li > button, summary):not([aria-current="page"], [data-active="true"], ul[popover] *)';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // [x, y, width, height, opacity] from the start of the content of the list. A menu is smaller while it opens.

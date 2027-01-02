@@ -1,4 +1,4 @@
-/*! ui-kit 1.1.0 | Licenses: THIRD-PARTY-LICENSES.md
+/*! ui-kit 1.2.0 | Licenses: THIRD-PARTY-LICENSES.md
  */
 // <thinking-orb aria-hidden="true"></thinking-orb>: a ball of moving dots in the text color. Works without ui-kit.js. The browser itself starts and stops each orb, also one that is added later.
 {

@@ -1,7 +1,7 @@
 from django import template
 from django.utils import timezone
 
-from ..admin import since as _since
+from ..admin import role_label, since as _since
 from ..models import Article, DownloadEvent, readable_articles
 from ..views import sidebar_links
 
@@ -15,9 +15,9 @@ def since(moment):
 
 # The icon of each address that sidebar_links gives; another one gets a circle.
 NAVIGATION_ICONS = {
-    '/': 'house', '/#/guides': 'book-open', '/#/updates': 'clock', '/#/tools': 'briefcase', '/#/downloads': 'download',
+    '/': 'house', '/#/guides': 'book-open', '/#/updates': 'megaphone', '/#/tools': 'wrench', '/#/downloads': 'download',
     '/#/content/contributing': 'plus', '/#/account': 'user', '/accounts/login/': 'user', '/admin/': 'settings', '/#/api': 'code',
-    '/admin/athena/article/': 'file-text', '/admin/athena/download/': 'folder', '/admin/athena/downloadevent/': 'list',
+    '/admin/athena/article/': 'file-text', '/admin/athena/download/': 'folder', '/admin/athena/downloadevent/': 'history',
     '/admin/athena/apikey/': 'key-round', '/admin/auth/user/': 'users',
 }
 
@@ -25,7 +25,8 @@ NAVIGATION_ICONS = {
 @register.inclusion_tag('shell/navigation.html', takes_context=True)
 def portal_sidebar(context, reader=False):
     """The side navigation. In the reader a link to one of its pages stays in the page, and app.js marks the current one."""
-    path = context['request'].path
+    request = context['request']
+    path = request.path
     # Reader routes live in Docsify; here only the dashboard, the open model, or Mi cuenta (on /accounts/) is current.
     current = {'/admin/': path == '/admin/', '/#/account': path.startswith('/accounts/')}
     home = '#/' if reader else '/'
@@ -34,7 +35,9 @@ def portal_sidebar(context, reader=False):
         address = home if href == '/' else href.replace('/#/', '#/', 1) if reader else href
         return label, address, NAVIGATION_ICONS.get(href, 'circle'), current.get(href, href.startswith('/admin/') and path.startswith(href))
 
-    return {'home': home, 'groups': [(group, [link(*item) for item in links]) for group, links in sidebar_links(context['request'])]}
+    groups = {group: [link(*item) for item in links] for group, links in sidebar_links(request)}
+    # Mi cuenta or Ingresar stands in the account row at the bottom, not in the list.
+    return {'home': home, 'account': groups.pop('Cuenta'), 'groups': groups.items(), 'user': request.user, 'role': role_label(request.user)}
 
 
 @register.filter

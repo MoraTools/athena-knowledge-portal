@@ -7,7 +7,7 @@
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      window.athenaRail?.closeDrawer();
+      window.uiKitSidebar?.closeDrawer();
       input.focus();
       input.select();
     }

@@ -41,64 +41,25 @@ html.suite-translating body { visibility: hidden; }
   --font-family-primary: var(--font-sans); --font-family-monospace: var(--font-mono);
 }
 
-/* Side navigation. rail.js sets <html data-rail> (expanded, compact, hidden) and --rail-drag before the first paint. */
-:root, .app-navigation { --sidebar-width: var(--rail-drag, 256px); --sidebar-mobile-width: 256px; }
-.app-name { white-space: nowrap; }
-.app-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
-.app-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font: 500 10px/12px var(--font-sans); letter-spacing: .06em; }
-/* visibility only waits when it hides: an opening drawer takes the focus at once. While it is closed, the browser does no work for its content. */
-.app-navigation > nav { transition-property: translate, width; }
-html[data-rail="hidden"] .app-navigation > nav { transition-property: translate, width, visibility, content-visibility; transition-behavior: allow-discrete; translate: -100%; visibility: hidden; content-visibility: hidden; }
-html[data-rail="hidden"] .app-navigation + .app-frame { margin-inline-start: 0; }
-
-/* The kit lays out the items of the nav section; this one is in the footer. */
-.rail-toggle { display: flex; align-items: center; width: 100%; }
-
-/* Compact: icons only; the names stay for screen readers and as the tooltip of rail.js. */
-html[data-rail="compact"] {
-  &, .app-navigation { --sidebar-width: 49px; }
-  .app-navigation .navigation-label, .app-navigation h3, .app-name > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .app-name { padding-inline: 4px; }
-  .app-navigation section > div + div { border-top: 1px solid var(--sidebar-border); }
-  .rail-toggle > .icon { rotate: 180deg; }
-}
-/* A transparent border shows in forced colors, where the background is gone. */
-.rail-tip {
-  position: fixed; border: 1px solid transparent; z-index: 60; padding: 6px 12px; border-radius: var(--radius); background: var(--foreground); color: var(--background);
-  font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; translate: 0 -50%; transition: opacity 150ms;
-}
-.rail-tip.is-visible { opacity: 1; }
-
-/* The handle on the right edge of the expanded navigation */
-.rail-resize { position: fixed; inset: 0 auto 0 calc(var(--sidebar-width) - 4px); z-index: 51; display: none; width: 8px; cursor: col-resize; touch-action: none; }
-.rail-resize::after { content: ""; position: absolute; inset: 0 3px; border-inline-start: 2px solid transparent; background: var(--input); opacity: 0; transition: opacity 150ms; }
-html.rail-resizing .rail-resize::after { opacity: 1; }
-@media (hover: hover) { .rail-resize:hover::after { opacity: 1; } }
-.rail-resize:focus-visible { outline: 0; }
-.rail-resize:focus-visible::after { background: var(--ring); opacity: 1; }
-@media (min-width: 1025px) { html[data-rail="expanded"] .rail-resize { display: block; } }
-/* While dragging, the layout follows the pointer at once and no text is selected. */
-html.rail-resizing, html.rail-resizing * { cursor: col-resize !important; transition: none !important; user-select: none; }
-
-/* A drawer at the default width up to 1024 px; the page beside it is inert (rail.js). */
-@media (max-width: 1024px) {
-  :root, .app-navigation { --sidebar-width: 256px; }
-  .app-navigation + .app-frame { margin-inline-start: 0; }
-  html[data-rail="expanded"] .app-navigation { position: fixed; inset: 0; z-index: 40; background: color-mix(in oklab, var(--color-black) 50%, transparent); }
-  /* rail.js did not run: the navigation stands above the page, as the kit shows it without script. */
-  html:not([data-rail]) .app-navigation { position: static; display: block; background: none; }
-  html:not([data-rail]) .app-navigation > nav { position: static; width: auto; border-inline-end: 0; border-bottom: 1px solid var(--sidebar-border); }
-}
-html:not([data-rail]) { .rail-reveal, .rail-toggle { display: none; } }
+/* The account row of the side navigation: one link around the avatar, the name and the role. */
+#rail .signed-in-user { padding: 0; }
+.signed-in-user > a { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border-radius: var(--radius-md); }
+.signed-in-user > a[aria-current] { background: var(--sidebar-accent); }
+.signed-in-user > a[aria-current] .account-name { font-weight: 500; }
+@media (hover: hover) { .signed-in-user > a:not([aria-current]):hover { background: var(--accent); } }
+/* The avatar stands below the icons of the entries: 24 px wide, they 16 px. */
+@media (width >= 48rem) { .signed-in-user > a { padding-inline: 4px; } }
 
 /* Top bar */
-.top-bar .athena-search { flex: 0 100 420px; min-width: 200px; margin-inline-start: auto; }
+/* 9999: with less, the breadcrumb also loses a part of a pixel, and its last name is cut while the field still has room. */
+.top-bar .athena-search { flex: 0 9999 420px; min-width: 200px; margin-inline-start: auto; }
 .top-bar .athena-search ~ .top-bar-actions { margin-inline-start: 0; }
 .athena-search ::-webkit-search-cancel-button { display: none; }
 .input-group:has(#search-hint:not([hidden])) .search-shortcut { display: none; }
 /* On the home only, before the search, so the search has the same place on every page. */
 .access-label { flex: none; margin-inline-start: auto; white-space: nowrap; }
 body:not(.home-view) .access-label { display: none; }
+@media (width < 64rem) { body .access-label { display: none; } } /* Beside the navigation it would take the place of the breadcrumb. */
 .home-view .top-bar .athena-search { margin-inline-start: 0; }
 /* When the levels do not fit, a menu holds the middle ones (fitCommand in app.js). */
 .top-bar .breadcrumb ol:not(.is-collapsed) > .crumb-collapse, .top-bar .is-collapsed > .crumb-middle { display: none; }
@@ -114,7 +75,7 @@ body:not(.home-view) .access-label { display: none; }
   .has-top-bar-search .top-bar { flex-wrap: wrap; align-content: center; row-gap: 4px; }
   .top-bar .breadcrumb { flex: 1 1 0; }
   .top-bar .athena-search { order: 1; flex: 1 1 100%; }
-  .search-shortcut, body .access-label { display: none; }
+  .search-shortcut { display: none; }
   /* The kit shows the level before the last one. In the reader the level that is a page can be another one. */
   .top-bar .reader-breadcrumb li:not(.breadcrumb-parent) { display: none; }
   .top-bar .reader-breadcrumb li.breadcrumb-parent { display: inline-flex; }
@@ -185,7 +146,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 .hero p { max-width: 38rem; color: var(--muted-foreground); font-size: 1.2rem; line-height: 1.4; }
 .hero img { width: 100%; height: 300px; object-fit: cover; }
 /* The side navigation beside the page has the same links. */
-@media (min-width: 1025px) { html:not([data-rail="hidden"]) .home-explore { display: none; } }
+@media (width >= 48rem) { html:not([data-sidebar-state="hidden"]) .home-explore { display: none; } }
 .portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .portal-card .icon { color: var(--muted-foreground); }
 @media (hover: hover) { .portal-card:hover { background: linear-gradient(var(--accent) 0 0) var(--card); } }
@@ -383,7 +344,7 @@ body > .progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 0
 /* ---------- Viewers ---------- */
 /* The PDF and the HTML article use the full width of the reader. */
 .pdf-viewer > * + * { margin-top: 8px; }
-.pdf-viewer iframe { width: 100%; height: max(480px, calc(100vh - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.pdf-viewer iframe { width: 100%; height: max(480px, calc(100vh - 2 * var(--sheet-edge) - 160px)); border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
 /* The sandboxed frame grows to the height that its bridge reports, and stays hidden until then. */
 .html-article-frame { width: 100%; height: 240px; background: var(--background); visibility: hidden; }
 .html-article-frame.is-ready { visibility: visible; }
@@ -434,11 +395,11 @@ html:has(.image-viewer[open]) { overflow: hidden; }
 }
 
 /* ---------- Admin lists and forms ---------- */
-/* A list: the bulk bar sticks to the window, so the panel cuts its corners without being a scroll area. Paper shows all columns. */
+/* A list: the bulk bar sticks to the end of the window or of the sheet, so the panel cuts its corners without being a scroll area. Paper shows all columns. */
 @media screen { .list-panel { overflow: clip; } }
 .list-tools > .filter-row { flex: 1 1 auto; }
 .list-search { display: flex; gap: 8px; min-width: 0; max-width: 440px; }
-.list-panel .bulk-action-bar { position: sticky; bottom: 0; z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
+.list-panel .bulk-action-bar { position: sticky; bottom: var(--sheet-edge); z-index: 2; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--card); }
 @media (width < 48rem) { .bulk-action-bar > output { flex-basis: 100%; } }
 /* The row buttons stay in view while the table scrolls sideways; the colors are those of the row, opaque. */
 .list-panel .action-cell { position: sticky; right: 0; background: var(--card); box-shadow: inset 1px 0 var(--border); }
@@ -584,7 +545,7 @@ form:has(#id_usable_password input[value="false"]:checked) { .set-password, .fie
 /* Its place is reserved, so the first edit moves nothing. */
 @container work-area (width >= 72rem) { .desk-save-state, .desk-save-state:empty { display: inline; min-width: 19ch; text-align: end; } }
 .work-area-tools > .desk-state-button { height: auto; min-height: 32px; font-weight: 400; }
-.desk-overflow > .desk-menu { max-height: min(560px, calc(100dvh - 140px)); min-width: 232px; }
+.desk-overflow > .desk-menu { max-height: min(560px, calc(100dvh - 2 * var(--sheet-edge) - 140px)); min-width: 232px; }
 .desk-menu > hr { margin: 4px 0; }
 .desk-user { padding: 6px 10px; overflow-wrap: anywhere; }
 .desk-menu .desk-danger { color: var(--destructive); }
@@ -663,7 +624,7 @@ html:not(.desk-script) {
 }
 @media (pointer: coarse) { .desk-title #id_title, .work-area-tools > .desk-state-button { min-height: 44px; } }
 @media (width < 56rem) {
-  .article-desk .work-area { height: auto; min-height: calc(100dvh - var(--top-bar-height)); }
+  .article-desk .work-area { height: auto; min-height: calc(100dvh - 2 * var(--sheet-edge) - var(--top-bar-height)); }
   .desk-pane { min-height: 60dvh; }
   .desk-state-button { flex-basis: 100%; justify-content: flex-start; margin-inline-start: -10px; }
   .desk-dialog > div { top: 8px; max-height: calc(100dvh - 16px); }

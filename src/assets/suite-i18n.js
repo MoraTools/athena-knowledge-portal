@@ -11,8 +11,7 @@
     'En Herramientas': 'In Tools', 'En Actualizaciones': 'In Updates', 'Filtrar herramientas': 'Filter tools', 'Filtrar actualizaciones': 'Filter updates',
     'Buscar en todo Athena': 'Search all of Athena',
     'API para agentes': 'API for agents', 'Buscar': 'Search', 'Buscar en Athena': 'Search Athena',
-    'Contraer': 'Collapse', 'Expandir': 'Expand', 'Cerrar': 'Close',
-    'Contraer la navegación': 'Collapse navigation', 'Expandir la navegación': 'Expand navigation', 'Cerrar la navegación': 'Close navigation', 'Ajustar el ancho de la navegación': 'Resize navigation',
+    'Cerrar': 'Close', 'Ancho de la navegación': 'Width of the navigation', 'Solo iconos': 'Icons only', 'Oculta': 'Hidden',
     'Cargando Athena…': 'Loading Athena…', 'Biblioteca pública': 'Public library',
     'Guías, herramientas y conocimiento compartido por el equipo.': 'Guides, tools and knowledge shared by the team.',
     'Está viendo la biblioteca pública. Ingrese para consultar el contenido de su equipo.': 'You are viewing the public library. Sign in to read your team’s content.',
@@ -183,7 +182,7 @@
   const content = '.guide-title,.guide-summary,.item-meta__author,.item-meta__tags,.guide-topic h2[data-topic],.guide-topic-pill[data-topic]>span:first-child,.guide-topic-rest a[data-topic],.tag-list span:not(.status,.sr-only),.search-result__body h2,.search-result__summary,.search-result__excerpt,.library-card h2,.library-card h3,.post-summary,.catalog-item>section>:is(strong,code,p),.download-archive h3,.image-viewer__caption';
   const articleUI = '.article-actions,.article-tools,.article-access,.page-tree summary,.pagination-item,.unavailable-page';
   // Admin user content: titles, names, authors, usernames, the Markdown source and the raw key.
-  const adminContent = '#result_list tbody :is(.field-title,.field-name,.field-author,.field-user,.field-username,.field-filename,.field-path),.actionlist .download-file,.actionlist a,.actionlist strong,.directory-table tbody th,.directory-panel header h2,.desk-user,.key-created code,textarea,.readonly a';
+  const adminContent = '#result_list tbody :is(.field-title,.field-name,.field-author,.field-user,.field-username,.field-filename,.field-path),.actionlist .download-file,.actionlist a,.actionlist strong,.directory-table tbody th,.directory-panel header h2,.desk-user,.account-name,.key-created code,textarea,.readonly a';
   const drafts = new WeakSet();
   const articleRoute = () => /^#\/content\//.test(location.hash);
   function eligible(element, attributes = false) {
@@ -248,11 +247,13 @@
     if (node.nodeValue !== record.rendered) node.nodeValue = record.rendered;
     sourceText.set(node, record);
   }
+  const ATTRIBUTES = ['placeholder', 'aria-label', 'title', 'data-icons-text', 'data-hidden-text', 'data-sidebar-tip'];
+  const WITH_ATTRIBUTES = ATTRIBUTES.map((name) => `[${name}]`) + ',input[type=submit]';
   function translateAttributes(element) {
     if (!eligible(element, true)) return;
     let records = sourceAttributes.get(element);
     if (!records) { records = {}; sourceAttributes.set(element, records); }
-    for (const name of ['placeholder', 'aria-label', 'title', ...(element.matches('input[type=submit]') ? ['value'] : [])]) {
+    for (const name of [...ATTRIBUTES, ...(element.matches('input[type=submit]') ? ['value'] : [])]) {
       const value = element.getAttribute(name);
       if (value === null) continue;
       let record = records[name];
@@ -301,17 +302,17 @@
         if (root.nodeType !== Node.ELEMENT_NODE) continue;
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) translateNode(walker.currentNode);
-        [root, ...root.querySelectorAll('[placeholder],[aria-label],[title],input[type=submit]')].forEach(translateAttributes);
+        [root, ...root.querySelectorAll(WITH_ATTRIBUTES)].forEach(translateAttributes);
       }
       formatDates();
     } finally {
       document.documentElement.classList.remove('suite-translating');
       // Observe the shell and current interface only, never authored article prose.
-      const selectors = '.app-navigation,.top-bar,main:is(.page-content,.work-area),.sign-in-page,.rail-tip,' +
+      const selectors = '.app-navigation,.top-bar,main:is(.page-content,.work-area),.sign-in-page,' +
         (articleRoute() ? articleUI : '.markdown-section');
       document.querySelectorAll(selectors).forEach((element) => observer.observe(element, {
         childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ['placeholder', 'aria-label', 'title', 'value']
+        attributeFilter: [...ATTRIBUTES, 'value']
       }));
     }
   }

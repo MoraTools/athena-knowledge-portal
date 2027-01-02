@@ -25,7 +25,7 @@ const context = vm.createContext({
     context.location.href = url.href;
     context.location.hash = url.hash;
   } },
-  matchMedia: () => ({ matches: false }),
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
   ResizeObserver: class {
     constructor(handler) { this.handler = handler; outlineResize = handler; }
     // As in a browser, the first report comes without a change of size. The other observers do not need it here.
@@ -59,7 +59,7 @@ assert.equal(context.window.Docsify.version, '5.0.0');
 vm.runInContext(readFileSync(new URL('../src/config.js', import.meta.url), 'utf8'), context);
 assert.equal(context.window.$docsify.skipLink, false, 'Athena supplies its own accessible skip link.');
 vm.runInContext(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), context);
-assert.equal(outlineObserved, readerShell, 'Reader width changes must observe the content area beside the rail.');
+assert.equal(outlineObserved, readerShell, 'Reader width changes must observe the content area beside the navigation.');
 
 const duplicateIds = context.docsifyHeadingIds('Repeated', [
   { level: 4, title: 'Detail', text: '' },
@@ -567,7 +567,7 @@ class Element {
   click() { (this.listeners.click || []).forEach((handler) => handler({ target: this })); }
 }
 
-// The outline uses the width beside the rail and retains its native details toggle.
+// The outline uses the width beside the navigation and retains its native details toggle.
 let pageTree;
 const outlineHeading = new Element('h1', 'Reader guide');
 outlineHeading.id = 'reader-guide';
@@ -628,10 +628,10 @@ const responsiveDetails = pageTree.children[0];
 responsiveDetails.open = false;
 outlineArticle.parentElement.clientWidth = 1294;
 outlineResize();
-assert.equal(responsiveDetails.open, false, 'A reader choice stays when a compact rail keeps the outline beside the article.');
+assert.equal(responsiveDetails.open, false, 'A reader choice stays when a navigation with icons only keeps the outline beside the article.');
 outlineArticle.parentElement.clientWidth = 886;
 outlineResize();
-assert.equal(pageTree.dataset.layout, 'inline', 'Expanding the rail can move the outline above the article.');
+assert.equal(pageTree.dataset.layout, 'inline', 'Opening the navigation can move the outline above the article.');
 assert.equal(responsiveDetails.open, false);
 responsiveDetails.open = true;
 outlineArticle.parentElement.clientWidth = 800;
@@ -679,8 +679,8 @@ outlineResize();
 
 // The server writes the links of the side navigation (athena.tests); the script marks the one of the open page.
 {
-  const railLinks = ['#/', '#/guides', '#/account', '/admin/'].map((href) => Object.assign(new Element('a'), { href, attributes: new Map([['href', href]]) }));
-  context.document.querySelectorAll = (selector) => (selector === '#rail li > a' ? railLinks : []);
+  const railLinks = ['#/', '#/guides', '/admin/', '#/account'].map((href) => Object.assign(new Element('a'), { href, attributes: new Map([['href', href]]) }));
+  context.document.querySelectorAll = (selector) => (selector === '#rail li > a, #rail .signed-in-user > a' ? railLinks : []); // Mi cuenta is in the account row.
   for (const [route, current] of [['#/', '#/'], ['#/guides?id=guide-topic-rpa', '#/guides'], ['#/content/guide', undefined], ['#/account', '#/account']]) {
     context.location.hash = route;
     context.markRail();
@@ -1694,144 +1694,40 @@ assert.equal(guides.topics.children.length, 2, 'An empty library initializes onc
 context.document.querySelector = () => null;
 context.document.querySelectorAll = () => [];
 
-function railViewport(width, preference, storedWidth = null) {
-  const events = {};
-  const windowEvents = {};
-  const style = new Map();
-  const root = { dataset: {}, style: { setProperty: (name, value) => style.set(name, value) }, classList: new Set() };
-  root.classList.remove = root.classList.delete;
-  const media = { addEventListener(_name, handler) { this.change = handler; } };
-  const writes = [];
-  const fake = () => {
-    const attributes = new Map();
-    const listeners = {};
-    return {
-      attributes, listeners, classList: { remove() {} },
-      setAttribute: (name, value) => attributes.set(name, String(value)), getAttribute: (name) => attributes.get(name) ?? null,
-      addEventListener: (name, handler) => { listeners[name] = handler; },
-      setPointerCapture() { this.captured = true; }, hasPointerCapture() { return this.captured; }
-    };
-  };
-  const created = [];
-  const railElement = { attributes: {}, append(node) { this.handle = node; }, setAttribute(name, value) { this.attributes[name] = value; }, contains: () => false };
-  const context = {
-    innerWidth: width,
-    matchMedia(query) { media.matches = context.innerWidth <= Number(query.match(/max-width: (\d+)px/)[1]); return media; },
-    localStorage: { getItem: (key) => key === 'athena.rail' ? preference : storedWidth, setItem(key, value) { writes.push([key, value]); } },
-    document: {
-      documentElement: root, body: { append() {} }, createElement: () => { const element = fake(); created.push(element); return element; },
-      querySelector: (selector) => selector === '#rail' ? railElement : null, querySelectorAll: () => [], addEventListener(name, handler) { events[name] = handler; }
-    },
-    addEventListener(name, handler) { windowEvents[name] = handler; },
-    window: {}
-  };
-  vm.runInNewContext(readFileSync(new URL('../src/assets/rail.js', import.meta.url), 'utf8'), context);
-  const handle = created.find((element) => element.className === 'rail-resize');
-  const click = (selector) => events.click({ target: { closest: () => ({ matches: (candidate) => candidate === selector }) } });
-  const key = (name, shiftKey = false) => handle.listeners.keydown({ key: name, shiftKey, preventDefault() {} });
-  const resize = (next) => { context.innerWidth = next; windowEvents.resize(); };
-  return { root, media, writes, click, handle, key, resize, events, railElement, document: context.document, body: context.document.body, width: () => style.get('--rail-drag') };
-}
-for (const width of [320, 768, 1024]) {
-  const drawer = railViewport(width, 'compact');
-  assert.equal(drawer.root.dataset.rail, 'hidden', 'Narrow screens start with the content width available.');
-  drawer.click('.rail-reveal');
-  assert.equal(drawer.root.dataset.rail, 'expanded');
-  drawer.click('.rail-toggle');
-  assert.equal(drawer.root.dataset.rail, 'hidden');
-  assert.deepEqual(drawer.writes, [], 'Opening and closing a drawer never changes desktop preferences.');
-  drawer.media.matches = false;
-  drawer.media.change();
-  assert.equal(drawer.root.dataset.rail, 'compact', 'Returning to desktop restores the stored preference.');
-}
-// Round 5 #19: the drawer opens with the focus on the current page item (the first item when none is current).
-{
-  const drawer = railViewport(390, 'compact');
-  const focused = [];
-  const item = (name) => ({ focus: () => focused.push(name) });
-  let current = item('Guías');
-  drawer.document.querySelector = (selector) => ({ '#rail li > a[aria-current="page"]': current, '#rail li > a': item('Inicio') })[selector] || null;
-  drawer.click('.rail-reveal');
-  drawer.click('.rail-toggle');
-  current = null;
-  drawer.click('.rail-reveal');
-  assert.deepEqual(focused, ['Guías', 'Inicio']);
-}
-// The open drawer makes the rest of the page inert (reader and admin), and only while it is open.
-const inertDrawer = railViewport(390, 'expanded');
-const page = { inert: false };
-inertDrawer.body.children = [inertDrawer.railElement, page];
-inertDrawer.railElement.parentElement = inertDrawer.body;
-inertDrawer.click('.rail-reveal');
-assert.deepEqual([page.inert, inertDrawer.railElement.inert], [true, undefined], 'The page behind the drawer is inert.');
-inertDrawer.click('.rail-toggle');
-assert.equal(page.inert, false, 'Closing the drawer restores the page.');
-inertDrawer.click('.rail-reveal');
-inertDrawer.media.matches = false;
-inertDrawer.media.change();
-assert.equal(page.inert, false, 'A desktop width never leaves the page inert.');
-const desktopRail = railViewport(1025, 'compact');
-assert.equal(desktopRail.root.dataset.rail, 'compact');
-desktopRail.click('.rail-toggle');
-assert.equal(desktopRail.root.dataset.rail, 'expanded');
-assert.deepEqual(desktopRail.writes, [['athena.rail', 'expanded']]);
-assert.equal(railViewport(1366, 'hidden').root.dataset.rail, 'hidden');
-assert.equal(railViewport(1366, 'invalid').root.dataset.rail, 'expanded');
-// Draggable width: restored before the first paint, clamped to 200-420px and 40% of the window, saved on its own key.
-assert.equal(railViewport(1440, 'expanded').width(), '256px', 'No stored width keeps the default.');
-assert.equal(railViewport(1440, 'expanded', '340').width(), '340px', 'The stored width applies when rail.js runs in the head.');
-assert.equal(railViewport(1440, 'expanded', '999').width(), '420px');
-assert.equal(railViewport(1440, 'expanded', '20').width(), '200px');
-assert.equal(railViewport(1440, 'expanded', 'junk').width(), '256px');
-const sized = railViewport(1025, 'expanded', '420');
-assert.equal(sized.width(), '410px', 'Never wider than 40% of the window.');
-assert.deepEqual(sized.writes, [], 'Restoring a width never rewrites it.');
-sized.resize(1440);
-assert.equal(sized.width(), '420px', 'A wider window gets the stored preference back.');
-const resizer = railViewport(1440, 'expanded');
-assert.deepEqual(['role', 'aria-orientation', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-label'].map((name) => resizer.handle.getAttribute(name)),
-  ['separator', 'vertical', '200', '420', '256', 'Ajustar el ancho de la navegación']);
-assert.equal(resizer.handle.tabIndex, 0);
-resizer.events.DOMContentLoaded();
-assert.equal(resizer.railElement.handle, resizer.handle, 'The handle is beside the nav, outside its clipped box.');
-assert.deepEqual(resizer.railElement.attributes, { 'data-sidebar-initialized': 'true', 'aria-hidden': 'false' }, 'The kit shows an open navigation.');
-resizer.key('ArrowRight');
-assert.equal(resizer.width(), '272px');
-resizer.key('ArrowLeft', true);
-assert.equal(resizer.width(), '208px');
-resizer.key('ArrowLeft');
-assert.equal(resizer.width(), '200px', 'Keys stop at the minimum and never switch to compact.');
-assert.equal(resizer.root.dataset.rail, 'expanded');
-resizer.key('End');
-assert.equal(resizer.handle.getAttribute('aria-valuenow'), '420');
-resizer.key('Home');
-assert.equal(resizer.width(), '200px');
-resizer.key('Enter');
-assert.equal(resizer.width(), '256px', 'Enter resets the width.');
-assert.deepEqual(resizer.writes.at(-1), ['athena.rail.width', '256']);
-resizer.handle.listeners.pointerdown({ button: 0, pointerId: 1, clientX: 255, preventDefault() {} });
-assert(resizer.root.classList.has('rail-resizing'), 'Dragging turns off transitions and selection.');
-const writesBeforeDrag = resizer.writes.length;
-resizer.handle.listeners.pointermove({ pointerId: 1, clientX: 339 });
-assert.equal(resizer.width(), '340px', 'The width follows the pointer live.');
-assert.equal(resizer.writes.length, writesBeforeDrag, 'Moves are not stored one by one.');
-resizer.handle.listeners.pointermove({ pointerId: 1, clientX: 900 });
-assert.equal(resizer.width(), '420px');
-resizer.handle.listeners.pointermove({ pointerId: 1, clientX: 50 });
-assert.equal(resizer.width(), '200px');
-assert.equal(resizer.root.dataset.rail, 'expanded', 'Dragging below the minimum does not switch to compact.');
-resizer.handle.listeners.lostpointercapture();
-assert(!resizer.root.classList.has('rail-resizing'));
-assert.deepEqual(resizer.writes.at(-1), ['athena.rail.width', '200'], 'The drag end stores the width.');
-resizer.handle.listeners.dblclick();
-assert.deepEqual(resizer.writes.at(-1), ['athena.rail.width', '256'], 'Double-click resets the width.');
-// The handle shows only for the expanded rail on wide screens; the narrow drawer keeps the default width.
 const shellCss = readFileSync(new URL('../src/athena.css', import.meta.url), 'utf8');
-assert.match(shellCss, /\.rail-resize \{[^}]*display: none/);
 assert.match(shellCss, /body > \.progress \{ position: fixed; inset: 0 auto auto 0;/, 'The loading line of Docsify is at the top of the window.');
-assert.match(shellCss, /@media \(min-width: 1025px\) \{ html\[data-rail="expanded"\] \.rail-resize \{ display: block; \} \}/);
-assert.match(shellCss, /@media \(max-width: 1024px\) \{\n  :root, \.app-navigation \{ --sidebar-width: 256px; \}/);
-assert.match(shellCss, /--sidebar-width: var\(--rail-drag, 256px\)/);
+
+// boot.js gives the choice from before UI kit 1.2.0 to the script of the kit, once. The side navigation itself has the tests of the kit.
+{
+  const boot = readFileSync(new URL('../src/assets/boot.js', import.meta.url), 'utf8');
+  const migrated = (entries, blocked = false) => {
+    const stored = new Map(Object.entries(entries));
+    const page = {
+      get localStorage() { if (blocked) throw new Error('Storage blocked'); return { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) }; },
+      matchMedia: () => ({ matches: false }), navigator: { languages: ['es'] }, setTimeout() {}, addEventListener() {},
+      document: { documentElement: { dataset: {}, classList: { add() {} } }, getElementById: () => null }
+    };
+    vm.runInNewContext(boot, { window: page });
+    assert.equal(page.document.documentElement.dataset.theme, 'light', 'The rest of boot.js runs.');
+    for (const [key, value] of Object.entries(entries)) assert.equal(stored.get(key), value, 'A stored value stays: 1.28.1 reads the old keys.');
+    return stored.get('ui-kit.sidebar');
+  };
+  const old = (state, width) => ({ ...(state !== undefined && { 'athena.rail': state }), ...(width !== undefined && { 'athena.rail.width': width }) });
+  for (const [state, width, expected] of [
+    ['expanded', '340', { state: 'open', width: 340 }], ['compact', '300', { state: 'icons', width: 300 }], ['hidden', undefined, { state: 'hidden', width: 256 }],
+    ['junk', 'junk', { state: 'open', width: 256 }], ['constructor', undefined, { state: 'open', width: 256 }], [undefined, '420', { state: 'open', width: 420 }]
+  ]) assert.deepEqual(JSON.parse(migrated(old(state, width))), expected, `${state}, ${width}`);
+  assert.equal(migrated({}), undefined, 'A new reader has nothing stored.');
+  const chosen = JSON.stringify({ state: 'open', width: 256 });
+  assert.equal(migrated({ ...old('compact', '340'), 'ui-kit.sidebar': chosen }), chosen, 'A newer choice wins.');
+  assert.equal(migrated(old('compact'), true), undefined);
+}
+// No page loads the script that the kit replaced.
+{
+  const files = spawnSync('grep', ['-rlE', '--include=*.html', '--include=*.js', '--include=*.css', 'rail\\.js|athenaRail|data-rail|rail-(toggle|reveal|resize|drag|tip)', 'src', 'server/athena'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+  assert.deepEqual(files.stdout.split('\n').filter((name) => name && name !== 'src/index.html'), []);
+  assert.equal(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8').match(/rail\.js/g).length, 1, 'Only ui-kit-rail.js, the contents list.');
+}
 // Kit marks on rendered pages: icons come after DOMPurify, and an attribute that an article author wrote cannot add HTML.
 {
   const querySelector = context.document.querySelector, athenaIcon = context.athenaIcon;
@@ -1846,4 +1742,4 @@ assert.match(shellCss, /--sidebar-width: var\(--rail-drag, 256px\)/);
   Object.assign(context, { athenaIcon });
   context.document.querySelector = querySelector;
 }
-console.log('Search, guide topics/filters, sign-in, reader compiler/router, navigation, responsive rail/outline, PDF viewer and sorting checks passed.');
+console.log('Search, guide topics/filters, sign-in, reader compiler/router, navigation, its stored choice, responsive outline, PDF viewer and sorting checks passed.');

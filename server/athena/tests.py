@@ -26,6 +26,7 @@ from .admin import since
 from .forms import ArticleForm, DirectoryUserForm, EMAIL_UNAVAILABLE
 from .models import ApiKey, Article, Download, LoginAttempt, visible_articles
 from .templatetags.ui import icon
+from .ui_files import address
 from .views import article_html, pdf_fetcher, sidebar_links as request_sidebar_links
 
 
@@ -1111,7 +1112,8 @@ class PortalTests(TestCase):
         def item(href, current, label, icon_name):
             return f'<a href="{href}"{current}>{icon(icon_name)}<span class="navigation-label">{label}</span></a>'
         reader_links = [item('/', '', 'Inicio', 'house'), item('/#/guides', '', 'Guías', 'book-open'),
-                        item('/#/content/contributing', '', 'Contribuir', 'plus'), item('/#/account', '', 'Mi cuenta', 'user')]
+                        item('/#/content/contributing', '', 'Contribuir', 'plus'), item('/#/updates', '', 'Actualizaciones', 'megaphone'),
+                        item('/#/tools', '', 'Herramientas', 'wrench'), '<a href="/#/account" data-sidebar-tip="Mi cuenta">']
         for path in ['/admin/', '/admin/auth/user/', '/admin/athena/article/', '/admin/athena/apikey/', '/admin/athena/download/']:
             response = self.client.get(path)
             self.assertNotContains(response, 'id="header"')
@@ -1119,12 +1121,14 @@ class PortalTests(TestCase):
             self.assertNotContains(response, 'class="site-brand"')
             self.assertNotContains(response, 'id="nav-sidebar"')
             self.assertNotContains(response, '>Administrar</h2>')
-            self.assertContains(response, '<script src="/assets/rail.js"></script>')
+            # In the head without defer, after the viewport: the stored state applies before the first paint.
+            self.assertContains(response, f'<script src="{address("ui-kit/ui-kit-sidebar.js")}"></script>')
+            self.assertLess(response.content.index(b'name="viewport"'), response.content.index(b'ui-kit-sidebar.js'))
             for link in reader_links + [item('/#/api', '', 'API para agentes', 'code'), '>Artículos</span></a>', '>Claves de API</span></a>']:
                 self.assertContains(response, link, html=False)
             page = response.content.decode()
             labels = re.findall(r'<h3 id="rail-group-\d">([^<]+)</h3>', page)
-            self.assertEqual(labels, ['Biblioteca', 'Participar', 'Cuenta', 'Administración'])
+            self.assertEqual(labels, ['Biblioteca', 'Participar', 'Administración'])
             admin_group = page[page.index('>Administración</h3>'):]
             self.assertLess(admin_group.index('>API para agentes</span>'), admin_group.index('>Artículos</span>'))
             self.assertEqual(page.split('<div class="app-frame">')[0].count('aria-current="page"'), 1)
@@ -1141,11 +1145,44 @@ class PortalTests(TestCase):
         reader = self.client.get('/').content.decode().split('<div id="rail"')[1].split('<div class="app-frame">')[0]
         self.assertIn('<a class="app-name" href="#/"', reader)
         for link in [item('#/', '', 'Inicio', 'house'), item('#/guides', '', 'Guías', 'book-open'), item('#/api', '', 'API para agentes', 'code'),
-                     item('/admin/athena/article/', '', 'Artículos', 'file-text')]:
+                     item('/admin/athena/article/', '', 'Artículos', 'file-text'), item('/admin/athena/downloadevent/', '', 'Descargas registradas', 'history')]:
             self.assertIn(link, reader)
         self.assertNotIn('aria-current', reader)
         self.assertNotIn(str(icon('circle')), reader)  # Each address has its own icon.
-        self.assertIn(item('/accounts/login/', '', 'Ingresar', 'user'), Client().get('/').content.decode())
+
+    def test_account_row_of_the_side_navigation(self):
+        editor = User.objects.create_user('zoé.editora', is_staff=True)
+        for user, name, role in [(self.reader, 'RE', 'Lector'), (editor, 'ZO', 'Editor'), (self.admin, 'AD', 'Administrador')]:
+            with self.subTest(user=user.username):
+                browser = Client(enforce_csrf_checks=True)
+                browser.force_login(user)
+                page = browser.get('/').content.decode()
+                footer = page.split('<div id="rail"')[1].split('<footer>')[1].split('</footer>')[0]
+                # One link around the avatar, the name and the role; a screen reader hears its name and the user.
+                self.assertIn(f'<a href="#/account" data-sidebar-tip="Mi cuenta"><span class="avatar" data-size="sm" aria-hidden="true"><span>{name}</span></span>'
+                              f'<span class="navigation-label"><span class="sr-only">Mi cuenta</span> <span class="account-name">{user.username}</span>'
+                              f'<small>{role}</small></span></a>', footer)
+                self.assertIn(f'<span>{role}</span><span>Última sesión', browser.get('/account.md').content.decode())  # The same text.
+                self.assertEqual(page.count('Mi cuenta</span>'), 1)  # Not in the list too.
+                self.assertIn(f'aria-label="Cerrar sesión">{icon("log-out")}</button></form>', footer)
+                form = re.search(r'<form method="post" action="/accounts/logout/"><input type="hidden" name="csrfmiddlewaretoken" value="(\w+)">', footer)
+                self.assertEqual(browser.post('/accounts/logout/').status_code, 403)
+                self.assertEqual(browser.post('/accounts/logout/', {'csrfmiddlewaretoken': form[1]}).status_code, 302)
+                self.assertEqual(browser.get('/account.md').status_code, 404)
+
+    def test_visitor_has_one_entry_in_place_of_the_account_row(self):
+        visitor = Client()
+        response = visitor.get('/')
+        footer = response.content.decode().split('<div id="rail"')[1].split('<footer>')[1].split('</footer>')[0]
+        self.assertHTMLEqual(footer, f'<a class="btn" data-variant="ghost" href="/accounts/login/">{icon("user")}<span class="navigation-label">Ingresar</span></a>')
+        self.assertNotContains(response, 'csrfmiddlewaretoken')
+        self.assertNotContains(response, '>Cuenta</h3>')
+        self.assertFalse(response.cookies or visitor.cookies)
+
+    def test_sidebar_markdown_keeps_the_account_group(self):
+        self.assertIn('- Cuenta\n  - [Ingresar](/accounts/login/)\n', self.client.get('/_sidebar.md').content.decode())
+        self.client.force_login(self.reader)
+        self.assertIn('- Cuenta\n  - [Mi cuenta](/account.md)\n', self.client.get('/_sidebar.md').content.decode())
 
     def test_sidebar_uses_feed_label_for_spanish_and_english(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -1164,7 +1201,7 @@ class PortalTests(TestCase):
                     self.assertIn(('Actualizaciones', '/#/updates'), dict(sidebar_links(self.admin))['Biblioteca'])
                     self.client.force_login(self.admin)
                     admin = self.client.get('/admin/')
-                    self.assertContains(admin, f'<a href="/#/updates">{icon("clock")}<span class="navigation-label">Actualizaciones</span></a>')
+                    self.assertContains(admin, f'<a href="/#/updates">{icon("megaphone")}<span class="navigation-label">Actualizaciones</span></a>')
                     self.assertNotContains(admin, '>Updates</span>')
 
     def test_changelist_uses_text_pills(self):
@@ -1237,7 +1274,7 @@ class PortalTests(TestCase):
         self.client.force_login(self.reader)
         response = self.client.get('/accounts/password_change/')
         self.assertContains(response, 'id="rail"')
-        self.assertContains(response, '<a href="/#/account" aria-current="page">', html=False)
+        self.assertContains(response, '<a href="/#/account" data-sidebar-tip="Mi cuenta" aria-current="page">', html=False)
         # Round 4 #9: the crumbs are a list (the separators are hidden from screen readers), and plain labels without Django's colon.
         crumbs = re.sub(r'<li aria-hidden="true">.*?</li>', '', response.content.decode().split('<nav class="breadcrumb"')[1].split('</nav>')[0])
         self.assertIn('<ol><li><a href="/">Athena</a></li><li><a href="/#/account">Mi cuenta</a></li>'

@@ -105,6 +105,8 @@ served as a signed URL that is valid for one hour.
 Athena adds its bridge script before `</body>`. The bridge sets `data-theme` (`dark` or `light`) on the root element,
 sends `athena:lang` (`es` or `en`) and `athena:viewport` (`{top, height}` of the visible part, for dialogs) as
 document events, reports the content height, and forwards Ctrl K or ⌘ K to the Athena search.
+On a wide window the page is a sheet with the ground `--surface`. Where the document paints `html` or `body` with Athena's
+`--bg`, the bridge gives them `--surface`, so the article has no edge. A ground of its own stays, and so do the parts inside that use `--bg`.
 The bridge also defines `window.athena.openImages(items, index)`. `items` is `[{src, caption, alt}]`; it posts
 `{type: 'athena:images', items, index}` to the reader, which opens its full-window image viewer. The reader accepts
 the message only from the article frame and only same-origin `/article-images/{id}/` URLs (an optional `?sig=`); it

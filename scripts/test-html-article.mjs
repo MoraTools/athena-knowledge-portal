@@ -11,6 +11,8 @@ const root = { dataset: { theme: 'dark' }, lang: 'es' };
 const scrolls = [];
 const fetched = [];
 const timers = [];
+const media = [];
+let windowGround = 'rgb(11, 11, 12)'; // boot.js: the page is a sheet on this ground.
 const cleared = [];
 let statusAnswer = async () => ({ ok: true, json: async () => ({}) });
 
@@ -56,7 +58,8 @@ const context = vm.createContext({
   URL, URLSearchParams, console, Intl,
   location: { hash: '#/content/demos', href: 'https://athena.test/#/content/demos', origin: 'https://athena.test' },
   history: { state: null, replaceState() {} },
-  matchMedia: () => ({ matches: false }),
+  matchMedia: (query) => ({ matches: false, addEventListener(_type, handler) { media.push([query, handler]); } }),
+  athenaWindowGround: () => windowGround,
   ResizeObserver: class { observe() {} },
   navigator: { platform: 'Linux', clipboard: { writeText() {} } },
   setTimeout() {}, clearTimeout() {},
@@ -96,7 +99,7 @@ delete queries['.markdown-section .html-article[data-src]'];  // replaceWith rem
 assert.equal(frame.tagName, 'iframe');
 assert.equal(frame.attributes.sandbox, 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
 assert.ok(!frame.attributes.sandbox.includes('allow-same-origin'));
-assert.equal(frame.src, '/article-html/demos/?theme=dark&lang=es');
+assert.equal(frame.src, '/article-html/demos/?theme=dark&lang=es&ground=rgb%2811%2C+11%2C+12%29');
 assert.equal(frame.title, 'Demos en vivo');
 assert.equal(frame.dataset.source, '/article-html/demos/source');
 assert.equal(frame.classList.contains('is-ready'), false, 'The frame stays hidden until it reports its height.');
@@ -121,7 +124,7 @@ assert.equal(frame.style.height, '100000px');
 frame.contentWindow.messages.length = 0;
 message({ source: frame.contentWindow, data: { type: 'athena:ready' } });
 assert.equal(JSON.stringify(frame.contentWindow.messages), JSON.stringify([
-  { type: 'athena:theme', value: 'dark', target: '*' },
+  { type: 'athena:theme', value: 'dark', ground: 'rgb(11, 11, 12)', target: '*' },
   { type: 'athena:lang', value: 'es', target: '*' },
   { type: 'athena:viewport', value: { top: 300, height: 900 }, target: '*' }
 ]));
@@ -131,13 +134,21 @@ assert.equal(frame.contentWindow.messages.length, 3, 'Another window cannot ask 
 // Theme and language toggles reach the frame.
 frame.contentWindow.messages.length = 0;
 root.dataset.theme = 'light';
+windowGround = 'rgb(246, 246, 247)';
 documentHandlers['suite:theme']();
 root.lang = 'en';
 documentHandlers['suite:lang']();
 assert.equal(JSON.stringify(frame.contentWindow.messages.slice(0, 2)), JSON.stringify([
-  { type: 'athena:theme', value: 'light', target: '*' },
+  { type: 'athena:theme', value: 'light', ground: 'rgb(246, 246, 247)', target: '*' },
   { type: 'athena:lang', value: 'en', target: '*' }
 ]));
+
+// Below 768 px the page is no sheet: the frame hears it, and its theme stays as it is.
+frame.contentWindow.messages.length = 0;
+windowGround = '';
+assert.deepEqual(media.map(([query]) => query), ['(width >= 48rem)']);
+media[0][1]();
+assert.equal(JSON.stringify(frame.contentWindow.messages), JSON.stringify([{ type: 'athena:ground', value: '', target: '*' }]));
 
 // Ctrl K inside the frame opens the Athena search; in-page links scroll the reader.
 input = { focused: false, focus() { this.focused = true; }, select() {} };
@@ -146,9 +157,9 @@ message({ source: other, data: { type: 'athena:search' } });
 assert.equal(input.focused, false);
 message({ source: frame.contentWindow, data: { type: 'athena:search' } });
 assert.equal(input.focused, true);
-queries['.top-bar'] = { offsetHeight: 56 };
+queries['.top-bar'] = { getBoundingClientRect: () => ({ top: 9, bottom: 57 }) };
 message({ source: frame.contentWindow, data: { type: 'athena:scroll', value: 1000 } });
-assert.equal(JSON.stringify(scrolls), JSON.stringify([{ top: 500 - 300 + 1000 - 72 }]));
+assert.equal(JSON.stringify(scrolls), JSON.stringify([{ top: 500 - 300 + 1000 - 73 }]));
 
 // Image viewer: athena:images opens a full-window modal dialog; only valid managed images from this frame.
 const id = n => `00000000-0000-4000-8000-00000000000${n}`;
@@ -320,7 +331,7 @@ frame.contentWindow.messages.length = 0;
 tree().children[0].open = true;
 const hash = context.location.hash;
 assert.equal(clickLink(2).prevented, true);
-assert.equal(JSON.stringify(scrolls), JSON.stringify([{ top: 500 + 100 + 900 - 72 }]));
+assert.equal(JSON.stringify(scrolls), JSON.stringify([{ top: 500 + 100 + 900 - 73 }]));
 assert.equal(JSON.stringify(frame.contentWindow.messages), JSON.stringify([{ type: 'athena:focus', value: 'tres', target: '*' }]));
 assert.equal(context.location.hash, hash);
 assert.equal(tree().children[0].open, false, 'The inline box closes after a choice.');
@@ -432,15 +443,26 @@ assert.equal(frame, previous);
   });
   let headings = [head('H2', 'resumen', ' Resumen\n  general ', 300), head('H3', 'detalle', 'Detalle', 900.4)];
   const paragraph = { ...head('P', 'nota', 'Nota', 50), matches: () => false };
+  // What the document itself paints, the style sheet of the bridge, and the computed color: with a transition it would still be the old one.
+  const own = { html: 'rgb(11, 11, 12)', body: 'rgb(11, 11, 12)' };
+  let css = '';
+  const themes = [];
   const bridgeWindow = {
-    scrollY: 0, innerHeight: 240, visualViewport: { height: 225 }, location: { search: '?theme=dark&lang=es' }, URLSearchParams, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    CSSStyleSheet: class { replaceSync(text) { css = text; } },
+    getComputedStyle: ({ localName }) => ({ get backgroundColor() { assert.match(css, /^html, body \{ transition: none !important; \}$/, 'Measured without the color of the bridge.'); return own[localName]; } }),
+    scrollY: 0, innerHeight: 240, visualViewport: { height: 225 }, location: { search: '?theme=dark&lang=es&ground=rgb%2811%2C+11%2C+12%29' }, URLSearchParams, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
     parent: { postMessage(data) { posted.push(JSON.parse(JSON.stringify(data))); } },
     requestAnimationFrame(callback) { frames.push(callback); },
     ResizeObserver: class { constructor(callback) { this.callback = callback; } observe() {} },
-    MutationObserver: class { constructor(callback) { mutation = callback; } observe(node, options) { this.options = options; } },
+    // The one of the outline watches the whole document; the other one the colors.
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(node, options) { if (options.attributeFilter) mutation = this.callback; else themes.push([node.localName, this.callback]); }
+    },
     addEventListener(type, handler) { listeners[type] = handler; },
     document: {
-      documentElement: { dataset: {}, style: {}, getBoundingClientRect: () => ({ height: contentHeight }) },
+      documentElement: { localName: 'html', dataset: {}, style: {}, getBoundingClientRect: () => ({ height: contentHeight }) },
+      body: { localName: 'body' }, head: { localName: 'head' }, adoptedStyleSheets: [],
       querySelector: selector => selector === 'meta[name="athena-outline"]' ? meta : null,
       querySelectorAll: selector => selector === 'h2[id], h3[id]' ? headings : [],
       getElementById: id => [...headings, paragraph].find(node => node.id === id) || null,
@@ -449,6 +471,35 @@ assert.equal(frame, previous);
   };
   bridgeWindow.window = bridgeWindow;
   vm.runInNewContext(readFileSync(new URL('../server/athena/static/athena/article-bridge.js', import.meta.url), 'utf8'), bridgeWindow);
+  // A document with the ground of the window gets the one of the sheet; the parts in it that use --bg do not change.
+  const ground = (...names) => (names.length ? `${names} { transition: none !important; background-color: var(--surface) !important; }` : '');
+  const reader = data => listeners.message({ source: bridgeWindow.parent, data });
+  assert.equal(css, ground('html', 'body'), 'Before the first paint.');
+  assert.equal(bridgeWindow.document.adoptedStyleSheets.length, 1);
+  assert.deepEqual(themes.map(([name]) => name), ['html', 'body', 'head']);
+  // Without a sheet (below 768 px) and back.
+  reader({ type: 'athena:ground', value: '' });
+  assert.equal(css, ground());
+  reader({ type: 'athena:ground', value: 'rgb(11, 11, 12)' });
+  assert.equal(css, ground('html', 'body'));
+  // The theme and its ground come in one message; another window changes nothing.
+  Object.assign(own, { html: 'rgb(246, 246, 247)', body: 'rgb(246, 246, 247)' });
+  listeners.message({ source: {}, data: { type: 'athena:theme', value: 'light', ground: 'rgb(246, 246, 247)' } });
+  assert.equal(bridgeWindow.document.documentElement.dataset.theme, 'dark');
+  reader({ type: 'athena:theme', value: 'light', ground: 'rgb(246, 246, 247)' });
+  assert.equal(css, ground('html', 'body'));
+  assert.equal(bridgeWindow.document.documentElement.dataset.theme, 'light');
+  // An own ground stays, also one that the article sets later.
+  own.body = 'rgb(18, 52, 86)';
+  themes[1][1]();
+  assert.equal(css, ground('html'));
+  own.html = 'rgb(18, 52, 86)';
+  themes[2][1]();
+  assert.equal(css, ground());
+  // A body without a color shows the one of html.
+  Object.assign(own, { html: 'rgb(246, 246, 247)', body: 'rgba(0, 0, 0, 0)' });
+  themes[0][1]();
+  assert.equal(css, ground('html'));
   const outlines = () => posted.filter(data => data.type === 'athena:outline');
   // The height holds the page and its horizontal scrollbar. A frame that can be as tall as the page has no vertical bar.
   listeners.load();
@@ -513,4 +564,4 @@ assert.equal(frame, previous);
   assert.equal(posted.length, sent);
 }
 
-console.log('HTML article frame sandbox, URL, height source checks, theme/lang/viewport messages, Ctrl K, in-page scroll, image viewer, page tree, live status and bridge outline passed.');
+console.log('HTML article frame sandbox, URL, height source checks, theme/lang/viewport messages, ground of the sheet, Ctrl K, in-page scroll, image viewer, page tree, live status and bridge outline passed.');

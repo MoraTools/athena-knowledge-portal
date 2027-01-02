@@ -11,11 +11,31 @@
   const query = new URLSearchParams(location.search);
   setTheme(query.get('theme'));
   setLang(query.get('lang'));
+  // In Athena the page around the frame can be a sheet, with the ground --surface. Where the document paints html or body with the ground
+  // of the window (a color from the reader, '' without a sheet), they get --surface here. Another ground stays.
+  let ground = query.get('ground');
+  const styles = new CSSStyleSheet();
+  document.adoptedStyleSheets.push(styles);
+  function paintGround() {
+    // First without our color, and without a transition: the computed value is then the one that the document wants.
+    styles.replaceSync('html, body { transition: none !important; }');
+    const painted = [root, document.body].filter(element => getComputedStyle(element).backgroundColor === ground).map(element => element.localName);
+    styles.replaceSync(painted.length ? `${painted} { transition: none !important; background-color: var(--surface) !important; }` : '');
+  }
+  // An article can change its colors later: with an attribute, or with a style element.
+  const colors = new MutationObserver(paintGround);
+  for (const element of [root, document.body]) colors.observe(element, { attributes: true });
+  colors.observe(document.head, { childList: true, characterData: true, subtree: true });
+  paintGround();
   addEventListener('message', event => {
     if (event.source !== parent || !event.data || typeof event.data !== 'object') return;
     const { type, value } = event.data;
     if (type === 'athena:theme') setTheme(value);
     if (type === 'athena:lang') setLang(value);
+    if (type === 'athena:theme' || type === 'athena:ground') {
+      ground = type === 'athena:ground' ? value : event.data.ground;
+      paintGround();
+    }
     if (type === 'athena:viewport' && Number.isFinite(value?.top) && Number.isFinite(value?.height)) {
       document.dispatchEvent(new CustomEvent('athena:viewport', { detail: { top: value.top, height: value.height } }));
     }
@@ -75,7 +95,7 @@
   }
   new MutationObserver(queueOutline).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['id', 'content'] });
   new ResizeObserver(() => { report(); queueOutline(); }).observe(root);
-  addEventListener('load', () => { report(); queueOutline(); });
+  addEventListener('load', () => { report(); queueOutline(); paintGround(); });
   document.addEventListener('toggle', () => { report(); queueOutline(); }, true);
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {

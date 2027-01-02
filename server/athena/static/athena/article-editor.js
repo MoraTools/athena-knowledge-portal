@@ -52,12 +52,11 @@
     return made;
   }
 
-  const narrow = window.matchMedia?.('(max-width: 1024px)');
-  // The editor uses the compact rail. This script is in <head> of every article page: on the editor pages it sets the rail
-  // before the first paint, so the page does not move, and the class keeps the open dialog of a page without script hidden.
+  // The editor needs the room: its navigation starts as icons, and the stored choice stays. This script is in <head> of every article
+  // page: it sets this before the first paint, so the page does not move, and the class keeps the open dialog of a page without script hidden.
   if (/\/(add|change)\/$/.test(window.location?.pathname)) {
     document.documentElement.classList.add('desk-script');
-    if (!narrow.matches) window.athenaRail?.set('compact', false);
+    window.uiKitSidebar?.set('icons', { remember: false });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -67,7 +66,6 @@
     const preview = document.getElementById('desk-preview-content');
     const dialog = document.getElementById('article-details');
     if (!form || !source || !title || !preview || !dialog) return;
-    narrow?.addEventListener('change', () => { if (!narrow.matches) window.athenaRail?.set('compact', false); });
     const imageFooter = document.getElementById('desk-image-footer');
     const imageTools = document.querySelector('.article-image-tools');
     if (imageTools) imageFooter.prepend(imageTools);
@@ -190,7 +188,8 @@
     let htmlTimer;
     let heightTimer;
     let viewportPending = false;
-    const sendFrame = (type, data) => htmlFrame?.contentWindow?.postMessage({ type, value: data }, '*');
+    const sendFrame = (type, data, more) => htmlFrame?.contentWindow?.postMessage({ type, value: data, ...more }, '*');
+    const sendTheme = () => sendFrame('athena:theme', document.documentElement.dataset.theme, { ground: athenaWindowGround() });
     function frameViewport() {
       if (!htmlFrame?.isConnected) return;
       const frame = htmlFrame.getBoundingClientRect();
@@ -205,11 +204,11 @@
       requestAnimationFrame(() => { viewportPending = false; frameViewport(); });
     }
     function syncFrame() {
-      sendFrame('athena:theme', document.documentElement.dataset.theme);
+      sendTheme();
       sendFrame('athena:lang', document.documentElement.lang);
       frameViewport();
     }
-    const frameQuery = () => new URLSearchParams({ theme: document.documentElement.dataset.theme || 'light', lang: document.documentElement.lang || 'es' });
+    const frameQuery = () => new URLSearchParams({ theme: document.documentElement.dataset.theme || 'light', lang: document.documentElement.lang || 'es', ground: athenaWindowGround() });
     function loadHtmlPreview() {
       clearTimeout(heightTimer);
       heightTimer = setTimeout(() => { previewStatus.textContent = 'La vista previa no respondió. Revise el HTML y vuelva a escribir.'; }, 4000);
@@ -247,7 +246,8 @@
         });
         preview.addEventListener('scroll', queueViewport, { passive: true });
         addEventListener('resize', queueViewport);
-        document.addEventListener('suite:theme', () => sendFrame('athena:theme', document.documentElement.dataset.theme));
+        matchMedia('(width >= 48rem)').addEventListener('change', () => sendFrame('athena:ground', athenaWindowGround()));
+        document.addEventListener('suite:theme', sendTheme);
         document.addEventListener('suite:lang', () => sendFrame('athena:lang', document.documentElement.lang));
       }
       const fresh = !htmlFrame.isConnected;

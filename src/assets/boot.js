@@ -18,9 +18,20 @@
   root.SuiteBoot = { resolveTheme, resolveLang, storedValueAfterToggle, read };
   if (!root.document) return;
   const html = root.document.documentElement;
+  // The choice that a reader made for the side navigation before UI kit 1.2.0, once. The old keys stay: 1.28.1 reads them after a rollback.
+  try {
+    const state = root.localStorage.getItem('athena.rail');
+    const width = root.localStorage.getItem('athena.rail.width');
+    if (!root.localStorage.getItem('ui-kit.sidebar') && (state || width)) {
+      root.localStorage.setItem('ui-kit.sidebar', JSON.stringify({ state: state === 'compact' ? 'icons' : state === 'hidden' ? state : 'open', width: Number(width) || 256 }));
+    }
+  } catch { /* No storage: the navigation starts open. */ }
   // An icon of the UI kit as HTML, the same as {% icon %} in a template; {% script_icons %} lists the names.
   const icons = root.document.getElementById('script-icons')?.content;
   root.athenaIcon = (name) => icons?.getElementById(name)?.innerHTML || '';
+  // The ground of the window while the page is a sheet on it, else ''. An HTML article with this ground takes the one of the sheet (article-bridge.js).
+  root.athenaWindowGround = () => (parseFloat(root.getComputedStyle(root.document.querySelector('.app-frame')).getPropertyValue('--sheet-edge'))
+    ? root.getComputedStyle(html).backgroundColor : '');
   html.dataset.theme = resolveTheme(read('theme'), root.matchMedia('(prefers-color-scheme: dark)').matches);
   html.lang = resolveLang(read('lang'), root.navigator.languages);
   if (html.lang === 'en') {

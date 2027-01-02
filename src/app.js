@@ -439,7 +439,7 @@ function setSortName(button, descending = false) {
 
 function markRail() {
   const { path } = getRouteState();
-  document.querySelectorAll('#rail li > a').forEach((item) => {
+  document.querySelectorAll('#rail li > a, #rail .signed-in-user > a').forEach((item) => {
     const href = item.getAttribute('href');
     const route = href.startsWith('#') ? href.slice(1) : '';
     const current = route && (route === '/' ? path === '/' : path === route || path.startsWith(route + '/'));
@@ -927,12 +927,17 @@ function showHtmlSection() {
 
 // Puts a point given relative to the viewport just below the top bar, as in-page links do.
 function scrollReaderTo(top) {
-  const offset = (document.querySelector('.top-bar')?.offsetHeight || 0) + 16;
+  const offset = (document.querySelector('.top-bar')?.getBoundingClientRect().bottom || 0) + 16;
   window.scrollTo({ top: Math.max(0, window.scrollY + top - offset) });
 }
 
-function sendHtmlFrame(type, value) {
-  htmlFrame?.contentWindow?.postMessage({ type, value }, '*');
+function sendHtmlFrame(type, value, more) {
+  htmlFrame?.contentWindow?.postMessage({ type, value, ...more }, '*');
+}
+
+// The ground goes with the theme in one message, so the frame never paints with only one of them.
+function sendHtmlTheme() {
+  sendHtmlFrame('athena:theme', document.documentElement.dataset.theme, { ground: athenaWindowGround() });
 }
 
 function htmlFrameViewport() {
@@ -953,7 +958,7 @@ function queueHtmlViewport() {
 }
 
 function syncHtmlFrame() {
-  sendHtmlFrame('athena:theme', document.documentElement.dataset.theme);
+  sendHtmlTheme();
   sendHtmlFrame('athena:lang', currentLang());
   htmlFrameViewport();
 }
@@ -999,7 +1004,7 @@ function watchHtmlStatus(frame) {
 function buildHtmlArticle() {
   const marker = document.querySelector('.markdown-section .html-article[data-src]');
   if (!marker || !marker.dataset.src.startsWith('/article-html/')) return;
-  const params = new URLSearchParams({ theme: document.documentElement.dataset.theme || 'light', lang: currentLang() });
+  const params = new URLSearchParams({ theme: document.documentElement.dataset.theme || 'light', lang: currentLang(), ground: athenaWindowGround() });
   const frame = node('iframe', {
     class: 'html-article-frame',
     sandbox: 'allow-scripts allow-popups allow-popups-to-escape-sandbox',
@@ -1022,7 +1027,7 @@ function buildHtmlArticle() {
 function focusSearch() {
   const input = document.querySelector('#athena-search-input');
   if (!input) return;
-  window.athenaRail?.closeDrawer();
+  window.uiKitSidebar?.closeDrawer();
   input.focus();
   input.select();
 }
@@ -1654,7 +1659,7 @@ document.addEventListener('keydown', (event) => {
 window.athenaSyncView = syncView;
 syncView();
 document.addEventListener('suite:theme', () => {
-  sendHtmlFrame('athena:theme', document.documentElement.dataset.theme);
+  sendHtmlTheme();
   syncViewerTheme();
 });
 document.addEventListener('suite:lang', () => {
@@ -1676,6 +1681,7 @@ window.addEventListener('hashchange', syncView);
 window.addEventListener('scroll', updatePageTreeCurrent, { passive: true });
 window.addEventListener('scroll', queueHtmlViewport, { passive: true });
 window.addEventListener('resize', queueHtmlViewport);
+matchMedia('(width >= 48rem)').addEventListener('change', () => sendHtmlFrame('athena:ground', athenaWindowGround()));
 window.addEventListener('message', handleHtmlFrameMessage);
 const reader = document.querySelector('#page-content');
 if (reader) new ResizeObserver(() => { updatePageTreeLayout(); placeArticleHead(); updateGuideTopicsLayout(); }).observe(reader);
