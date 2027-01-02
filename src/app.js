@@ -1020,7 +1020,7 @@ function buildHtmlArticle() {
   });
   // Shown on the first height report, or on load if the document never reports.
   frame.addEventListener('load', () => frame.classList.add('is-ready'));
-  marker.replaceWith(frame);
+  marker.replaceWith(node('div', { class: 'html-article-holder' }, frame));
   htmlFrame = frame;
   htmlOutline = [];
 }
@@ -1745,6 +1745,12 @@ window.addEventListener('scroll', queueHtmlViewport, { passive: true });
 window.addEventListener('resize', queueHtmlViewport);
 matchMedia('(width >= 48rem)').addEventListener('change', () => sendHtmlFrame('athena:ground', athenaWindowGround()));
 window.addEventListener('message', handleHtmlFrameMessage);
+window.addEventListener('beforeprint', () => {
+  if (!htmlFrame?.isConnected) return;
+  const { width, height } = htmlFrame.getBoundingClientRect();
+  htmlFrame.parentElement.style.setProperty('--w', width);
+  htmlFrame.parentElement.style.setProperty('--h', height);
+});
 const reader = document.querySelector('#page-content');
 if (reader) new ResizeObserver(() => { updatePageTreeLayout(); placeArticleHead(); updateGuideTopicsLayout(); restorePlace(); }).observe(reader);
 

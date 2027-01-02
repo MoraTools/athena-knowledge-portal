@@ -25,7 +25,7 @@ function frameWindow() {
 }
 function fakeElement(tag) {
   const element = {
-    tagName: tag, attributes: {}, dataset: {}, style: {}, listeners: {}, children: [], isConnected: false, hidden: false,
+    tagName: tag, attributes: {}, dataset: {}, style: { setProperty(name, value) { this[name] = value; } }, listeners: {}, children: [], isConnected: false, hidden: false,
     textContent: '', innerHTML: '', scrollLeft: 0, scrollTop: 0, naturalWidth: 1440, naturalHeight: 900, open: false,
     classList: {
       values: new Set(), add(value) { this.values.add(value); }, remove(value) { this.values.delete(value); },
@@ -42,7 +42,7 @@ function fakeElement(tag) {
     removeAttribute(name) { delete this.attributes[name]; if (name === 'src') delete this.src; },
     addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
     dispatch(type, event = {}) { for (const handler of this.listeners[type] || []) handler({ target: this, preventDefault() { this.prevented = true; }, ...event }); },
-    append(...nodes) { for (const part of nodes) { if (typeof part === 'string') this.textContent += part; else this.children.push(part); } },
+    append(...nodes) { for (const part of nodes) { if (typeof part === 'string') this.textContent += part; else { this.children.push(part); part.parentElement = this; } } },
     querySelector(selector) { for (const child of this.children) { if (child.tagName === selector) return child; const found = child.querySelector?.(selector); if (found) return found; } return null; },
     remove() { if (queries['.page-tree'] === this) delete queries['.page-tree']; },
     focus() { activeElement = this; },
@@ -196,13 +196,15 @@ vm.runInContext(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'),
 
 // The marker becomes a sandboxed frame without same-origin access, loaded with the current theme and language.
 let frame;
+let holder;
 const marker = {
   dataset: { src: '/article-html/demos/', source: '/article-html/demos/source', title: 'Demos en vivo' },
-  replaceWith(node) { frame = node; node.isConnected = true; node.contentWindow = frameWindow(); }
+  replaceWith(node) { holder = node; [frame] = node.children; frame.isConnected = true; frame.contentWindow = frameWindow(); }
 };
 queries['.markdown-section .html-article[data-src]'] = marker;
 context.buildHtmlArticle();
 delete queries['.markdown-section .html-article[data-src]'];  // replaceWith removed the marker.
+assert.equal(holder.className, 'html-article-holder');
 assert.equal(frame.tagName, 'iframe');
 assert.equal(frame.attributes.sandbox, 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
 assert.ok(!frame.attributes.sandbox.includes('allow-same-origin'));
@@ -226,6 +228,12 @@ assert.equal(frame.style.height, '3360px');
 assert.equal(frame.classList.contains('is-ready'), true);
 message({ source: frame.contentWindow, data: { type: 'athena:height', value: 5e9 } });
 assert.equal(frame.style.height, '100000px');
+
+// Paper: the frame keeps its layout of the screen, so athena.css needs its size there.
+frame.rect = { width: 1078, height: 5234.5 };
+windowHandlers.beforeprint();
+assert.deepEqual([holder.style['--w'], holder.style['--h']], [1078, 5234.5]);
+delete frame.rect;
 
 // An input in the frame is one of the reader; another window has none.
 for (const [source, places] of [[other, [70]], [frame.contentWindow, []]]) {
@@ -686,4 +694,4 @@ assert.equal(frame, previous);
   assert.equal(posted.length, sent);
 }
 
-console.log('Place of a history entry, HTML article frame sandbox, URL, height source checks, theme/lang/viewport messages, ground of the sheet, Ctrl K, in-page scroll, image viewer, page tree, live status and bridge outline passed.');
+console.log('Place of a history entry, HTML article frame sandbox, URL, size on paper, height source checks, theme/lang/viewport messages, ground of the sheet, Ctrl K, in-page scroll, image viewer, page tree, live status and bridge outline passed.');
