@@ -1,4 +1,5 @@
 import fcntl
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -126,6 +127,14 @@ class PublicArticleTests(TestCase):
         self.assertEqual(self.client.get('/assets/public-entry.js').status_code, 200)
         self.client.force_login(self.reader)
         self.assertNotContains(self.client.get('/'), script)
+
+    def test_mail_logo_stays_public_and_unchanged(self):
+        # Mails that clients keep load this address (DL-0041): never move, change or delete the file.
+        response = self.client.get('/assets/mail/logo-mora.png')
+        self.assertEqual((response.status_code, response['Content-Type']), (200, 'image/png'))
+        self.assertNotIn('Cross-Origin-Resource-Policy', response)
+        self.assertEqual(hashlib.sha256(b''.join(response.streaming_content)).hexdigest(),
+                         'f62b1fbf39d27c6a4e2718cd8da21e4b3b610916c83e45f6f272dff598493089')
 
     def test_session_cookie_age_is_thirty_days(self):
         self.assertEqual(settings.SESSION_COOKIE_AGE, 30 * 24 * 60 * 60)
