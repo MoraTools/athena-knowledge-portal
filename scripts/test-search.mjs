@@ -986,7 +986,11 @@ assert.match(articleCss, /\.article-meta > span:not\(\.article-meta__tags\)::bef
   assert.deepEqual(sizes.map((size) => size.textContent), ['426 B', '8.8 KB', '1.1 MB']);
   context.document.documentElement.lang = 'es';
   context.formatFileSizes();
-  assert.deepEqual(sizes.map((size) => size.textContent), ['426 B', '8,8 KB', '1,1 MB']);
+  assert.deepEqual(sizes.map((size) => size.textContent), ['426 B', '8.8 KB', '1.1 MB'], 'Spanish has the Latin American format.');
+  for (const lang of ['es', 'en']) {
+    context.document.documentElement.lang = lang;
+    assert.deepEqual([7017.03, 1234567.5, 1000].map(vm.runInContext('formatNumber', context)), ['7,017.03', '1,234,567.5', '1,000']);
+  }
   delete context.document.documentElement.lang;
   context.document.querySelectorAll = querySelectorAll;
 }
@@ -1296,7 +1300,7 @@ assert.equal(tables[0].tBodies[0].rows[0].textContent, '1', 'A new Docsify rende
     delete context.document.documentElement.lang;
     return built;
   };
-  for (const [lang, size] of [['es', '8,8 KB'], ['en', '8.8 KB']]) {
+  for (const [lang, size] of [['es', '8.8 KB'], ['en', '8.8 KB']]) {
     const built = downloadResult(lang);
     const meta = built.children.find((node) => node.className === 'search-result__meta');
     assert.deepEqual(meta.children.map((node) => node.textContent), ['Descarga', size]);

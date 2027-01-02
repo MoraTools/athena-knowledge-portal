@@ -6,7 +6,8 @@ import unittest
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.formats import number_format
 
 from .forms import permissions
 from .models import Article, Download, DownloadEvent
@@ -101,6 +102,22 @@ class AdminFormatTests(TestCase):
         self.assertRegex(page, r'<td class="field-last_updated"><time datetime="\d{4}-\d\d-\d\dT\d\d:\d\d-05:00">')
         self.assertRegex(self.client.get('/admin/athena/download/').content.decode(),
                          r'<td class="field-created"><time datetime="[^"]+T[^"]+">')
+
+    def test_numbers_have_the_latin_american_format_in_both_languages_and_times_keep_24_hours(self):
+        download = Download.objects.create(title='Plantilla', section='framework', slug='plantilla', published=True)
+        Download.objects.filter(pk=download.pk).update(size=9011)
+        moment = timezone.make_aware(timezone.datetime(2026, 11, 16, 15, 5))
+        DownloadEvent.objects.create(download=download, username='luis', title='Plantilla', filename='p.zip', size=9011,
+                                     path='/downloads/plantilla', downloaded_at=moment)
+        self.assertIn('<data class="file-size" value="9011">8.8\xa0KB</data>', self.client.get('/downloads.md').content.decode())
+        for language in ['es', 'en']:
+            with self.subTest(language=language):
+                self.client.cookies['django_language'] = language
+                page = self.client.get('/admin/athena/downloadevent/').content.decode()
+                self.assertIn('8.8\xa0KB', page)
+                self.assertIn('16/11/2026 15:05', page)
+                with translation.override(language):
+                    self.assertEqual([number_format(value, force_grouping=True) for value in (7017.03, 1234567.5)], ['7,017.03', '1,234,567.5'])
 
 
 @override_settings(SECURE_SSL_REDIRECT=False, SESSION_COOKIE_SECURE=False)

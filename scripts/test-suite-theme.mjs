@@ -39,13 +39,13 @@ assert.equal(boot.storedValueAfterToggle('en', 'es'), 'en');
     for (const child of children) child.parentElement = node;
     return node;
   };
-  const open = (lang, body) => {
+  const open = (lang, body, times = []) => {
     const page = { walked: [], listeners: {}, documentElement: { lang, classList: { remove() {} } } };
     const context = {
       Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, location: { hash: '' },
       MutationObserver: class { constructor(callback) { page.change = callback; } observe() {} disconnect() {} },
       document: {
-        body, documentElement: page.documentElement, querySelectorAll: () => [], addEventListener: (name, handler) => { page.listeners[name] = handler; },
+        body, documentElement: page.documentElement, querySelectorAll: (selector) => (selector.startsWith('time[datetime]') ? times : []), addEventListener: (name, handler) => { page.listeners[name] = handler; },
         createTreeWalker(root) {
           page.walked.push(root);
           const nodes = root.children.filter((node) => node.nodeType === 3);
@@ -78,6 +78,12 @@ assert.equal(boot.storedValueAfterToggle('en', 'es'), 'en');
   page.listeners['suite:lang']();
   assert.deepEqual([title.nodeValue, added.nodeValue], ['Detalles', 'Eliminar']);
   assert.equal(open('es', element(text('Detalles'))).walked.length, 0);
+  // The Latin American number format is for numbers only: a Spanish time keeps 24 hours.
+  const time = { getAttribute: () => '2026-11-16T15:05', closest: () => null, querySelector: () => null, textContent: '16/11/2026 15:05' };
+  for (const [lang, expected] of [['es', '16 nov 2026, 15:05'], ['en', 'Nov 16, 2026, 3:05 PM']]) {
+    open(lang, element(), [time]);
+    assert.equal(time.textContent.replace(/\s/g, ' '), expected);
+  }
 }
 
 // The reader loading shell: a failed script or no render after 10 s turns the status line into an error with a reload link.

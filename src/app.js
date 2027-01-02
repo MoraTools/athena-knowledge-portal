@@ -2,7 +2,8 @@
 // t() is only for what it does not reach: text in an article, a text put together with a number or a name, the window title.
 const t = (text) => window.AthenaI18n?.t(text) || text;
 const currentLang = () => document.documentElement.lang || 'es';
-const formatNumber = (value) => new Intl.NumberFormat(currentLang()).format(value);
+// Latin American numbers, as in Helios: 7,017.03. Only for numbers: es-419 writes 3:05 p.m. for the time 15:05.
+const formatNumber = (value) => new Intl.NumberFormat(currentLang() === 'es' ? 'es-419' : currentLang()).format(value);
 const countLabel = (count, single, plural) => formatNumber(count) + ' ' + t(count === 1 ? single : plural);
 const formatDate = (value) => new Intl.DateTimeFormat(currentLang(), { dateStyle: 'medium' }).format(new Date(value + 'T12:00:00'));
 
@@ -1318,11 +1319,10 @@ function formatFileSizes() {
   document.querySelectorAll('.markdown-section data.file-size').forEach((node) => { node.textContent = fileSize(Number(node.value)); });
 }
 
-// A file size in the interface number format, one unit style: "426 B", "8,8 KB" (es) or "8.8 KB" (en).
+// A file size in the interface number format, one unit style: "426 B", "8.8 KB".
 function fileSize(bytes) {
   const power = bytes < 1024 ? 0 : Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), 4);
-  const value = new Intl.NumberFormat(currentLang(), { maximumFractionDigits: 1 }).format(power ? Math.round(bytes / 1024 ** power * 10) / 10 : bytes);
-  return value + ' ' + ['B', 'KB', 'MB', 'GB', 'TB'][power];
+  return formatNumber(power ? Math.round(bytes / 1024 ** power * 10) / 10 : bytes) + ' ' + ['B', 'KB', 'MB', 'GB', 'TB'][power];
 }
 
 // Each code block becomes the kit's element: a head row with its language and a 'Copiar' button above the scrolling code.
