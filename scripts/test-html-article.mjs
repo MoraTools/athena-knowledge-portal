@@ -14,6 +14,10 @@ const timers = [];
 const media = [];
 let windowGround = 'rgb(11, 11, 12)'; // boot.js: the page is a sheet on this ground.
 const cleared = [];
+const stored = [];
+const waits = new Map();
+let waitNumber = 0;
+let resizeReader;
 let statusAnswer = async () => ({ ok: true, json: async () => ({}) });
 
 function frameWindow() {
@@ -57,12 +61,15 @@ const created = [];
 const context = vm.createContext({
   URL, URLSearchParams, console, Intl,
   location: { hash: '#/content/demos', href: 'https://athena.test/#/content/demos', origin: 'https://athena.test' },
-  history: { state: null, replaceState() {} },
+  // A reload: the entry has its place from before.
+  history: { state: { place: 640, other: 'kept' }, replaceState(state) { this.state = state; stored.push(state.place); } },
+  Event: class { constructor(type) { this.type = type; } },
+  dispatchEvent({ type }) { windowHandlers[type]?.({}); },
   matchMedia: (query) => ({ matches: false, addEventListener(_type, handler) { media.push([query, handler]); } }),
   athenaWindowGround: () => windowGround,
-  ResizeObserver: class { observe() {} },
+  ResizeObserver: class { constructor(callback) { resizeReader = callback; } observe() {} },
   navigator: { platform: 'Linux', clipboard: { writeText() {} } },
-  setTimeout() {}, clearTimeout() {},
+  setTimeout(callback, delay = 0) { waits.set(++waitNumber, { callback, delay }); return waitNumber; }, clearTimeout(id) { waits.delete(id); },
   fetch(url) { fetched.push(url); return statusAnswer(); },
   setInterval(callback, delay) { timers.push({ callback, delay }); return timers.length; },
   clearInterval(id) { cleared.push(id); },
@@ -84,8 +91,108 @@ const context = vm.createContext({
 });
 context.window = context;
 context.athenaIcon = (name) => `<svg ${name}>`;
-context.addEventListener = (type, handler) => { windowHandlers[type] = handler; };
+context.addEventListener = (type, handler) => {
+  const earlier = windowHandlers[type];
+  windowHandlers[type] = earlier ? (event) => { earlier(event); handler(event); } : handler;
+};
+queries['#page-content'] = {};
 vm.runInContext(readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), context);
+
+// Each history entry keeps its place. An entry with a place gets it back after each render and each change of size, until an input of
+// the reader or until the complete page stands still for 2 s.
+{
+  const { history, location } = context;
+  const runWaits = (delay) => { for (const [id, wait] of [...waits]) if (wait.delay === delay) { waits.delete(id); wait.callback(); } };
+  const places = () => scrolls.splice(0).map(({ top, behavior }) => behavior + ' ' + top);
+  const scrollTo = (top) => { context.scrollY = top; windowHandlers.scroll({}); };
+  // The state of the new entry, then the events of the browser, then the render of Docsify.
+  const open = (hash, state) => { history.state = state; location.hash = hash; windowHandlers.popstate({}); windowHandlers.hashchange({}); };
+
+  // A reload.
+  resizeReader();
+  assert.deepEqual(places(), [], 'Before Docsify has written the page there is nothing to scroll.');
+  let docsifyInputs = 0;
+  windowHandlers.mousedown = () => { docsifyInputs += 1; };
+  history.state = null; // Docsify replaced the entry with itself (Firefox).
+  context.athenaSyncView();
+  assert.deepEqual(places(), ['instant 640']);
+  assert.equal(docsifyInputs, 1, 'Docsify ends its own scroll to a heading.');
+  assert.deepEqual(stored.splice(0), [640], 'The entry has its place again.');
+  resizeReader();
+  assert.deepEqual(places(), ['instant 640'], 'The line of facts, the frame or a picture came.');
+  scrollTo(0); // The page was too short, or the browser moved it.
+  runWaits(100);
+  windowHandlers.pagehide({});
+  assert.deepEqual(stored.splice(0), [], 'Nothing but the wanted place is stored.');
+  // It waits for a page that is not complete.
+  const pending = '.html-article-frame:not(.is-ready), h1[data-meta="pending"], #search-results:empty';
+  queries[pending] = {};
+  runWaits(2000);
+  assert.deepEqual(places(), ['instant 640']);
+  delete queries[pending];
+  context.scrollY = 640;
+  runWaits(2000);
+  resizeReader();
+  assert.deepEqual(places(), [], 'A later change of size does not move the page.');
+
+  // Stored when the scrolling has stopped, at once at a click and when the page goes away; the rest of the state stays.
+  history.state = { place: 640, other: 'kept' };
+  scrollTo(700); scrollTo(800);
+  assert.deepEqual(stored, []);
+  runWaits(100);
+  assert.deepEqual([stored.splice(0), history.state.other], [[800], 'kept']);
+  scrollTo(900); windowHandlers.click({});
+  assert.deepEqual(stored.splice(0), [900]);
+  runWaits(100);
+  scrollTo(950); windowHandlers.pagehide({});
+  assert.deepEqual(stored.splice(0), [950]);
+
+  // A link to a new page: no place, and the place of the page before does not get into the new entry.
+  scrollTo(960);
+  open('#/guides', null);
+  runWaits(0); runWaits(100);
+  windowHandlers.click({});
+  assert.deepEqual([places(), stored.splice(0)], [[], []]);
+  context.athenaSyncView();
+  resizeReader();
+  assert.deepEqual(places(), [], 'Docsify puts a new page at its top.');
+  scrollTo(8); runWaits(100);
+  assert.deepEqual(stored.splice(0), [8]);
+
+  // Back: an input of the reader in the page or in the frame of an article ends the wanted place.
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    open('#/content/demos', { place: 950 });
+    context.athenaSyncView();
+    assert.deepEqual(places(), ['instant 950']);
+    windowHandlers[type]({});
+    resizeReader();
+    assert.deepEqual(places(), [], type);
+    open('#/guides', { place: 8 });
+    context.athenaSyncView();
+    places();
+  }
+  // A second Back at once: the time of the first one does not end the place of the second.
+  open('#/content/demos', { place: 950 });
+  runWaits(2000);
+  context.athenaSyncView();
+  assert.deepEqual(places(), ['instant 950']);
+  // Two addresses of one article: Docsify writes no page, and scrolls at the same event after the reader.
+  waits.clear();
+  open('#/content/demos?id=uno', { place: 300 });
+  assert.deepEqual(places(), []);
+  runWaits(0);
+  assert.deepEqual(places(), ['instant 300']);
+  // A press on a link to the present address has only the event popstate, in Chromium with the state of the entry.
+  windowHandlers.pointerdown({});
+  windowHandlers.popstate({});
+  resizeReader();
+  assert.deepEqual(places(), []);
+  location.hash = '#/content/demos';
+  history.state = null;
+  context.scrollY = 500;
+  stored.length = 0;
+  waits.clear();
+}
 
 // The marker becomes a sandboxed frame without same-origin access, loaded with the current theme and language.
 let frame;
@@ -119,6 +226,17 @@ assert.equal(frame.style.height, '3360px');
 assert.equal(frame.classList.contains('is-ready'), true);
 message({ source: frame.contentWindow, data: { type: 'athena:height', value: 5e9 } });
 assert.equal(frame.style.height, '100000px');
+
+// An input in the frame is one of the reader; another window has none.
+for (const [source, places] of [[other, [70]], [frame.contentWindow, []]]) {
+  context.history.state = { place: 70 };
+  windowHandlers.hashchange({});
+  scrolls.length = 0;
+  message({ source, data: { type: 'athena:input' } });
+  resizeReader();
+  assert.deepEqual(scrolls.splice(0).map(({ top }) => top), places);
+}
+context.history.state = null;
 
 // Ready: theme, language, and the visible part of the frame for its dialogs.
 frame.contentWindow.messages.length = 0;
@@ -500,6 +618,10 @@ assert.equal(frame, previous);
   Object.assign(own, { html: 'rgb(246, 246, 247)', body: 'rgba(0, 0, 0, 0)' });
   themes[0][1]();
   assert.equal(css, ground('html'));
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    listeners[type]();
+    assert.deepEqual(posted.pop(), { type: 'athena:input' }, type);
+  }
   const outlines = () => posted.filter(data => data.type === 'athena:outline');
   // The height holds the page and its horizontal scrollbar. A frame that can be as tall as the page has no vertical bar.
   listeners.load();
@@ -564,4 +686,4 @@ assert.equal(frame, previous);
   assert.equal(posted.length, sent);
 }
 
-console.log('HTML article frame sandbox, URL, height source checks, theme/lang/viewport messages, ground of the sheet, Ctrl K, in-page scroll, image viewer, page tree, live status and bridge outline passed.');
+console.log('Place of a history entry, HTML article frame sandbox, URL, height source checks, theme/lang/viewport messages, ground of the sheet, Ctrl K, in-page scroll, image viewer, page tree, live status and bridge outline passed.');

@@ -103,6 +103,8 @@
       post({ type: 'athena:search' });
     }
   });
+  // The reader sees no input in the frame. After one it does not go back to an old place any more.
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => post({ type: 'athena:input' }), { capture: true, passive: true });
   // The frame is as tall as its content, so an in-page link scrolls the Athena page instead of the frame.
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href^="#"]');

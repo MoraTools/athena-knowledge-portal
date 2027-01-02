@@ -302,6 +302,14 @@ assert.equal(context.findSnippet(htmlEntry, context.searchTerms('pagina')).headi
   context.updateHtmlOutline(outline);
   assert.deepEqual(JSON.parse(JSON.stringify([scrolls, posted.filter(({ type }) => type === 'athena:focus')])), [[1200 - 16], [{ type: 'athena:focus', value: 'demo-cobranzas' }]],
     'The section shows below the command bar and takes focus, once.');
+  // Back to this address: the place where the reader was comes before the heading. Without a place it is the heading again.
+  for (const [state, tops] of [[{ place: 400 }, []], [null, [1200 - 16]]]) {
+    scrolls.length = 0;
+    context.history.state = state;
+    context.readPlace();
+    context.updateHtmlOutline(outline);
+    assert.deepEqual([...scrolls], tops);
+  }
   vm.runInContext('htmlFrame = null; htmlOutline = []; htmlViewportPending = false', context);
   context.requestAnimationFrame = requestAnimationFrame;
   context.location.hash = '#/';

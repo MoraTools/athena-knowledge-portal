@@ -1236,6 +1236,8 @@ function handleHtmlFrameMessage(event) {
   } else if (type === 'athena:ready' || type === 'athena:viewport-request') {
     syncHtmlFrame();
     if (type === 'athena:ready') watchHtmlStatus(frame);
+  } else if (type === 'athena:input') {
+    wantedPlace = undefined;
   } else if (type === 'athena:search') {
     focusSearch();
   } else if (type === 'athena:images') {
@@ -1475,6 +1477,45 @@ function updateSignInLinks() {
   });
 }
 
+// Back, Forward and a reload return to the place where the reader was. The browser sets it too early: the line of facts, the height
+// of an HTML article and late pictures come after it. So each history entry keeps its place in history.state.
+let renderedPath;
+let wantedPlace;
+let wantedTimer = 0;
+let storeTimer = 0;
+
+function readPlace() {
+  clearTimeout(wantedTimer);
+  wantedPlace = history.state?.place;
+  // The place comes before the heading of ?id= (showHtmlSection). An entry without a place shows its heading.
+  htmlOutlineTarget = wantedPlace === undefined ? undefined : location.hash;
+}
+
+function storePlace() {
+  clearTimeout(storeTimer);
+  // Until Docsify has written the new page, the window has the place of the old one.
+  if (wantedPlace === undefined && renderedPath !== getRouteState().path) return;
+  const place = wantedPlace ?? window.scrollY;
+  if (place !== history.state?.place) history.replaceState({ ...history.state, place }, '');
+}
+
+function restorePlace() {
+  if (wantedPlace === undefined) return;
+  // At each change of the address Docsify replaces the entry with itself, and Firefox then drops its state.
+  storePlace();
+  if (renderedPath !== getRouteState().path) return;
+  // For Docsify an input of the reader, which ends its own scroll to the heading of ?id=.
+  window.dispatchEvent(new Event('mousedown'));
+  window.scrollTo({ top: wantedPlace, behavior: 'instant' });
+  clearTimeout(wantedTimer);
+  wantedTimer = setTimeout(() => {
+    // Not complete: an HTML article without its height, an article without its line of facts, a search without its answer.
+    if (document.querySelector('.html-article-frame:not(.is-ready), h1[data-meta="pending"], #search-results:empty')) return restorePlace();
+    wantedPlace = undefined;
+    storePlace();
+  }, 2000);
+}
+
 // Docsify focuses the target of a section link (#/downloads?id=download-<key>); the focus cue goes on its heading, not the whole list.
 document.addEventListener('focusin', (event) => {
   const heading = event.target.matches?.('.download-section') && event.target.querySelector('h2');
@@ -1657,7 +1698,13 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-window.athenaSyncView = syncView;
+// Docsify calls it when it has written the page.
+window.athenaSyncView = () => {
+  syncView();
+  renderedPath = getRouteState().path;
+  restorePlace();
+};
+readPlace();
 syncView();
 document.addEventListener('suite:theme', () => {
   sendHtmlTheme();
@@ -1678,14 +1725,28 @@ document.addEventListener('suite:lang', () => {
   });
 });
 window.addEventListener('load', syncView);
-window.addEventListener('hashchange', syncView);
+window.addEventListener('popstate', () => clearTimeout(storeTimer));
+// Not at popstate: a press on a link to the present address has one too, and Chromium keeps the state then.
+window.addEventListener('hashchange', () => {
+  readPlace();
+  syncView();
+  // After Docsify, which scrolls to the heading of ?id= at this event. It writes the page again only for another path.
+  setTimeout(restorePlace);
+});
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, () => { wantedPlace = undefined; }, { capture: true, passive: true });
+window.addEventListener('click', storePlace, true);
+window.addEventListener('pagehide', storePlace);
+window.addEventListener('scroll', () => {
+  clearTimeout(storeTimer);
+  storeTimer = setTimeout(storePlace, 100); // Browsers limit replaceState.
+}, { passive: true });
 window.addEventListener('scroll', updatePageTreeCurrent, { passive: true });
 window.addEventListener('scroll', queueHtmlViewport, { passive: true });
 window.addEventListener('resize', queueHtmlViewport);
 matchMedia('(width >= 48rem)').addEventListener('change', () => sendHtmlFrame('athena:ground', athenaWindowGround()));
 window.addEventListener('message', handleHtmlFrameMessage);
 const reader = document.querySelector('#page-content');
-if (reader) new ResizeObserver(() => { updatePageTreeLayout(); placeArticleHead(); updateGuideTopicsLayout(); }).observe(reader);
+if (reader) new ResizeObserver(() => { updatePageTreeLayout(); placeArticleHead(); updateGuideTopicsLayout(); restorePlace(); }).observe(reader);
 
 const commandBar = document.querySelector('.top-bar');
 if (commandBar) {
