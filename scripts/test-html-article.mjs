@@ -67,7 +67,7 @@ const context = vm.createContext({
   setInterval(callback, delay) { timers.push({ callback, delay }); return timers.length; },
   clearInterval(id) { cleared.push(id); },
   requestAnimationFrame(callback) { callback(); },
-  getComputedStyle: () => ({ position: 'static' }),
+  getComputedStyle: () => ({ gridTemplateColumns: '800px' }),
   innerHeight: 900,
   scrollY: 500,
   scrollTo(options) { scrolls.push(options); },

@@ -590,7 +590,7 @@ const outlineArticle = {
 };
 context.document.createElement = (tag) => new Element(tag);
 context.document.querySelector = (selector) => ({ '.markdown-section': outlineArticle, '.page-tree': pageTree })[selector] || null;
-context.getComputedStyle = () => ({ position: outlineArticle.parentElement.clientWidth >= 900 ? 'sticky' : 'static' });
+context.getComputedStyle = ({ clientWidth }) => ({ gridTemplateColumns: clientWidth >= 900 ? `${clientWidth - 256}px 224px` : `${clientWidth}px` });
 context.location.hash = '#/content/guide';
 context.buildPageTree();
 assert.equal(pageTree, undefined, 'A page with only its title gets no outline.');

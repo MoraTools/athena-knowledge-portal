@@ -91,7 +91,8 @@ function updatePageTreeCurrent() {
 function updatePageTreeLayout() {
   const tree = document.querySelector('.page-tree');
   if (!tree) return;
-  const layout = getComputedStyle(tree).position === 'sticky' ? 'side' : 'inline';
+  // The columns, not the place of the tree: inside the article the tree is never sticky, and it would stay there.
+  const layout = getComputedStyle(document.querySelector('.markdown-section').parentElement).gridTemplateColumns.includes(' ') ? 'side' : 'inline';
   if (tree.dataset.layout === layout) return;
   tree.dataset.layout = layout;
   tree.querySelector('details').open = layout === 'side';
